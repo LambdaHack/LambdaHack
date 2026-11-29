@@ -239,7 +239,7 @@ colorToSprayName BrYellow  = "sulfurous"
 colorToSprayName BrBlue    = "icy"
 colorToSprayName BrMagenta = "rosy"
 colorToSprayName BrCyan    = "glittering"
-colorToSprayName BrWhite   = "blinding"
+colorToSprayName BrWhite   = "pearly"
 
 -- | Simple names for team colors (bright colours preferred).
 colorToTeamName :: Color -> Text
