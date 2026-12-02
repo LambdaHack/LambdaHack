@@ -4218,6 +4218,39 @@ in both. Where the time goes is not measured. Below 3x, the rendering being
 under its bar, the banner's "runs rather slowly" is stale by R5's Rulings,
 and R5c deletes it under 1.4's rule.
 
+*Profiled 2026-12-02 by R5c's (1), by sampling, Mikolaj's answer to **Decide
+first** (a): `make nativeBench`'s two games natively under `perf record`
+and through `ts-src/run-wasm-game.mjs` under node v26.4.0's `--cpu-prof`,
+on R5b's shipping builds, each sample given the function containing it;
+the session times taken unprofiled, the profiler shortening the session by 9
+to 10%, in five interleaved rounds, each process started with the machine
+under 5% busy. Three findings. First, the reactor waits about a third
+of the session R5b timed: `frameTimeoutThread` runs `threadDelay` each frame
+(`Frontend.hs:threadDelay delta`), 10 us under the benchmark's
+`--maxFps 100000`, and the reactor's glue resolves it with `setTimeout`, whose
+delay node raises to 1 ms, the wait coming to about 0.9 ms a frame. Resolved
+by `setImmediate` below a millisecond instead, the battle took 1.941 s against
+2.846 s and the crawl 4.263 s against 6.138 s, 4.7 and 5.0 times native's time.
+Second, with V8's wasm inlining off, which otherwise merges it into its caller,
+a fifth to a quarter of the reactor's busy time is spent in the RTS's `StgRun`
+itself, the loop that calls each function the one before returned, through which
+GHC's code makes every tail call where the toolchain emits no WebAssembly tail
+call, as the shipped one emits none; natively it takes 1 and 2 ms. The same GHC
+commit rebuilt with WebAssembly's tail calls on, `-mtail-call` among its C
+compiler flags, took 7.9% and 12.1% less time than the same rebuild without
+them, whose reactor is byte-identical to the shipped toolchain's, and 13.1%
+and 20.0% less with the wait resolved as above, 4.1 and 4.05 times native's
+time; its code section is 2.9% larger and the reactor under zlib at level 6 0.2%
+smaller. The flag given to the shipped toolchain alone, so that what cabal
+builds makes tail calls and the RTS and the boot libraries keep the loop, took
+7.7% and 10.9% less than its own control. WebAssembly's tail calls are in every
+major browser since 2024-12-11, and ghc-wasm-meta leaves them out
+of its toolchains, citing occasional crashes reported in iOS WebKit's webviews.
+Third, the Haskell code itself takes about 4 times native's time, every large
+module 2.7 to 4.8 times and none standing out, and 3.7 to 3.8 times with tail
+calls throughout. Turning V8's wasm inlining off saves 3 to 5% of the session,
+which no page can do (B.22).*
+
 **B.22 The reactor the page loads, as R16.** Ruled 2026-12-02 by Mikolaj,
 for a late phase, once most of the profiling is done. The page loads the reactor
 whole, and R5b's, built from `47720dffe` in the shipping configuration, held
