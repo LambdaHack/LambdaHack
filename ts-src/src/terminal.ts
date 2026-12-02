@@ -2,9 +2,11 @@
 // buffer and its overlays through the pure draw-op cores (terminal-core's
 // cellRunOps, overlay-core's overlayOps) and a thin interpreter of their
 // ops below. Per-cell diffing skips unchanged cells (the engine sends full
-// frames) but those the last frame's overlays covered. Its input forwarding is
-// tested under jsdom (terminal-input.test.ts); the rendering decisions live in
-// terminal-core and overlay-core, and the key ones in Haskell.
+// frames) but those the last frame's overlays covered. Given a frame timer, it
+// times each painted frame from its submission (frame-timing-core). Its input
+// forwarding is tested under jsdom (terminal-input.test.ts); the rendering
+// decisions live in terminal-core and overlay-core, and the key ones in
+// Haskell.
 
 import {
   XHAIR_CURSOR_HOTSPOT_X,
@@ -29,6 +31,7 @@ import {
   overlayOps,
   type FrameLayout,
 } from "./overlay-core.js";
+import type { FrameTimer } from "./frame-timing-core.js";
 
 export interface Terminal {
   submitOverlays(addr: number, len: number, w: number): void;
@@ -113,6 +116,7 @@ export function mountTerminal(
   onKey: KeyHandler,
   onWheel: WheelHandler,
   onMouseUp: MouseHandler,
+  timer?: FrameTimer,
 ): Terminal {
   let cols = 0;
   let rows = 0;
@@ -321,7 +325,10 @@ export function mountTerminal(
       rafHandle = null;
       const frame = pendingFrame;
       pendingFrame = null;
-      if (frame) applyFrame(frame);
+      if (frame) {
+        applyFrame(frame);
+        timer?.painted(performance.now());
+      }
       const prints = pendingPrints;
       pendingPrints = [];
       for (const name of prints) savePng(name);
@@ -369,6 +376,7 @@ export function mountTerminal(
   // Snapshots the framebuffer and schedules a render; does not paint
   // synchronously itself (see applyFrame, deferred via rAF).
   function submitFrame(addr: number, w: number, h: number): void {
+    timer?.submitted(performance.now());
     // Snapshot synchronously: the wasm buffer at `addr` is only valid for the
     // duration of this call (Wasm.hs's display uses an `unsafe` FFI import
     // specifically so the GC can't move/reuse it mid-call). Reading it from a

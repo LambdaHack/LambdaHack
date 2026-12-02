@@ -407,4 +407,24 @@ MUTANTS = [
      '../ts-src/src/overlay-core.ts',
      '    if (op.kind !== "fill") continue;\n', '',
      vitest('ts-src/src/overlay-core.test.ts', 'the other ops skipped')),
+    # The p95's rank rounded down: twenty-one samples give the nineteenth, not
+    # the twentieth, where twenty give the nineteenth either way.
+    ('frame-timing-core: the p95 rank rounded down',
+     '../ts-src/src/frame-timing-core.ts',
+     'Math.ceil((95 * count) / 100) - 1',
+     'Math.floor((95 * count) / 100) - 1',
+     vitest('ts-src/src/frame-timing-core.test.ts', 'rounds the rank up')),
+    # A paint timed with no submission waiting for it, as a repaint of the last
+    # frame at a new device pixel ratio is: a sample from no submission.
+    ('frame-timing-core: a paint no submission waits for timed',
+     '../ts-src/src/frame-timing-core.ts',
+     '      if (pending === null) return;\n', '',
+     vitest('ts-src/src/frame-timing-core.test.ts',
+            'a paint no submission waits for')),
+    # The benchmark mode's game drifted from the Makefile's benchFrontendCrawl,
+    # a frame count changed in the copy alone.
+    ('url-options-core: the benchmark game off the Makefile\'s',
+     '../ts-src/src/url-options-core.ts',
+     '  "7000",\n', '  "2000",\n',
+     vitest('ts-src/src/url-options-core.test.ts', 'flag for flag')),
 ]

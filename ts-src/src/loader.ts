@@ -1,9 +1,10 @@
 // Browser loader wiring: instantiate the LambdaHack wasm reactor with an
 // in-memory WASI shim and the generated JSFFI glue, hook up frame and overlay
-// submission, screenshots, the startup payload + keyboard, then start the
-// game with the options the URL parameters set and say on the page how it
-// ended. Mirrors ../run-wasm-game.mjs (the Node driver for the reactor), but
-// paints a canvas instead of recording frames. Not unit-tested.
+// submission, screenshots, the startup payload + keyboard, then start the game
+// with the options the URL parameters set and say on the page how it ended,
+// and in the benchmark mode report its frame timings on the console. Mirrors
+// ../run-wasm-game.mjs (the Node driver for the reactor), but paints a canvas
+// instead of recording frames. Not unit-tested.
 
 import {
   WASI,
@@ -20,6 +21,7 @@ import {
 } from "./terminal.js";
 import { leaveFullscreen, mountFullscreen } from "./fullscreen.js";
 import { rejectionMessage, urlOptions } from "./url-options-core.js";
+import { frameTimer, summarize, timingReport } from "./frame-timing-core.js";
 
 interface LhExports {
   memory: WebAssembly.Memory;
@@ -95,12 +97,14 @@ async function main(): Promise<void> {
   Object.assign(importExports, inst.exports);
 
   const lh = inst.exports as unknown as LhExports;
+  const timer = options.benchmark ? frameTimer() : undefined;
   const term = mountTerminal(
     screen,
     () => lh.memory,
     (e) => lh.lhKey(e),
     (...a) => void lh.lhWheel(...a),
     (...a) => void lh.lhMouseUp(...a),
+    timer,
   );
   globalThis.lhSubmitOverlays = (addr, len, w) =>
     term.submitOverlays(addr, len, w);
@@ -138,10 +142,19 @@ async function main(): Promise<void> {
   // frame. A rejection before the page is configured, with allowlisted URL
   // parameters given, is taken for the game refusing them: its options parser
   // rejecting a value, or a fontset it parsed failing to resolve; the page
-  // names them, the engine's own message going to the console.
+  // names them, the engine's own message going to the console. In the benchmark
+  // mode the frame timings are reported however the game ended.
+  const report = () => {
+    if (timer)
+      console.log("LambdaHack:", timingReport(summarize(timer.samples)));
+  };
   lh.lhStart().then(
-    () => showEnd(FINISHED),
+    () => {
+      report();
+      showEnd(FINISHED);
+    },
     (e: unknown) => {
+      report();
       if (configured || options.params.length === 0) {
         showFailure("The game crashed", e, " Reload the page to play again.");
       } else {
