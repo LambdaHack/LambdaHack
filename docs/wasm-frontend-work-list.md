@@ -783,10 +783,11 @@ it* --- 1.3 for "fullscreen", off since `d211caa38`, 2.4 for "proportional
 fonts" and for the `#status` div's and the README's "limited to the square
 font", off since `7a8195426`, R1 for the savefile-corruption clause
 (`[Ss]avefiles are prone to corruption`, the bracket for the README's lower
-case), R5 for "runs rather slowly" once its bars are cleared. One commit
-belonged to no landing: "and persistent save games", false all along since
-persistence works via `WasmFile.hs`, off since `ab4b65989`. Each runs
-the **Done** line below with only its own phrase in the alternation.
+case), R5c for "runs rather slowly" once the game-logic ratio is under 3x,
+the rendering being under its bar since R5. One commit belonged to no landing:
+"and persistent save games", false all along since persistence works via
+`WasmFile.hs`, off since `ab4b65989`. Each runs the **Done** line below
+with only its own phrase in the alternation.
 
 Delete-only is not enough, and the repair belongs here rather than to three
 sessions inventing it separately: every clause above sits inside a carrier
@@ -803,10 +804,10 @@ to touch. The quoted README paragraph
 the paragraph under the heading "Installation of the sample game from binary
 archives") was three claims supporting one conclusion, "Hence, after trying out
 the game, you may prefer to use a native binary". Its first two shared one
-sentence in both files, so R5's clause and 2.4's were not independently
+sentence in both files, so the slowness clause and 2.4's were not independently
 deletable: 2.4's banner commit deleted its own clause together with
 the "and you" that joined them, leaving the survivor a sentence of its own,
-"The game runs rather slowly in the browser (fastest on Chrome).", which R5
+"The game runs rather slowly in the browser (fastest on Chrome).", which R5c
 deletes whole. The third, R1's, hangs off an "Also," in the README, and the rule
 that the word moves to whichever claim then stands second never fires on it:
 it is last of the three and stays last while either earlier claim survives,
@@ -824,15 +825,15 @@ and `docs/wasm-frontend-unified-plan.md` wherever this item's own body quotes
 the banner: 1.4 is `open -- standing`, so a quote that no longer matches
 the page is an error to fix, not drift to leave alone. Every item that writes
 `index.html` writes the banner, the `#status` div or the `#screen` rule beside
-them --- 0.4, 1.2, 1.3, 1.6, R4, R5, R10 and the banner commits of 2.4 and R1
+them --- 0.4, 1.2, 1.3, 1.6, R4, R5c, R10 and the banner commits of 2.4 and R1
 --- and the four that touch the quoted paragraph write `README.md` too:
-this item, 2.4, R1 and R5. `../lambdahack.github.io` is redeployed by **Done**,
+this item, 2.4, R1 and R5c. `../lambdahack.github.io` is redeployed by **Done**,
 not owned.
 
 **Done** --- `wasm`, `deploy`, `page`, `docs`, plus
 `! grep -qE PHRASE ../lambdahack.github.io/index.html` && `U=$(mktemp)` &&
 `wrap80 --unwrap README.md > "$U"` && `! grep -qE PHRASE "$U"`, PHRASE being
-the landing's own, R1's `[Ss]avefiles are prone to corruption` or R5's
+the landing's own, R1's `[Ss]avefiles are prone to corruption` or R5c's
 `runs rather slowly`, each in both files --- on the deployed page,
 so a forgotten `make build-ts` fails the first, and on the source `README.md`,
 which no build deploys. The README half greps an unwrapped copy rather
@@ -1953,8 +1954,8 @@ to delete from `tools/doc-refs-allow.txt`: this item proposes no artifact.
 `tools/mutants-deep.py` where the change moves an anchor,
 `engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs` should **Decide first**
 (b) end in a change of SDL, and `docs/wasm-frontend-unified-plan.md`. R5's
-instrument writes `submitFrame` in `terminal.ts` too, so whichever lands first
-shapes the other's diff; R12 writes other lines of `Wasm.hs`, R4 and R5
+instrument, which landed first, times `submitFrame` in `terminal.ts`,
+so it shapes this item's diff; R12 writes other lines of `Wasm.hs`, R4 and R5
 of `loader.ts`, R7, R10, R11, R13 and R14 of `terminal.ts`, and R10
 of `page-gate.mjs`.
 

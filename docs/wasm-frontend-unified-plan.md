@@ -33,8 +33,8 @@ in TypeScript the layout logic that lived in `Sdl.hs`'s
 bugs (a DeadKey set ported with 11 of 13 values missing; a palette color slip).
 So: **shared-Haskell foundations first (Phase 0), small parity wins on top
 (Phase 1), multi-font as a shared-module extraction (Phase 2), and the Node
-benchmark tooling port (Phase 3).** Related goals (R1--R7) and adopted
-multi-frontend practices follow the phases.
+benchmark tooling port (Phase 3).** Related goals and adopted multi-frontend
+practices follow the phases.
 
 Citations name a file and a text anchor its cited line carries, which
 `../tools/check-plan-citations.py` finds and prints with the line's number;
@@ -2893,7 +2893,7 @@ in one commit:
   game from binary archives", which the page's `#status` div quotes with small
   edits --- it opens the savefile sentence in capitals where the README hangs
   it off an "Also,", and drops the README's "(which takes a long time)" ---
-  owned clause by clause by R1 and R5 under 1.4's rule, as 2.4's clause was,
+  owned clause by clause by R1 and R5c under 1.4's rule, as 2.4's clause was,
   not by this rip-out.
 
 Timed after parity, not before, so the rip-out doesn't tangle with Phase 0--2
@@ -2988,12 +2988,11 @@ re-measurement use the throwaway `performance.now()` probe, recorded at Phase
 so neither waits on R4 or 3.1. No committed scope beyond that --- measure first;
 the frame path itself (one buffer address per frame, and one more
 for its overlays where it has any) is already about as cheap as the boundary
-allows. Partly landed, in `0561aa7f6`: the instrument, R5a, `?benchmark` passing
+allows. The instrument, R5a, landed in `0561aa7f6`: `?benchmark` passing
 the options of `Makefile:benchFrontendCrawl:` flag for flag,
 and `ts-src/src/frame-timing-core.ts` summarizing the timings `terminal.ts`
 takes, its p95 the probe's nearest-rank one, for the loader to report
-on the console when the game ends. Still to do: R5b's landing, its numbers
-measured below, and R5c past a bar.
+on the console when the game ends.
 
 *Landed in `056a82eed`, R5b's measurement recorded below, which Mikolaj judged
 plausible on 2026-12-02, the instrument, R5a, having landed in `0561aa7f6`.
