@@ -708,6 +708,9 @@ only that the plan was written is one the next reader has to skip.
   time over `make nativeBench`'s games and past R5's 3x bar, is an item
   of its own, `open` and exploratory, its profile against the native binary
   first and its **Decide first** his.
+- 2026-12-02 -- R5 landed, Mikolaj judging R5b's readings plausible:
+  the `?benchmark` page's p95 under the 16.7ms rendering bar in both browsers,
+  and the game logic past its 3x bar, which R5c takes (B.21).
 
 ## Repo facts the plan builds on
 
@@ -2991,6 +2994,11 @@ and `ts-src/src/frame-timing-core.ts` summarizing the timings `terminal.ts`
 takes, its p95 the probe's nearest-rank one, for the loader to report
 on the console when the game ends. Still to do: R5b's landing, its numbers
 measured below, and R5c past a bar.
+
+*Landed in `056a82eed`, R5b's measurement recorded below, which Mikolaj judged
+plausible on 2026-12-02, the instrument, R5a, having landed in `0561aa7f6`.
+The game-logic bar being crossed, the game-logic half is R5c, an item of its own
+(B.21), and the banner's "runs rather slowly" stays.*
 
 **Rulings** --- two ruled on 2026-08-05, the third on 2026-08-07. sec. 2's
 pre-2.2 baseline uses the throwaway probe --- R5a is not pulled ahead of R4
