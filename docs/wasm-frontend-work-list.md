@@ -128,6 +128,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | R3 | retire GHCJS support | one commit, plus repair and record | 2.5 (parity) | not applied |
 | R4 | URL-parameter options | small | 3.1 | landed -- 2caf84d59 |
 | R5 | performance pass | exploratory | 2.5, 3.3; R4 + 3.1 for the browser-side instrument | not applied |
+| R5c | the wasm game-logic tax: where the reactor's 7x of native's time goes, and a fix for what is worth fixing | exploratory | R5 | open |
 | R6 | screenshot/overlay coherence | small | 1.2, 2.2 | retired -- B.10 |
 | R7 | pixel-perfect bitmap map fonts on the canvas, scaled whole by integers, the scalable font only off `allFontsScale` 1.0 | medium | 0.4; 1.5 for the scale; R4 for a player-chosen fontset; R10 | not applied |
 | R8 | the LambdaHack issue #281 workaround retired: no black ring around a cell without a coloured highlight | small | 0.2, 2.2 | landed -- d474dc271 |
@@ -357,10 +358,10 @@ Parity work stays in one checkout.
 
 ## Items
 
-Each item's design and rulings are in the record, under the same heading, R8's,
-R9's, R10's, R11's, R12's, R13's, R14's and R15's under B.12, B.13, B.15, B.16,
-B.17, B.18, B.19 and B.20, and 1.7's and 1.8's at Appendix C's gaps (2) and (3),
-with their rulings in the Log; what is here is how it lands.
+Each item's design and rulings are in the record, under the same heading, R5c's,
+R8's, R9's, R10's, R11's, R12's, R13's, R14's and R15's under B.21, B.12, B.13,
+B.15, B.16, B.17, B.18, B.19 and B.20, and 1.7's and 1.8's at Appendix C's gaps
+(2) and (3), with their rulings in the Log; what is here is how it lands.
 
 ## Phase 0 --- shared foundations
 
@@ -1619,6 +1620,42 @@ not be parallelized across agents.
 
 **Decide first** --- nothing; the rulings are the record's.
 
+**R5c --- The wasm game-logic tax.** Design and ruling in the record, at B.21.
+
+**Split** --- (1) the profile: the reactor and the native binary, built as R5b
+built them, profiled over `make nativeBench`'s two games by the instrument
+**Decide first** (a) settles, the findings recorded under B.21 in a commit
+of the record alone. The rest follows Mikolaj's ruling on those findings
+and on **Decide first** (b). Where a fix is ruled: (2) the fix; (3)
+the corrections of the claims it falsifies, with the re-anchoring the citation
+pass names; (4) R5b's game-logic rounds re-run on it, the ratio recorded
+under B.21 in a commit of the record alone. And (5), should the ratio fall
+under the bar, 3x or where his ruling on (b) moves it, the banner commit
+deleting "runs rather slowly" under 1.4's rule. The last of these carries
+the outcome line, (1) where the profile closes R5c with no fix and no banner
+commit follows. Nothing to delete from `tools/doc-refs-allow.txt`: this item
+proposes no artifact.
+
+**Owns** --- `docs/wasm-frontend-unified-plan.md`; `GameDefinition/index.html`
+and `README.md` for the "runs rather slowly" clause, which stands in both;
+and the files a ruled fix changes, unknown until the profile.
+
+**Done** --- `docs`, plus the profile as the Split says, and, for a fix,
+the gates of the code it changes and R5b's game-logic rounds re-run, and
+for the banner commit 1.4's **Done**.
+
+**Hands back** --- *judgement*: which of the profile's findings are worth
+fixing, and what a fix's ratio is worth. The substitute in **Done**
+is the profile's findings and the rounds re-run, which say where the time goes
+and what the ratio is, and nothing about what is worth fixing.
+
+**Decide first** --- (a) the instrument: GHC's cost-centre profiling on both
+targets, or a sampling profiler on each, `perf` on the native binary and node's
+`--cpu-prof` on the reactor, as far as a probe by the executing session finds
+each supported (B.21). (b) what closes R5c: a ratio under 3x, or a profile
+finding the remaining cost the wasm backend's own, the bar then Mikolaj's
+to revisit (B.21).
+
 **R6 --- Screenshot/overlay coherence.** Design and rulings in the record;
 retired by B.10, so nothing here is executed.
 
@@ -2285,6 +2322,8 @@ R4 --- after 3.1, which leaves it loader-only
 R3 GHCJS rip-out --- one code commit, after 2.5 (parity); Dom.hs/JSFile.hs stay
     as documented-dead examples
 R5 --- after 2.5 and 3.3, R5a after R4, measurement first
+R5c --- after R5; its profile on Mikolaj's answer to its Decide first
+    (a), the rest on his ruling over the profile and (b)
 R7 --- after 0.4, 1.5 and R10; R7b after R7a
 R9 --- late: after 2.5 (parity), R9a's measurement first, R9b on Mikolaj's
     ruling

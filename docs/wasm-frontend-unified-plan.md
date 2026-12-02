@@ -703,6 +703,11 @@ only that the plan was written is one the next reader has to skip.
   to `?benchmark` is ignored with a warning; and the mode passes
   `benchFrontendCrawl`'s options whole, `--stopAfterFrames` among them, a game
   under `--benchmark` touching no save and no score.
+- 2026-12-02 -- R5c filed (B.21), ruled by Mikolaj on R5b's measurement:
+  the wasm reactor's game-logic tax, 7.00 and 7.25 times the native binary's
+  time over `make nativeBench`'s games and past R5's 3x bar, is an item
+  of its own, `open` and exploratory, its profile against the native binary
+  first and its **Decide first** his.
 
 ## Repo facts the plan builds on
 
@@ -4186,6 +4191,21 @@ does in the browser (`Wasm.hs:let layout = layOutFrame rwidth curFrame`) before
 it hands JS the layout's words and the cells in two calls. 2.3 added
 `js_submitOverlays` as the additive import the Ground rules prefer to a changed
 signature, so one call would be an exception to that rule, as 0.1's `lhKey` was.
+
+**B.21 The wasm game-logic tax, as R5c.** Ruled 2026-12-02 by Mikolaj, on R5b's
+measurement (R5): over `make nativeBench`'s two games the wasm reactor takes
+7.00 and 7.25 times the native binary's time, past the 3x bar R5's Rulings set
+as the line beyond which something pathological is on the table, while
+the rendering is under its bar; so R5 lands, and the game-logic half becomes
+an item of its own, exploratory: find where the reactor's extra time goes,
+by profiling it against the native binary over the same games first. What
+is known: the native binary was built by GHC 9.12.4 and the reactor by wasm GHC
+9.12.4.20260402, both optimized and without the expensive assertions; with them
+on, as in 3.3's reading of 6.7 to 6.9, R5b's rounds found each side 2 to 5%
+slower and the ratio still over 7; and each game reaches the same frame count
+in both. Where the time goes is not measured. Below 3x, the rendering being
+under its bar, the banner's "runs rather slowly" is stale by R5's Rulings,
+and R5c deletes it under 1.4's rule.
 
 ---
 
