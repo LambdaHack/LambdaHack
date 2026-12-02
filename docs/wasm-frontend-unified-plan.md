@@ -96,19 +96,20 @@ carries an outcome line.
 >   is deliberate: the pointman records have no such case and need no such word.
 >
 > The distinction a reader will trip on is **open** against **not applied**,
-> because the work list's ledger sorts by item number and not by it: R1 and R5
+> because the work list's ledger sorts by item number and not by it: R1 and R10
 > are two rows of one table and mean different things --- a tab killed mid-save
-> leaves saves of mixed generations, while R5's measurement pass is one nobody
-> has run. The first is a bug report, the second a specification, and only
-> the second may be edited to match a tree that moved. The rule fires
-> at the item and the state lives in the ledger, so before editing any claim
-> in an item's body, read that item's row in the work list: `landed` means leave
-> it alone. The state *label* is deliberately not repeated at the item ---
-> a second copy of the column is what drifts out of step with it. Two things
-> are not that copy: the outcome line, which is the landing's own frozen record
-> rather than a label, and a `standing` item saying so where its **Split**
-> or **Owns** turns on it, as 1.4's and R2's do --- *this row never flips*
-> is a rule about their commits, not a reading of the column.
+> leaves saves of mixed generations, while R10's font regenerated
+> from the `.bdf` is one nobody has made. The first is a bug report, the second
+> a specification, and only the second may be edited to match a tree that moved.
+> The rule fires at the item and the state lives in the ledger, so before
+> editing any claim in an item's body, read that item's row in the work list:
+> `landed` means leave it alone. The state *label* is deliberately not repeated
+> at the item --- a second copy of the column is what drifts out of step
+> with it. Two things are not that copy: the outcome line, which
+> is the landing's own frozen record rather than a label, and a `standing` item
+> saying so where its **Split** or **Owns** turns on it, as 1.4's and R2's do
+> --- *this row never flips* is a rule about their commits, not a reading
+> of the column.
 >
 > A row a ruling retires before it lands reads `retired -- <ruling>`, as R6's
 > does since B.10, the ruling being its outcome, and a standing row whose code
