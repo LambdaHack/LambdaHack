@@ -2972,7 +2972,12 @@ at Phase 2's intro and adapted to the canvas in B.10, instead (ruled
 2026-08-05), so neither waits on R4 or 3.1. No committed scope beyond that ---
 measure first; the frame path itself (one buffer address per frame, and one more
 for its overlays where it has any) is already about as cheap as the boundary
-allows.
+allows. Partly landed, in `0561aa7f6`: the instrument, R5a, `?benchmark` passing
+the options of `Makefile:benchFrontendCrawl:` flag for flag,
+and `ts-src/src/frame-timing-core.ts` summarizing the timings `terminal.ts`
+takes, its p95 the probe's nearest-rank one, for the loader to report
+on the console when the game ends. Still to do: the measurement pass, R5b,
+and R5c past a bar.
 
 **Rulings** --- two ruled on 2026-08-05, the third on 2026-08-07. sec. 2's
 pre-2.2 baseline uses the throwaway probe --- R5a is not pulled ahead of R4
