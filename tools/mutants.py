@@ -91,8 +91,15 @@ MUTANTS = [
      'MARKER_RE = re.compile(r"\\((\\d+)\\)")\n', 'MARKER_RE = re.compile(r"\\((\\d)\\)")\n', ST),
     # check-plan-crossrefs-14, 2026-10-26
     ('check-plan-crossrefs a related goal of one digit', 'check-plan-crossrefs.py',
-     '                    re.compile(r"^\\*\\*(R\\d+) --- ")),\n',
-     '                    re.compile(r"^\\*\\*(R\\d) --- ")),\n', ST),
+     '                    re.compile(r"^\\*\\*(R\\d+[a-z]?) --- ")),\n',
+     '                    re.compile(r"^\\*\\*(R\\d[a-z]?) --- ")),\n', ST),
+    # check-plan-crossrefs-16, 2026-12-02
+    ('check-plan-crossrefs a related goal without a letter suffix', 'check-plan-crossrefs.py',
+     '                    re.compile(r"^\\*\\*(R\\d+[a-z]?) --- ")),\n',
+     '                    re.compile(r"^\\*\\*(R\\d+) --- ")),\n', ST),
+    ('check-plan-crossrefs ids tried shortest first', 'check-plan-crossrefs.py',
+     '                                    ids + aliases, key=len, reverse=True)))\n',
+     '                                    ids + aliases, key=len)))\n', ST),
     ('check-plan-crossrefs commentary after the first sentence read as a list', 'check-plan-crossrefs.py',
      '        return FIRST_SENTENCE_RE.split(self.field(iid, "Owns"), 1)[0]\n',
      '        return self.field(iid, "Owns")\n', ST),

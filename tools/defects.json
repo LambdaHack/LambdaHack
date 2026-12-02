@@ -1207,6 +1207,31 @@
    "bug_exit": 1,
    "bug_text": "claimed by no item; written by 0.1"
   },
+ {
+  "id": "check-plan-crossrefs-16",
+  "program": "check-plan-crossrefs.py",
+  "name": "a related goal opened an item only for an id of digits alone, so R5c's block was read as R5's, R5 drawing two of every label and R5c a ledger row with no item; and an id cell or mention naming R5c resolved to R5, the id alternation trying R5 first and its lookahead admitting a letter after it",
+  "family": "scan-for-parse",
+  "fix_rev": "self",
+  "trigger": "a work list whose ledger has rows R1 and R1c and whose items open `**R1 --- ` and `**R1c --- `",
+  "ok": "no finding: exit 0",
+  "bug": "`FAIL A0 R1c --- ledger row with no item` and four `FAIL A0 R1 --- two ... labels`, exit 1",
+  "proved": "ran",
+  "harm": "fired",
+  "discovery": "in-use",
+  "notes": "Fired on 2026-12-02 when R5c was filed in docs/wasm-frontend-work-list.md as a row of its own (Mikolaj's ruling of that day), the first related goal whose id carries a letter, and was fixed before that filing was committed; check-plan-crossrefs-14 was the same pattern for an id past nine. The self-test's scratch plan carries an R10c now, and an R11 depending on it that writes the file R10c creates, its controls R10, two ** and c-core.ts; the mutants `check-plan-crossrefs a related goal without a letter suffix` and `check-plan-crossrefs ids tried shortest first` prove they bite.",
+  "plant": "a work list with rows R1 and R1c, each with a well-formed item, and an empty allowlist",
+  "plant_cmd": "printf '%s\\n' '# Scratch work list' '' '## 00 -- Status' '' '| row | delivers | size | depends on | state |' '|---|---|---|---|---|' '| R1 | a | tiny | --- | not applied |' '| R1c | b | tiny | R1 | not applied |' '' '**R1 --- first.** Body.' '' '**Owns** --- `ts-src/src/y.ts`.' '' '**Done** --- `native`.' '' '**Hands back** --- nothing.' '' '**Decide first** --- nothing.' '' '**R1c --- first, c.** Body.' '' '**Owns** --- `ts-src/src/x.ts`.' '' '**Done** --- `native`.' '' '**Hands back** --- nothing.' '' '**Decide first** --- nothing.' > plan.md && : > allow.txt",
+  "invoke": [
+   "plan.md",
+   "--allowlist",
+   "allow.txt"
+  ],
+  "expect_exit": 0,
+  "expect_text": "0 failed over 2 ledger rows, 2 items",
+  "bug_exit": 1,
+  "bug_text": "R1c --- ledger row with no item"
+ },
   {
    "id": "page-gate-06",
    "program": "ts-src/page-gate.mjs",

@@ -166,9 +166,10 @@ GRAMMARS = [
         # naming it asks for the docs gate as naming this file does.
         "record": "docs/wasm-frontend-unified-plan.md",
         # How an item opens: a `### N.N` heading or a bold `**RN --- ...**`
-        # paragraph, group 1 being the id; the practices open on their titles.
+        # paragraph, N digits and at most one letter after them, group 1 being
+        # the id; the practices open on their titles.
         "openers": (re.compile(r"^### (\d\.\d) "),
-                    re.compile(r"^\*\*(R\d+) --- ")),
+                    re.compile(r"^\*\*(R\d+[a-z]?) --- ")),
         "practices": PRACTICES,
     },
     {
@@ -243,6 +244,8 @@ SELF_TEST_DOC = """\
 | 1.3 | g | tiny | --- | landed -- 0123abc |
 | R1 | e | tiny | 1.1 | open |
 | R10 | h | tiny | R1 | open |
+| R10c | i | tiny | R10 | open |
+| R11 | j | tiny | R10c | open |
 | determinism goldens | f | tiny | 0.1--0.2 | open |
 
 ## Handing an item to a session
@@ -341,6 +344,26 @@ Body naming `foo.ts` as evidence, which is not an **Owns**.
 
 **Decide first** --- nothing.
 
+**R10c --- Seventh.** Body.
+
+**Owns** --- the new `ts-src/src/c-core.ts`.
+
+**Done** --- `ts`.
+
+**Hands back** --- nothing.
+
+**Decide first** --- nothing.
+
+**R11 --- Eighth.** Body.
+
+**Owns** --- `ts-src/src/c-core.ts`.
+
+**Done** --- `ts`.
+
+**Hands back** --- nothing.
+
+**Decide first** --- nothing.
+
 ## Practices
 
 **Determinism goldens --- scratch.** Body.
@@ -375,6 +398,10 @@ SELF_TEST_QUIET = ["loader.ts", "foo.ts", "dropped.ts", "new-core.test.ts",
                    # a related goal numbered past nine opens an item of its
                    # own (check-plan-crossrefs-14)
                    "R10", "two **",
+                   # so does one whose id carries a letter, and a row
+                   # depending on it reaches it, not R10, so it may
+                   # write the file it creates (check-plan-crossrefs-16)
+                   "c-core.ts",
                    # 1.2's disclaimed mentions of 0.2's new module, which it
                    # does not depend on: read as ownership, A3 draws them.
                    "writes `NewUnitTests.hs`"]
@@ -796,11 +823,15 @@ class Plan:
             self.row_doc.update(dict.fromkeys(d.order, d))
             self.items.update(d.items)
             self.practices.update(d.g["practices"])
-        ids = [i for i in self.order if i not in self.practices]
+        # Longest first: the lookahead admits a letter after an id, so R5c
+        # would otherwise be read as R5, as R5a, a commit of R5's, is meant to.
+        ids = sorted((i for i in self.order if i not in self.practices),
+                     key=len, reverse=True)
         aliases = [a for _, names in self.practices.values() for a in names]
         id_alt = "|".join(map(re.escape, ids))
         self.id_re = re.compile(r"(?<![\w.])("
-                                + "|".join(map(re.escape, ids + aliases))
+                                + "|".join(map(re.escape, sorted(
+                                    ids + aliases, key=len, reverse=True)))
                                 + r")(?!\d|\.\d)", re.I)
         self.range_re = re.compile(f"({id_alt})--({id_alt})")
         self.attrib_re = re.compile(
