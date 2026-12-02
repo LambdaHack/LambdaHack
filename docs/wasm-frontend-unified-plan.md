@@ -695,6 +695,13 @@ only that the plan was written is one the next reader has to skip.
   than resampling the frame: the page lays the canvas out in fullscreen
   at the same fit, the outline font included, rather than through 1.3's
   transform, one pure function computing the fit for both frontends.
+- 2026-12-02 -- ruled by Mikolaj (R5's Rulings), on R5a's choices: a sample
+  is timed from `submitFrame`'s entry to the end of `applyFrame`
+  by `performance.now()`, as the probe's are, in place of the rAF timestamps R5
+  had named; the summary goes to the console alone; a value given
+  to `?benchmark` is ignored with a warning; and the mode passes
+  `benchFrontendCrawl`'s options whole, `--stopAfterFrames` among them, a game
+  under `--benchmark` touching no save and no score.
 
 ## Repo facts the plan builds on
 
@@ -2965,12 +2972,12 @@ which nothing in Phase 3 touches (`--frontendNull` never starts the wasm
 frontend). Its instrument: after R4 + 3.1, a `?benchmark` URL mode running
 the same `--automateAll` AI-vs-AI game with the real browser frontend ---
 the browser analogue of `benchFrontendCrawl` --- while `terminal.ts` times each
-frame from `submitFrame` to its paint (rAF timestamps) and the loader reports
-count/mean/p95 at game end. Used for R5's own pass alone: 0.4's baseline
-and the 2.5 re-measurement use the throwaway `performance.now()` probe, recorded
-at Phase 2's intro and adapted to the canvas in B.10, instead (ruled
-2026-08-05), so neither waits on R4 or 3.1. No committed scope beyond that ---
-measure first; the frame path itself (one buffer address per frame, and one more
+frame from `submitFrame` to its paint and the loader reports count/mean/p95
+at game end. Used for R5's own pass alone: 0.4's baseline and the 2.5
+re-measurement use the throwaway `performance.now()` probe, recorded at Phase
+2's intro and adapted to the canvas in B.10, instead (ruled 2026-08-05),
+so neither waits on R4 or 3.1. No committed scope beyond that --- measure first;
+the frame path itself (one buffer address per frame, and one more
 for its overlays where it has any) is already about as cheap as the boundary
 allows. Partly landed, in `0561aa7f6`: the instrument, R5a, `?benchmark` passing
 the options of `Makefile:benchFrontendCrawl:` flag for flag,
@@ -2989,7 +2996,20 @@ ratio beyond 3x --- past the ordinary wasm tax, something pathological
 on the table --- or a rendering p95 beyond one 60Hz frame, the llvmpipe venue
 being conservative for that test since passing under software rendering implies
 passing on hardware, with an exceedance confirmed on the real display before R5c
-opens. Below both bars the banner's "runs rather slowly" is ruled stale.
+opens. Below both bars the banner's "runs rather slowly" is ruled stale. Ruled
+2026-12-02 by Mikolaj, on R5a's choices: a sample runs from `submitFrame`'s
+entry to the end of `applyFrame` in the rAF callback, a `performance.now()`
+at each end, as the probe's samples do, so that each spans the window
+of the probe's baselines, though under the benchmark game's load rather
+than theirs, the rAF callback's own timestamp coming before the frame is drawn;
+the summary goes to the console alone, when the game ends; a value given
+to `?benchmark` is ignored with a warning; and the mode passes
+`Makefile:benchFrontendCrawl:`'s options flag for flag, `--stopAfterFrames`
+among them, which R4's ruling keeps out of a pasted link as a soft-brick. Here
+it is one fixed mode behind one key, not a free flag, and under `--benchmark`
+the game restores no saved game, saves none and registers no score, its frame
+stop ending it by `ReqUIGameDropAndExit`, so the link costs a player one
+benchmark game and nothing that persists.
 
 **R6 --- Screenshot/overlay coherence.** Every renderer of "the current screen"
 (the live grid, the 1.2 screenshot rasterizer, any future export) must consume
