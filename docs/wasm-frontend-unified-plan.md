@@ -715,6 +715,11 @@ only that the plan was written is one the next reader has to skip.
   of the profiling is done: the `name` section stripped from the reactor
   the page loads, `wasm-opt`'s size and speed settings measured, and V8's wasm
   inlining set in our runs under node as default Chrome sets it.
+- 2026-12-02 -- ruled by Mikolaj (B.21), on R5c's profile: the node driver
+  resolves a `threadDelay` under a millisecond by `setImmediate`; the page ships
+  a reactor built with WebAssembly's tail calls by a toolchain of our own,
+  its loader naming the missing feature where a browser lacks it; and R5c closes
+  on the profile, "runs rather slowly" staying.
 
 ## Repo facts the plan builds on
 
@@ -4250,6 +4255,24 @@ Third, the Haskell code itself takes about 4 times native's time, every large
 module 2.7 to 4.8 times and none standing out, and 3.7 to 3.8 times with tail
 calls throughout. Turning V8's wasm inlining off saves 3 to 5% of the session,
 which no page can do (B.22).*
+
+*Ruled 2026-12-02 by Mikolaj, on the profile above and on **Decide first** (b).
+R5c's (2) fixes two things. The reactor driver under node resolves
+a `threadDelay` under a millisecond by `setImmediate`, so that `make nodeBench`
+times the game rather than node's timer, (4) re-measuring the ratio on
+it and recording it here; the glue the page loads keeps `setTimeout`.
+And the page ships a reactor built by a wasm toolchain of our own,
+ghc-wasm-meta's stock one rebuilt from the same GHC commit with WebAssembly's
+tail calls by `tools/build-wasm-tailcall.sh`, the risk ghc-wasm-meta cites
+for iOS WebKit's webviews accepted: `make build-ts` and `make page-gate` build
+with it, and CI and the other targets with the stock toolchain. Before
+it compiles the reactor, the page's loader validates a module whose one function
+tail-calls itself, and where the browser refuses it, the banner says
+that the browser lacks WebAssembly's tail calls
+(`wasm-features-core.ts:export const NO_TAIL_CALLS =`). R5c closes
+on the profile: the remaining cost is the wasm backend's own, the banner's "runs
+rather slowly" stays, and the 3x bar is his to revisit. Just before the work
+list's last row lands, he is reminded to update both toolchains to GHC 10.*
 
 **B.22 The reactor the page loads, as R16.** Ruled 2026-12-02 by Mikolaj,
 for a late phase, once most of the profiling is done. The page loads the reactor

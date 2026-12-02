@@ -1629,35 +1629,40 @@ not be parallelized across agents.
 built them, profiled over `make nativeBench`'s two games by the instrument
 **Decide first** (a) settles, the findings recorded under B.21 in a commit
 of the record alone. The rest follows Mikolaj's ruling on those findings
-and on **Decide first** (b). Where a fix is ruled: (2) the fix; (3)
-the corrections of the claims it falsifies, with the re-anchoring the citation
-pass names; (4) R5b's game-logic rounds re-run on it, the ratio recorded
-under B.21 in a commit of the record alone. And (5), should the ratio fall
-under the bar, 3x or where his ruling on (b) moves it, the banner commit
-deleting "runs rather slowly" under 1.4's rule. The last of these carries
-the outcome line, (1) where the profile closes R5c with no fix and no banner
-commit follows. Nothing to delete from `tools/doc-refs-allow.txt`: this item
-proposes no artifact.
+and on **Decide first** (b), given 2026-12-02 (B.21): (2) the fixes, the node
+driver's `threadDelay` under a millisecond resolved by `setImmediate`
+in a commit of its own, then the tail-call toolchain,
+`tools/build-wasm-tailcall.sh` and the Makefile's `build-wasm-tailcall`,
+on which `build-ts` and `page-gate` build, with the loader's check
+for the feature; (3) the corrections of the claims they falsify,
+with the re-anchoring the citation pass names; (4) R5b's game-logic rounds
+re-run with the fixed driver on the tail-call toolchain's reactor, the ratio
+recorded under B.21 in a commit of the record alone, which carries the outcome
+line. The ruling keeps "runs rather slowly", so no banner commit follows.
+Nothing to delete from `tools/doc-refs-allow.txt`: this item proposes
+no artifact.
 
-**Owns** --- `docs/wasm-frontend-unified-plan.md`; `GameDefinition/index.html`
-and `README.md` for the "runs rather slowly" clause, which stands in both;
-and the files a ruled fix changes, unknown until the profile.
+**Owns** --- `docs/wasm-frontend-unified-plan.md`; for (2),
+`ts-src/run-wasm-game.mjs`, `ts-src/run-wasm-test.mjs`, `tools/mutants-deep.py`,
+`tools/defects.json`, the new `tools/build-wasm-tailcall.sh`, the `Makefile`,
+the new `ts-src/src/wasm-features-core.ts` and its test,
+and `ts-src/src/loader.ts`; for (3), `CLAUDE.md` and `README.md`.
 
-**Done** --- `docs`, plus the profile as the Split says, and, for a fix,
-the gates of the code it changes and R5b's game-logic rounds re-run, and
-for the banner commit 1.4's **Done**.
+**Done** --- `ts`, `wasm`, `deploy`, `page`, `docs`, plus the profile
+as the Split says and R5b's game-logic rounds re-run.
 
 **Hands back** --- *judgement*: which of the profile's findings are worth
 fixing, and what a fix's ratio is worth. The substitute in **Done**
 is the profile's findings and the rounds re-run, which say where the time goes
-and what the ratio is, and nothing about what is worth fixing.
+and what the ratio is, and nothing about what is worth fixing. And the banner's
+text for a browser without WebAssembly's tail calls,
+`wasm-features-core.ts:export const NO_TAIL_CALLS =`, which Mikolaj approved
+on 2026-12-02.
 
-**Decide first** --- (a) the instrument: GHC's cost-centre profiling on both
-targets, or a sampling profiler on each, `perf` on the native binary and node's
-`--cpu-prof` on the reactor, as far as a probe by the executing session finds
-each supported (B.21). (b) what closes R5c: a ratio under 3x, or a profile
-finding the remaining cost the wasm backend's own, the bar then Mikolaj's
-to revisit (B.21).
+**Decide first** --- nothing; both answered 2026-12-02, the rulings the record's
+(B.21): (a) the instrument, sampling, `perf` on the native binary and node's
+`--cpu-prof` on the reactor; (b) what closes R5c, the profile, which finds
+the remaining cost the wasm backend's own, the 3x bar Mikolaj's to revisit.
 
 **R6 --- Screenshot/overlay coherence.** Design and rulings in the record;
 retired by B.10, so nothing here is executed.
@@ -2368,6 +2373,8 @@ R14 --- any time, in either order with R11 and R13
 R15 --- its probe first, any time; its change on Mikolaj's answers to its
     Decide first (b) and (c)
 R16 --- late: after R5c's profiling; its (2) on Mikolaj's ruling over (1)
+GHC 10 --- just before the last row lands: Mikolaj reminded to update the
+    stock wasm toolchain and the tail-call one to GHC 10 (B.21)
 ```
 
 Rationale, condensed: the input cluster goes first (mechanism already validated,
