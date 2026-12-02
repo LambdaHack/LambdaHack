@@ -1591,11 +1591,13 @@ for the purpose.
 and `ts-src/src/frame-timing-core.test.ts`, `ts-src/src/terminal.ts`
 (the `submitFrame`-to-paint instrumentation), `ts-src/src/url-options-core.ts`
 and `ts-src/src/url-options-core.test.ts` (the `?benchmark` entry),
+`ts-src/src/loader.ts` (the frame timer and the console report),
 `GameDefinition/index.html` and `README.md` (the "runs rather slowly" clause,
 which stands in both, deleted under 1.4's rule when both bars are cleared),
 `tools/doc-refs-allow.txt` (R5a's two `frame-timing-core` entries),
-and `docs/wasm-frontend-unified-plan.md`; R5b writes it alone. `?benchmark=`
-joins R4's allowlist, which passes each key as one `--key=value` word: a form
+`tools/mutants-deep.py` (R5a's mutants),
+and `docs/wasm-frontend-unified-plan.md`. `?benchmark` takes no value and stays
+off R4's allowlist, which passes each key as one `--key=value` word: a form
 the `--benchmark` switch refuses, and one option where the record's benchmark
 mode, an `--automateAll` game, takes several, so R5a extends R4's translation
 rather than adding a line to it. R15 rewrites the `submitFrame` R5a instruments,

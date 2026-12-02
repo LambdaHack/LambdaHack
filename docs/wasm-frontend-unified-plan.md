@@ -98,18 +98,17 @@ carries an outcome line.
 > The distinction a reader will trip on is **open** against **not applied**,
 > because the work list's ledger sorts by item number and not by it: R1 and R5
 > are two rows of one table and mean different things --- a tab killed mid-save
-> leaves saves of mixed generations, while `ts-src/src/frame-timing-core.ts`
-> is a file nobody has written. The first is a bug report, the second
-> a specification, and only the second may be edited to match a tree that moved.
-> The rule fires at the item and the state lives in the ledger, so before
-> editing any claim in an item's body, read that item's row in the work list:
-> `landed` means leave it alone. The state *label* is deliberately not repeated
-> at the item --- a second copy of the column is what drifts out of step
-> with it. Two things are not that copy: the outcome line, which
-> is the landing's own frozen record rather than a label, and a `standing` item
-> saying so where its **Split** or **Owns** turns on it, as 1.4's and R2's do
-> --- *this row never flips* is a rule about their commits, not a reading
-> of the column.
+> leaves saves of mixed generations, while R5's measurement pass is one nobody
+> has run. The first is a bug report, the second a specification, and only
+> the second may be edited to match a tree that moved. The rule fires
+> at the item and the state lives in the ledger, so before editing any claim
+> in an item's body, read that item's row in the work list: `landed` means leave
+> it alone. The state *label* is deliberately not repeated at the item ---
+> a second copy of the column is what drifts out of step with it. Two things
+> are not that copy: the outcome line, which is the landing's own frozen record
+> rather than a label, and a `standing` item saying so where its **Split**
+> or **Owns** turns on it, as 1.4's and R2's do --- *this row never flips*
+> is a rule about their commits, not a reading of the column.
 >
 > A row a ruling retires before it lands reads `retired -- <ruling>`, as R6's
 > does since B.10, the ruling being its outcome, and a standing row whose code
@@ -2965,13 +2964,13 @@ on the same machine, same seeds); the remaining half is browser-side rendering,
 which nothing in Phase 3 touches (`--frontendNull` never starts the wasm
 frontend). Its instrument: after R4 + 3.1, a `?benchmark` URL mode running
 the same `--automateAll` AI-vs-AI game with the real browser frontend ---
-the browser analogue of `benchFrontendCrawl` --- while `terminal.ts` collects
-`submitFrame`-to-paint timings (rAF timestamps) and reports count/mean/p95
-at game end. Used for R5's own pass alone: 0.4's baseline and the 2.5
-re-measurement use the throwaway `performance.now()` probe, recorded at Phase
-2's intro and adapted to the canvas in B.10, instead (ruled 2026-08-05),
-so neither waits on R4 or 3.1. No committed scope beyond that --- measure first;
-the frame path itself (one buffer address per frame, and one more
+the browser analogue of `benchFrontendCrawl` --- while `terminal.ts` times each
+frame from `submitFrame` to its paint (rAF timestamps) and the loader reports
+count/mean/p95 at game end. Used for R5's own pass alone: 0.4's baseline
+and the 2.5 re-measurement use the throwaway `performance.now()` probe, recorded
+at Phase 2's intro and adapted to the canvas in B.10, instead (ruled
+2026-08-05), so neither waits on R4 or 3.1. No committed scope beyond that ---
+measure first; the frame path itself (one buffer address per frame, and one more
 for its overlays where it has any) is already about as cheap as the boundary
 allows.
 
@@ -3409,10 +3408,12 @@ G2, but a pattern of them would mean the bar is a workaround inventory.
 **The boundary-cost ruling**, that a per-chunk `js_measureText` crossing is too
 expensive to consider. It is the reason 2.1's pen is split
 into a measurement-free cutoff and a fit function, and it rests
-on no measurement of this codebase. R5's instrument is the check; the recorded
-alternative in 2.1 --- batch the whole frame's measurements into one crossing
---- is what the ruling loses to if the numbers say so. Until then it stands,
-and it is a ruling rather than a fact.
+on no measurement of this codebase. R5's instrument does not price such
+a crossing, its timing starting at `submitFrame`, after the layout the crossing
+would sit in; the recorded alternative in 2.1 --- batch the whole frame's
+measurements into one crossing --- is what the ruling loses to if a measurement
+of the crossing ever says so. Until then it stands, and it is a ruling rather
+than a fact.
 
 What would *not* falsify anything here: an item turning out larger than its row
 says, or a **Decide first** resolving against the sketch in its body. Both
