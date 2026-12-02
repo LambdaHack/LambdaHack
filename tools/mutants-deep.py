@@ -15,10 +15,11 @@ could see. The clone carries the working tree's edits to tracked files and no
 untracked file, so a new file is tracked first, and no edit may land while it
 runs.
 
-Each judge seeds its copy with what it needs of this checkout's: the wasm and
-native ones with the build of their platform, the wasm and TypeScript ones with
-ts-src's packages and the native ones with cabal.project.local, so that only
-what a mutant touches is rebuilt; `{root}` names this checkout's tools/, not the
+Each judge seeds its copy with what it needs of this checkout's: the wasm
+and native ones with the build of their platform, the page gate's with
+build-wasm-tailcall's instead, the wasm and TypeScript ones with ts-src's
+packages and the native ones with cabal.project.local, so that only what a
+mutant touches is rebuilt; `{root}` names this checkout's tools/, not the
 copy's.
 """
 
@@ -33,6 +34,12 @@ SEED = TOP + ('mkdir -p dist-newstyle/build && '
               'cp -a {root}/../dist-newstyle/packagedb dist-newstyle/ && ')
 WASM = SEED + ('cp -a {root}/../dist-newstyle/build/wasm32-wasi '
                'dist-newstyle/build/ && ') + PACKAGES
+WASM_TAILCALL = TOP + (
+    'mkdir -p dist-newstyle/tailcall/build && '
+    'cp -a {root}/../dist-newstyle/tailcall/packagedb '
+    'dist-newstyle/tailcall/ && '
+    'cp -a {root}/../dist-newstyle/tailcall/build/wasm32-wasi '
+    'dist-newstyle/tailcall/build/ && ') + PACKAGES
 NATIVE = SEED + ('cp -a {root}/../dist-newstyle/build/x86_64-linux '
                  'dist-newstyle/build/ && '
                  'cp {root}/../cabal.project.local .')
@@ -73,7 +80,7 @@ def judge(seed, target, build='', status=1):
             + verdict('make ' + target, target + '] Error %d$' % status))
 
 
-PAGE_GATE = judge(WASM, 'page-gate')
+PAGE_GATE = judge(WASM_TAILCALL, 'page-gate')
 # The case of page-gate-06, which runs the gate over a blank page of its own and
 # exits 0 where the gate left no process of its run, 1 where it left one and 2
 # where the run did not happen: it needs only ts-src's packages.

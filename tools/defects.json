@@ -1332,6 +1332,19 @@
    "notes": "Since 4b7045990 (2017-04-28). Found on 2026-11-24 by a review of the open help-wanted issues, reading TileKind.hs for issue #186; no tile kind of the sample game carries both actor features. validateSingle is exported outside EXPOSE_INTERNAL for the cases, as ItemKind's is. Watched failing before the fix on an unoptimized build. A tier-1 record: the cases are the test suite's."
   },
   {
+   "id": "build-wasm-tailcall-01",
+   "kind": "control",
+   "program": "build-wasm-tailcall.sh",
+   "name": "a WORK inside PREFIX, which ghc-wasm-meta's setup.sh deletes first, is refused with exit 2",
+   "invoke": [
+    "{tmp}/p",
+    "{tmp}/p/w"
+   ],
+   "expect_exit": 2,
+   "expect_text": "is inside PREFIX",
+   "notes": "The guard that keeps setup.sh from deleting WORK, run without the network or a GHC build; the toolchain the script makes is exercised by make build-wasm-tailcall and make page-gate."
+  },
+  {
    "id": "run-wasm-game-01",
    "program": "ts-src/run-wasm-game.mjs",
    "name": "the driver resolved a threadDelay under a millisecond through the glue's setTimeout, whose delay node raises to a millisecond, so a game under --maxFps 100000, asking for 10 us a frame, waited a millisecond a frame and make nodeBench timed the wait with the game",

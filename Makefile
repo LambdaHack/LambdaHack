@@ -287,6 +287,21 @@ build-wasm:
 
 POSTLINK = ~/.ghc-wasm/wasm32-wasi-ghc/lib/post-link.mjs
 
+# The reactor the page ships, built by the toolchain
+# tools/build-wasm-tailcall.sh builds, ghc-wasm-meta's stock one with
+# WebAssembly's tail calls, into a build directory of its own, its GHC reporting
+# the stock one's version. Its cabal needs --no-semaphore, as the script says.
+# build-ts and page-gate use it, CI and the other targets the stock toolchain.
+TAILCALL ?= $(HOME)/slop/ghc-wasm-tailcall
+TAILCALL_ENV = { [ -f $(TAILCALL)/env ] || \
+	{ echo "no toolchain at $(TAILCALL): tools/build-wasm-tailcall.sh builds it"; \
+	  exit 2; }; } && \
+	. $(TAILCALL)/env
+TAILCALL_CABAL = wasm32-wasi-cabal --builddir=dist-newstyle/tailcall
+build-wasm-tailcall:
+	$(TAILCALL_ENV) && \
+	$(TAILCALL_CABAL) build exe:LambdaHack --enable-optimization --no-semaphore
+
 # ts-src's packages, installed whenever the lock or the manifest is newer than
 # the last install, for every target that runs ts-src's tools or loads lz-string
 # from them. npm ci needs the registry, so only a run that installs needs the
@@ -334,19 +349,21 @@ test-reactor: build-wasm $(NPM_CI)
 	test $$S -eq 0 -a $$Q -eq 0
 
 # deployPage puts the page into the directory given: its own files, the bundle,
-# the glue and the binary. build-ts deploys it and page-gate gates it, so the
-# gate loads the files build-ts deploys.
+# the glue and the binary, build-wasm-tailcall's, under $(TAILCALL_ENV).
+# build-ts deploys it and page-gate gates it, so the gate loads the files
+# build-ts deploys.
 PAGE_FILES = GameDefinition/index.html GameDefinition/fonts/16x16xw.woff GameDefinition/fonts/*.ttf.woff
 LZSTRING = ts-src/node_modules/lz-string/libs/lz-string.min.js
 deployPage = cp $(PAGE_FILES) "$(1)" && \
 	(cd ts-src && BUILD_OUTDIR="$(1)" npm run build) && \
 	cp $(LZSTRING) "$(1)" && \
-	W=$$(wasm32-wasi-cabal list-bin exe:LambdaHack --enable-optimization) && \
-	$(POSTLINK) --input "$$W" --output "$(1)/ghc_wasm_jsffi.mjs" && \
+	W=$$($(TAILCALL_CABAL) list-bin exe:LambdaHack --enable-optimization) && \
+	$(TAILCALL)/wasm32-wasi-ghc/lib/post-link.mjs --input "$$W" \
+	  --output "$(1)/ghc_wasm_jsffi.mjs" && \
 	cp "$$W" "$(1)/LambdaHack.wasm"
 
-build-ts: build-wasm $(NPM_CI)
-	. ~/.ghc-wasm/env && \
+build-ts: build-wasm-tailcall $(NPM_CI)
+	$(TAILCALL_ENV) && \
 	$(call deployPage,$(CURDIR)/../lambdahack.github.io)
 
 # nativeBench's games, flag for flag, on the wasm reactor under
@@ -388,8 +405,8 @@ test-ts: $(NPM_CI)
 # overlays in each, and, loaded again without its overlay fonts' files, to
 # warn of a failed font and still draw overlay text (ts-src/page-gate.mjs says
 # how). Local only, by ruling; run before every browser landing.
-page-gate: build-wasm $(NPM_CI)
-	. ~/.ghc-wasm/env && \
+page-gate: build-wasm-tailcall $(NPM_CI)
+	$(TAILCALL_ENV) && \
 	T=$$(mktemp -d) && \
 	trap 'rm -rf "$$T"' EXIT && \
 	$(call deployPage,$$T) && \

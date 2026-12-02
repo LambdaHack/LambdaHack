@@ -1,10 +1,11 @@
-// Browser loader wiring: instantiate the LambdaHack wasm reactor with an
-// in-memory WASI shim and the generated JSFFI glue, hook up frame and overlay
-// submission, screenshots, the startup payload + keyboard, then start the game
-// with the options the URL parameters set and say on the page how it ended,
-// and in the benchmark mode report its frame timings on the console. Mirrors
-// ../run-wasm-game.mjs (the Node driver for the reactor), but paints a canvas
-// instead of recording frames. Not unit-tested.
+// Browser loader wiring: refuse a browser without WebAssembly's tail calls,
+// instantiate the LambdaHack wasm reactor with an in-memory WASI shim and the
+// generated JSFFI glue, hook up frame and overlay submission, screenshots,
+// the startup payload + keyboard, then start the game with the options the
+// URL parameters set and say on the page how it ended, and in the benchmark
+// mode report its frame timings on the console. Mirrors ../run-wasm-game.mjs
+// (the Node driver for the reactor), but paints a canvas instead of recording
+// frames. Not unit-tested.
 
 import {
   WASI,
@@ -22,6 +23,7 @@ import {
 import { leaveFullscreen, mountFullscreen } from "./fullscreen.js";
 import { rejectionMessage, urlOptions } from "./url-options-core.js";
 import { frameTimer, summarize, timingReport } from "./frame-timing-core.js";
+import { NO_TAIL_CALLS, hasTailCalls } from "./wasm-features-core.js";
 
 interface LhExports {
   memory: WebAssembly.Memory;
@@ -60,6 +62,11 @@ async function main(): Promise<void> {
   const screen = document.getElementById("screen");
   if (!screen) throw new Error("missing #screen element");
   const status = document.getElementById("status");
+  if (!hasTailCalls((bytes) => WebAssembly.validate(bytes))) {
+    status?.remove();
+    showEnd(NO_TAIL_CALLS, RED);
+    return;
+  }
 
   // In-memory filesystem: stdin, console stdout/stderr, and a writable root
   // for the game's data dir (/LambdaHack). Contents here are NOT retained
