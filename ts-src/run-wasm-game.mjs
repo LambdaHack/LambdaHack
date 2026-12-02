@@ -8,7 +8,11 @@
 // the checks observe arrives, it runs the game to its end and fails unless
 // lhStart's promise resolves, as it does when the game finishes and does not
 // when it crashes. Either way it reports at exit the reactor's peak memory and
-// each localStorage.setItem's key, payload length and duration.
+// each localStorage.setItem's key, payload length and duration. A threadDelay
+// under a millisecond resolves by setImmediate, not by the glue's setTimeout,
+// whose delay node raises to a millisecond, so that a game asking for 10 us a
+// frame, as `make nodeBench`'s does under `--maxFps 100000`, does not wait a
+// millisecond (R5c, B.21 of docs/wasm-frontend-unified-plan.md).
 //
 // The checks lean on the game's default start, which plays itself ("press any
 // key to regain control") and so submits frames steadily until a key arrives:
@@ -100,9 +104,24 @@ const wasi = new WASI({
   preopens: { "/": root },
   returnOnExit: true,
 });
+// The glue's one import from ghc-internal's
+// GHC.Internal.Wasm.Prim.Conc.Internal is threadDelay's, taking microseconds; a
+// glue with none or several fails the run.
+const fastDelays = (imports) => {
+  const keys = Object.keys(imports).filter((k) =>
+    k.includes("GHCziInternalziWasmziPrimziConcziInternal"),
+  );
+  if (keys.length !== 1) {
+    throw new Error(`${keys.length} imports for threadDelay`);
+  }
+  const threadDelay = imports[keys[0]];
+  imports[keys[0]] = (us) =>
+    us < 1000 ? new Promise((res) => setImmediate(res)) : threadDelay(us);
+  return imports;
+};
 let instance;
 await installStubs(() => instance.exports.memory);
-instance = await instantiate(wasmPath, jsffiPath, wasi);
+instance = await instantiate(wasmPath, jsffiPath, wasi, fastDelays);
 const lh = instance.exports;
 
 // Each localStorage.setItem, timed around the stub's own, is reported at exit,

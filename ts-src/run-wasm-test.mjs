@@ -203,7 +203,14 @@ export async function installStubs(memoryOf) {
 // glue needs the instance's own exports (mainly `memory`) to implement
 // ghc_wasm_jsffi, but imports have to be supplied before an instance exists, so
 // the knot is tied with a plain object filled in right after instantiation.
-export async function instantiate(wasmPath, jsffiPath, wasi) {
+// `adjust`, where given, receives the glue's imports and returns the ones the
+// instance gets, a throw from it exiting 2 as a failed load does.
+export async function instantiate(
+  wasmPath,
+  jsffiPath,
+  wasi,
+  adjust = (i) => i,
+) {
   const exportsPlaceholder = {};
   try {
     const { default: makeJsffiImports } = await import(
@@ -211,7 +218,7 @@ export async function instantiate(wasmPath, jsffiPath, wasi) {
     );
     const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {
       wasi_snapshot_preview1: wasi.wasiImport,
-      ghc_wasm_jsffi: makeJsffiImports(exportsPlaceholder),
+      ghc_wasm_jsffi: adjust(makeJsffiImports(exportsPlaceholder)),
     });
     Object.assign(exportsPlaceholder, instance.exports);
     return instance;

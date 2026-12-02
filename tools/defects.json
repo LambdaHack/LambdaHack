@@ -1330,6 +1330,20 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Since 4b7045990 (2017-04-28). Found on 2026-11-24 by a review of the open help-wanted issues, reading TileKind.hs for issue #186; no tile kind of the sample game carries both actor features. validateSingle is exported outside EXPOSE_INTERNAL for the cases, as ItemKind's is. Watched failing before the fix on an unoptimized build. A tier-1 record: the cases are the test suite's."
+  },
+  {
+   "id": "run-wasm-game-01",
+   "program": "ts-src/run-wasm-game.mjs",
+   "name": "the driver resolved a threadDelay under a millisecond through the glue's setTimeout, whose delay node raises to a millisecond, so a game under --maxFps 100000, asking for 10 us a frame, waited a millisecond a frame and make nodeBench timed the wait with the game",
+   "family": "environment-decides",
+   "fix_rev": "self",
+   "trigger": "a game through the driver under --maxFps 100000, as make nodeBench plays it",
+   "ok": "a threadDelay under 1000 us resolves by setImmediate, and one of 1000 us or more by the glue's own import",
+   "bug": "under node's --cpu-prof the reactor's main thread was idle 22 to 25% of the game, in gaps of median 0.63 to 0.75 ms, about one a frame, where native has no idle; unprofiled, the glue patched to resolve such a delay by setImmediate took 32% and 31% less time, battle 1.941 s against 2.846 s and crawl 4.263 s against 6.138 s",
+   "proved": "ran",
+   "harm": "fired",
+   "discovery": "other:profile",
+   "notes": "Found on 2026-12-02 by R5c's sampled profile of nodeBench's games, recorded under B.21 of docs/wasm-frontend-unified-plan.md; the ratios to native that document records for 3.3 and R5b include the wait. The bug direction was watched with a patched copy of the glue, which the fix replaces by wrapping the glue's import in the driver. No runnable case: the defect is a duration, which no fixed-input run of the driver shows."
   }
  ]
 }

@@ -242,6 +242,12 @@ MUTANTS = [
      '  }\n'
      '  ok("lhKey takes \'?\' from the browser before it returns");\n',
      '', TEST_REACTOR),
+    # The driver's match for threadDelay's import finding none: the run fails.
+    ("test-reactor: threadDelay's import not found",
+     '../ts-src/run-wasm-game.mjs',
+     '    k.includes("GHCziInternalziWasmziPrimziConcziInternal"),\n',
+     '    k.includes("GHCziInternalziWasmziPrimziConcziInternalX"),\n',
+     TEST_REACTOR),
     # The page gate's scheduler mutant, judged by the driver: once the stream
     # stops, an event on the quiet screen repaints nothing.
     ('test-reactor: syncExport without its scheduler run',
