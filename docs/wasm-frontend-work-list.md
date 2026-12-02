@@ -139,6 +139,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | R13 | faces sized to the rounded cell at a fractional zoom, as the grid is; below 1, the 8-pixel map fonts by default, the browser switching at a higher scale than SDL2 | small; medium with the 8-pixel default | R7 for the 8-pixel fonts in the browser | open |
 | R14 | proportional text at SDL_ttf's whole-pixel advances in the browser, not drifting along a line | small | --- | open |
 | R15 | a frame and its overlays crossing the FFI in one call, not in two that each JS host joins again | small | 2.3 for the two calls; 2.4 for the overlays the page gate counts; 0.3 for the stubs, the coverage case and the reactor driver | not applied |
+| R16 | the reactor the page loads: its function names stripped and `wasm-opt`'s size and speed settings measured; and V8's wasm inlining set in our runs under node as default Chrome sets it | small | R5c, whose profiling comes first | not applied |
 | capability constants | named constants in place of behavioral CPP | --- | --- | not applied |
 | sum-typed selection | one frontend field replacing four `Bool`s | mechanical, moderate churn | --- | not applied |
 | RawFrontend contract | haddock contract, tasty harness, add-a-frontend checklist | medium | haddock and checklist: nothing; native harness after 0.1, which creates its module; wasm case with 0.3 | not applied |
@@ -359,9 +360,10 @@ Parity work stays in one checkout.
 ## Items
 
 Each item's design and rulings are in the record, under the same heading, R5c's,
-R8's, R9's, R10's, R11's, R12's, R13's, R14's and R15's under B.21, B.12, B.13,
-B.15, B.16, B.17, B.18, B.19 and B.20, and 1.7's and 1.8's at Appendix C's gaps
-(2) and (3), with their rulings in the Log; what is here is how it lands.
+R8's, R9's, R10's, R11's, R12's, R13's, R14's, R15's and R16's under B.21, B.12,
+B.13, B.15, B.16, B.17, B.18, B.19, B.20 and B.22, and 1.7's and 1.8's
+at Appendix C's gaps (2) and (3), with their rulings in the Log; what is here
+is how it lands.
 
 ## Phase 0 --- shared foundations
 
@@ -1984,6 +1986,36 @@ it merit an SDL change or not" (B.20). (c) whether the Ground rules' preference
 for additive JSFFI imports over changed signatures yields here, as it did
 for 0.1's `lhKey` (B.20).
 
+**R16 --- The reactor the page loads.** Design and ruling in the record,
+at B.22.
+
+**Split** --- (1) the measurement: the reactor as R5b built it for its rounds,
+put through binaryen's `wasm-opt` at a size setting, `-Oz`, and at a speed
+setting, `-O3`, each one's bytes, plain and gzipped, beside the reactor's own,
+and its game-logic time by R5b's rounds against the reactor's; and V8's wasm
+inlining as default Chrome sets it and as node does, each read off its own V8;
+the numbers and the two settings recorded under B.22 in a commit of the record
+alone. (2) the `name` section stripped from the reactor `make build-ts` deploys,
+which then goes through the `wasm-opt` setting Mikolaj rules on (1)'s numbers,
+if any; and, where node's inlining differs from default Chrome's, the V8 flag
+that makes it the same given to node by every target that runs wasm under it.
+(2) carries the outcome line. Nothing to delete from `tools/doc-refs-allow.txt`:
+this item proposes no artifact.
+
+**Owns** --- `Makefile`, for `make build-ts`'s deploy and the node targets'
+flags, and `docs/wasm-frontend-unified-plan.md`.
+
+**Done** --- `docs`, plus (1)'s numbers as the Split says; for (2), `wasm`,
+`reactor`, `deploy` and `page`, `make smokeNodeBench` where node's flags change,
+and a listing of the deployed reactor's sections that has no `name` section.
+
+**Hands back** --- *judgement*: which `wasm-opt` setting, if any, the deployed
+reactor goes through. The substitute in **Done** is (1)'s numbers, which say
+what each setting saves in bytes and costs or gains in time, and nothing about
+which trade is worth it.
+
+**Decide first** --- nothing; the rulings are the record's.
+
 ## Multi-frontend practices (adopted)
 
 **Capability constants instead of behavioral CPP.** Design and rulings
@@ -2335,6 +2367,7 @@ R13 --- any time, in either order with R10, R11 and R14; its (2) after R7
 R14 --- any time, in either order with R11 and R13
 R15 --- its probe first, any time; its change on Mikolaj's answers to its
     Decide first (b) and (c)
+R16 --- late: after R5c's profiling; its (2) on Mikolaj's ruling over (1)
 ```
 
 Rationale, condensed: the input cluster goes first (mechanism already validated,

@@ -711,6 +711,10 @@ only that the plan was written is one the next reader has to skip.
 - 2026-12-02 -- R5 landed, Mikolaj judging R5b's readings plausible:
   the `?benchmark` page's p95 under the 16.7ms rendering bar in both browsers,
   and the game logic past its 3x bar, which R5c takes (B.21).
+- 2026-12-02 -- R16 filed (B.22), ruled by Mikolaj for a late phase, once most
+  of the profiling is done: the `name` section stripped from the reactor
+  the page loads, `wasm-opt`'s size and speed settings measured, and V8's wasm
+  inlining set in our runs under node as default Chrome sets it.
 
 ## Repo facts the plan builds on
 
@@ -4213,6 +4217,23 @@ slower and the ratio still over 7; and each game reaches the same frame count
 in both. Where the time goes is not measured. Below 3x, the rendering being
 under its bar, the banner's "runs rather slowly" is stale by R5's Rulings,
 and R5c deletes it under 1.4's rule.
+
+**B.22 The reactor the page loads, as R16.** Ruled 2026-12-02 by Mikolaj,
+for a late phase, once most of the profiling is done. The page loads the reactor
+whole, and R5b's, built from `47720dffe` in the shipping configuration, held
+30443258 bytes, 4769590 under gzip -6: its code section 23665578, its data
+3095719, and its `name` section, the functions' names, 3152463, which profilers
+and a browser's stack traces read and nothing in the game does; without it,
+27290790 and 4167381. So R16 strips the `name` section from the reactor the page
+loads, the builds that are profiled keeping it. Measured first: binaryen's
+`wasm-opt`, which the wasm toolchain ships, at a size setting and at a speed
+setting, what each saves in bytes and what it costs or gains in the game's time.
+And V8's wasm inlining, which changes the machine code V8 compiles
+from the module and not the file the player loads, and which no page can set:
+our runs under node set it as default Chrome does, so that they measure what
+a player's Chrome runs, rather than turning it off where it slows the game,
+which the page could not follow. Whether GitHub Pages compresses `.wasm`
+in transit is not measured.
 
 ---
 
