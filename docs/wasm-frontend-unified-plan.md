@@ -2983,8 +2983,8 @@ allows. Partly landed, in `0561aa7f6`: the instrument, R5a, `?benchmark` passing
 the options of `Makefile:benchFrontendCrawl:` flag for flag,
 and `ts-src/src/frame-timing-core.ts` summarizing the timings `terminal.ts`
 takes, its p95 the probe's nearest-rank one, for the loader to report
-on the console when the game ends. Still to do: the measurement pass, R5b,
-and R5c past a bar.
+on the console when the game ends. Still to do: R5b's landing, its numbers
+measured below, and R5c past a bar.
 
 **Rulings** --- two ruled on 2026-08-05, the third on 2026-08-07. sec. 2's
 pre-2.2 baseline uses the throwaway probe --- R5a is not pulled ahead of R4
@@ -3010,6 +3010,31 @@ it is one fixed mode behind one key, not a free flag, and under `--benchmark`
 the game restores no saved game, saves none and registers no score, its frame
 stop ending it by `ReqUIGameDropAndExit`, so the link costs a player one
 benchmark game and nothing that persists.
+
+*Measured 2026-12-02 by R5b, on `47720dffe`, both halves in the shipping
+configuration, cabal's default flags, so without the expensive assertions,
+and `--enable-optimization`, the native binary built by GHC 9.12.4
+and the reactor by wasm GHC 9.12.4.20260402. The game logic:
+`make nativeBench`'s two games, word for word, run natively and through
+`ts-src/run-wasm-game.mjs` under node v26.4.0, five rounds interleaved, one game
+at a time, timed by the engine's own session time: the battle's 1000 frames took
+a median 0.406 s natively and 2.842 s in wasm, the crawl's 2096 frames 0.844 s
+and 6.117 s, so wasm takes **7.00** and **7.25** times native's time, past
+the 3x bar. With the expensive assertions on, as in 3.3's reading, each side
+is 2 to 5% slower and the ratios are 7.17 and 7.24. The rendering: the page laid
+out as `make page-gate` lays out its directory, with that reactor, served
+by its `serve.mjs` and opened at `?benchmark` in firefox-beta 162.0b3
+and Chromium 156.0.8078.114, headed under Xvfb `:99` at 1280x900x24
+with matchbox and EGL pinned to Mesa, four games in Firefox and three
+in Chromium, alternating after Firefox's first, the load average between 0.4
+and 1.6. Each game ended at 7010 frames by the engine's count, after about 46 s,
+and of its 7018 submitted frames 2695 to 2758 were painted, a later submission
+replacing a waiting one. Firefox's p95 was **8.00ms** in every game, its means
+4.03 to 4.17ms at n=2695 to 2698; Chromium's p95 was **7.60**, **7.70**
+and **7.60ms**, its means 3.86 to 3.88ms at n=2756 to 2758: both
+under the 16.7ms bar. Firefox's `performance.now()` advances in whole
+milliseconds and Chromium's in tenths, so every Firefox sample, and so its p95,
+is a whole number. The game-logic bar is crossed and the rendering bar is not.*
 
 **R6 --- Screenshot/overlay coherence.** Every renderer of "the current screen"
 (the live grid, the 1.2 screenshot rasterizer, any future export) must consume
