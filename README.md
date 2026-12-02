@@ -153,7 +153,8 @@ libsdl2-dev and libsdl2-ttf-dev on Ubuntu Linux 16.04. Compilation
 to WebAssembly for the browser is more complicated and requires the GHC
 WebAssembly toolchain, e.g., installed via ghc-wasm-meta[15], and Node.js; see
 the `build-wasm`, `build-ts`, `serve-wasm` and `test-wasm` targets
-in the Makefile.
+in the Makefile. The page `build-ts` deploys is built by that toolchain rebuilt
+with WebAssembly's tail calls, which `tools/build-wasm-tailcall.sh` builds.
 
 The latest official version of the LambdaHack library can be downloaded,
 compiled for SDL2 and installed automatically using the 'cabal' tool, which may
