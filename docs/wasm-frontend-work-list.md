@@ -786,11 +786,14 @@ it* --- 1.3 for "fullscreen", off since `d211caa38`, 2.4 for "proportional
 fonts" and for the `#status` div's and the README's "limited to the square
 font", off since `7a8195426`, R1 for the savefile-corruption clause
 (`[Ss]avefiles are prone to corruption`, the bracket for the README's lower
-case), R5c for "runs rather slowly" once the game-logic ratio is under 3x,
-the rendering being under its bar since R5. One commit belonged to no landing:
+case), off since `a1362ee04`, and "runs rather slowly" for whichever item brings
+the game-logic ratio under 3x, R5c having landed at about 4x with it kept,
+the rendering being under its bar since R5. Two commits belonged to no landing:
 "and persistent save games", false all along since persistence works via
-`WasmFile.hs`, off since `ab4b65989`. Each runs the **Done** line below
-with only its own phrase in the alternation.
+`WasmFile.hs`, off since `ab4b65989`; and "(fastest on Chrome)", false
+by 2026-12-03, the `?benchmark` game taking the same time in Firefox
+and Chromium within 0.5%. Each runs the **Done** line below with only its own
+phrase in the alternation.
 
 Delete-only is not enough, and the repair belongs here rather than to three
 sessions inventing it separately: every clause above sits inside a carrier
@@ -809,15 +812,12 @@ archives") was three claims supporting one conclusion, "Hence, after trying out
 the game, you may prefer to use a native binary". Its first two shared one
 sentence in both files, so the slowness clause and 2.4's were not independently
 deletable: 2.4's banner commit deleted its own clause together with
-the "and you" that joined them, leaving the survivor a sentence of its own,
-"The game runs rather slowly in the browser (fastest on Chrome).", which R5c
-deletes whole. The third, R1's, hangs off an "Also," in the README, and the rule
-that the word moves to whichever claim then stands second never fires on it:
-it is last of the three and stays last while either earlier claim survives,
-so what the one case that reaches it wants --- both earlier claims gone,
-this one standing first --- is the word deleted rather than moved. When the last
-claim goes the conclusion goes with it, taking the div's whole "from README:"
-block and leaving the README's section to open on "Pre-compiled game binaries
+the "and you" that joined them, leaving the survivor a sentence of its own, now
+"The game runs rather slowly in the browser.", which the item bringing
+the game-logic ratio under 3x deletes whole. The third, R1's, went
+with the "Also," that joined it in `a1362ee04`. When the last claim goes
+the conclusion goes with it, taking the div's whole "from README:" block
+and leaving the README's section to open on "Pre-compiled game binaries
 are available through the release page". No commit carries an outcome line
 and the ledger row never flips: 1.4 is a standing item and retires
 with the campaign. It deletes no `tools/doc-refs-allow.txt` entry.
@@ -828,16 +828,16 @@ and `docs/wasm-frontend-unified-plan.md` wherever this item's own body quotes
 the banner: 1.4 is `open -- standing`, so a quote that no longer matches
 the page is an error to fix, not drift to leave alone. Every item that writes
 `index.html` writes the banner, the `#status` div or the `#screen` rule beside
-them --- 0.4, 1.2, 1.3, 1.6, R4, R5c, R10 and the banner commits of 2.4 and R1
---- and the four that touch the quoted paragraph write `README.md` too:
-this item, 2.4, R1 and R5c. `../lambdahack.github.io` is redeployed by **Done**,
-not owned.
+them --- 0.4, 1.2, 1.3, 1.6, R4, R5, R5c, R10 and the banner commits of 2.4
+and R1 --- and those that touch the quoted paragraph write `README.md` too:
+this item, 2.4, R1, R5 and R5c. `../lambdahack.github.io` is redeployed
+by **Done**, not owned.
 
 **Done** --- `wasm`, `deploy`, `page`, `docs`, plus
 `! grep -qE PHRASE ../lambdahack.github.io/index.html` && `U=$(mktemp)` &&
 `wrap80 --unwrap README.md > "$U"` && `! grep -qE PHRASE "$U"`, PHRASE being
-the landing's own, R1's `[Ss]avefiles are prone to corruption` or R5c's
-`runs rather slowly`, each in both files --- on the deployed page,
+the landing's own, such as R1's `[Ss]avefiles are prone to corruption`
+or `runs rather slowly`, each in both files --- on the deployed page,
 so a forgotten `make build-ts` fails the first, and on the source `README.md`,
 which no build deploys. The README half greps an unwrapped copy rather
 than the file: `wrap80` keeps that file wrapped, so a deletion earlier
