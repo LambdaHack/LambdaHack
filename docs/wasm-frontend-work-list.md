@@ -1392,22 +1392,22 @@ by the record's ruling of 2026-12-03, each queued save carrying its cycle's
 generation from `writeSaveAll` through `UpdWriteSave` to each client and through
 `Save.hs` to `encodeEOF`, plus its interrupted-cycle cases under `cabal test`
 and `make test-wasm`, and carries the `test/SaveUnitTests.hs` deletion
-from `tools/doc-refs-allow.txt`. R1c gives the browser a turn inside each write
-in `WasmFile.hs` and re-measures the longest stretch a save cycle keeps the page
-from running against the ruled 100ms bar --- at or under it, periodic autosave
-re-enabled; above it, the figures go back to Mikolaj --- and then assesses
-lz-string's compression in a Web Worker, reported rather than built. R1d
-is the banner commit this item's **Owns** carries under 1.4's rule ---
-the savefile-corruption clause R1b falsifies comes off
-`GameDefinition/index.html` and off `README.md`, run with 1.4's **Done**
-and only `[Ss]avefiles are prone to corruption` in the alternation. The bracket
-is load-bearing, 1.4's **Done** grepping case-sensitively: the page capitalises
-the sentence and the README does not, so either literal alone passes over one
-of the two files and the negated grep would come back green having tested
-nothing there. R1c rewrites a line cited here where it re-enables periodic
-autosave, the `#if` site in `Server/LoopM.hs`, and so owes the re-anchoring
-the pass will name; R1b, staging in `Save.hs` over the backends' unchanged
-writes, rewrites none. R1d carries the outcome line.
+from `tools/doc-refs-allow.txt`. R1c re-measures, on a scratch tree giving
+the browser a turn inside each write in `WasmFile.hs`, the longest stretch
+a save cycle keeps the page from running against the ruled 100ms bar,
+and records the figures and the ruling on them
+in `docs/wasm-frontend-unified-plan.md`, editing it alone: above the bar,
+the turns are dropped, periodic autosave stays off, and moving lz-string's
+compression off the page's thread is a follow-up item. R1d is the banner commit
+this item's **Owns** carries under 1.4's rule --- the savefile-corruption clause
+R1b falsifies comes off `GameDefinition/index.html` and off `README.md`, run
+with 1.4's **Done** and only `[Ss]avefiles are prone to corruption`
+in the alternation. The bracket is load-bearing, 1.4's **Done** grepping
+case-sensitively: the page capitalises the sentence and the README does not,
+so either literal alone passes over one of the two files and the negated grep
+would come back green having tested nothing there. R1b, staging in `Save.hs`
+over the backends' unchanged writes, rewrites no line cited here, and R1c
+no code. R1d carries the outcome line.
 
 **Owns** --- `engine-src/Game/LambdaHack/Common/Save.hs`, which stages each file
 under its generation and flips the pointer, for both backends;
@@ -1415,10 +1415,9 @@ under its generation and flips the pointer, for both backends;
 `engine-src/Game/LambdaHack/Common/HSFile.hs`
 and `engine-src/Game/LambdaHack/Common/WasmFile.hs`, whose interface gains
 the removal the cleanup of stale generations needs, all three of which
-the capability-constants practice also rewrites --- `WasmFile.hs` with R1c's
-turns as well; the generation's way to each save:
-`engine-src/Game/LambdaHack/Atomic/CmdAtomic.hs`, whose `UpdWriteSave` carries
-it, and the sites matching that constructor, `Atomic/PosAtomicRead.hs`,
+the capability-constants practice also rewrites; the generation's way to each
+save: `engine-src/Game/LambdaHack/Atomic/CmdAtomic.hs`, whose `UpdWriteSave`
+carries it, and the sites matching that constructor, `Atomic/PosAtomicRead.hs`,
 `Atomic/HandleAtomicWrite.hs`, `Client/HandleAtomicM.hs`
 and `Client/UI/Watch/WatchUpdAtomicM.hs`; `Server/CommonM.hs`, whose
 `writeSaveAll` starts each cycle, `Server/MonadServer.hs`, whose `saveServer`
@@ -1428,20 +1427,17 @@ and `GameDefinition/game-src/Implementation/MonadClientImplementation.hs`, whose
 and `Client/UI/MonadClientUI.hs`, whose restores read through the pointer;
 the new `test/SaveUnitTests.hs`, its cases run natively and under wasm,
 `test/Spec.hs`, and the test-suite `other-modules` list in `LambdaHack.cabal`;
-`Server/LoopM.hs:#ifndef USE_WASMFILE`
-and `WatchUpdAtomicM.hs:UpdKillExit{} -> do`; and `GameDefinition/index.html`
-with `README.md` beside it --- the savefile-corruption clause R1b falsifies
-stands in both, capitalised in one and not the other, the `#status` div quoting
-the README's paragraph rather than copying it, and R1d deletes it from both
-in one commit under 1.4's rule, per that item's 2026-08-07 ruling;
-`tools/doc-refs-allow.txt`, whose `test/SaveUnitTests.hs` entry R1b's commit
-deletes; `tools/mutants-deep.py`, for the interrupted-cycle cases' mutants;
-and `docs/wasm-frontend-unified-plan.md`, which R1a edits alone to record
-its number and R1b's and R1c's re-anchorings edit. It does not write
-`ts-src/run-wasm-test.mjs` --- the localStorage stub is 0.3's, per that item's
-own ruling, and a stub behaviour the test needs lands there first, as a 0.3
-change. R1c and the capability constants rewrite the same two `#if` sites,
-so whichever lands first shapes the other's diff.
+`GameDefinition/index.html` with `README.md` beside it ---
+the savefile-corruption clause R1b falsifies stands in both, capitalised in one
+and not the other, the `#status` div quoting the README's paragraph rather
+than copying it, and R1d deletes it from both in one commit under 1.4's rule,
+per that item's 2026-08-07 ruling; `tools/doc-refs-allow.txt`, whose
+`test/SaveUnitTests.hs` entry R1b's commit deletes; `tools/mutants-deep.py`,
+for the interrupted-cycle cases' mutants;
+and `docs/wasm-frontend-unified-plan.md`, which R1a and R1c edit alone, each
+to record its figures. It does not write `ts-src/run-wasm-test.mjs` ---
+the localStorage stub is 0.3's, per that item's own ruling, and a stub behaviour
+the test needs lands there first, as a 0.3 change.
 
 **Done** --- `native`, `wasm`, `page`, `docs`.
 
@@ -2059,13 +2055,15 @@ whose history case picks its digests by the history-dump key's condition,
 `tools/mutants-deep.py`, whose `goldens:` mutant giving the browser that key
 edits the condition, and `docs/wasm-frontend-unified-plan.md`,
 for the re-anchoring the second commit owes. The two code commits are strictly
-ordered --- the second does not compile without the first. R1's whole point
-is flipping two of the constants (`Server/LoopM.hs:#ifndef USE_WASMFILE`,
-`WatchUpdAtomicM.hs:#ifdef USE_WASMFILE`), so whichever of R1 and this item
-lands first shapes the other's diff. The pointman campaign writes
-`HandleHumanLocalM.hs` too --- its PR 0, C3, C4 and C6 --- converting several
-functions above the `HandleHumanLocalM.hs:#ifndef USE_WASMFILE` this item cites,
-so re-read that snippet if it has landed.
+ordered --- the second does not compile without the first. R1 rewrites neither
+`WatchUpdAtomicM.hs:#ifdef USE_WASMFILE`, keeping the 2s exit wait,
+nor `Server/LoopM.hs:#ifndef USE_WASMFILE`, periodic autosave staying off while
+a save freezes the page past its 100ms bar, but it rewrites `File.hs`,
+`HSFile.hs` and `WasmFile.hs`, so whichever of R1 and this item lands first
+shapes the other's diff. The pointman campaign writes `HandleHumanLocalM.hs` too
+--- its PR 0, C3, C4 and C6 --- converting several functions above
+the `HandleHumanLocalM.hs:#ifndef USE_WASMFILE` this item cites, so re-read
+that snippet if it has landed.
 
 **Done** --- `native`, `wasm`, `docs`, plus
 `! git grep -lE 'USE_JSFILE|USE_WASMFILE' -- engine-src/Game/LambdaHack/Server/LoopM.hs engine-src/Game/LambdaHack/Client test/DeterminismGoldenUnitTests.hs`.
