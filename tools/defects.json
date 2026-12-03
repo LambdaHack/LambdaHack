@@ -1385,6 +1385,20 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by reading the code for docs/wasm-frontend-unified-plan.md's R1; no report shows it fired, the browser banner's caveat, standing since the GHCJS port, not saying whether the corruption it warns of was across files (\"Savefiles are prone to corruption on the browser, e.g., when it's closed while the game is still saving progress\"); docs/wasm-frontend-unified-plan.md's R1 names the cross-key consistency as the real risk, a single localStorage item being written atomically. Natively the same holds, HSFile.hs's write being atomic per file only. A tier-1 record: the corpus root is tools/, the cases are the test suite's, and the deep mutants named `save:` replay the breaks."
+  },
+  {
+   "id": "loader-02",
+   "program": "ts-src/src/loader.ts",
+   "name": "the loader built the WASI shim without its options argument, and the shim's debug logger is on unless told otherwise, so every page load logged `wasi: 0 0` and `wasi: 1 11` to the console",
+   "family": "other:wrong-default",
+   "fix_rev": "self",
+   "trigger": "any load of the deployed page, in either browser: the reactor's initialisation asks the shim for the sizes of its environment and its argv",
+   "ok": "no console.log call carries the shim's `wasi:` prefix: the page gate's step 1 prints `ok   firefox: no debug line from the WASI shim` and the same for chromium",
+   "bug": "two lines styled by `%c`, `wasi: 0 0` and `wasi: 1 11`, the environment's sizes and the argv's, at every load; in the run watched the page gate printed `FAIL: firefox: the WASI shim logged 2 debug lines at startup` and the same for chromium",
+   "proved": "ran",
+   "harm": "fired",
+   "discovery": "review",
+   "notes": "Found by the console review of the browser build on 2026-12-03, which captured page loads in both browsers. @bjorn3/browser_wasi_shim's constructor takes `options = {}` and calls `debug.enable(options.debug)`, and Debug.enable takes undefined as true; the loader now passes `{ debug: false }`. The case is the page gate's step 1, watched failing in both browsers before the fix and passing after; the deep mutant `page gate: the WASI shim's debug logger on again` replays the bug direction. A tier-1 record: the corpus root is tools/, and the case needs a wasm build and both browsers."
   }
  ]
 }

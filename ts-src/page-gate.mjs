@@ -1,19 +1,20 @@
 // The deployed-page gate: build outputs in a directory, served here and loaded
 // in headless Firefox and headless Chromium over WebDriver BiDi, Chromium's
-// through chromedriver, must boot the reactor, paint, draw the map's font
-// without subpixel antialiasing at 1:1 and 2:1, stop its self-play on a key,
-// repaint on a key on a quiet screen and submit overlays, and, loaded again
-// without the overlay fonts' files, warn of a font that failed and still draw
-// overlay text, in each browser. The two run side by side, so their lines
-// interleave, each naming its browser. It is the one check in the repository
-// that asks whether the page players load works, and it runs locally, before
-// every browser landing, by ruling (docs/wasm-frontend-work-list.md, the
-// page gate under Handing an item); CI stays blind to the page by that same
-// ruling. Exit 0 when every assertion holds in both browsers, 1 when one
-// fails, 2 when the run did not happen: no browser named or an unknown one,
-// no Firefox, Chromium or chromedriver, no BiDi endpoint or one that closes
-// or stops answering, no server, no bundle of the generated palette, a throw
-// outside the assertions, a SIGINT or SIGTERM; a FAIL already printed keeps 1.
+// through chromedriver, must boot the reactor, its WASI shim logging no debug
+// line, paint, draw the map's font without subpixel antialiasing at 1:1 and
+// 2:1, stop its self-play on a key, repaint on a key on a quiet screen and
+// submit overlays, and, loaded again without the overlay fonts' files, warn
+// of a font that failed and still draw overlay text, in each browser. The two
+// run side by side, so their lines interleave, each naming its browser. It
+// is the one check in the repository that asks whether the page players
+// load works, and it runs locally, before every browser landing, by ruling
+// (docs/wasm-frontend-work-list.md, the page gate under Handing an item); CI
+// stays blind to the page by that same ruling. Exit 0 when every assertion
+// holds in both browsers, 1 when one fails, 2 when the run did not happen: no
+// browser named or an unknown one, no Firefox, Chromium or chromedriver, no
+// BiDi endpoint or one that closes or stops answering, no server, no bundle of
+// the generated palette, a throw outside the assertions, a SIGINT or SIGTERM; a
+// FAIL already printed keeps 1.
 //
 // Usage: node page-gate.mjs <site-dir> (Node 22+, for the global WebSocket)
 //   PAGE_GATE_BROWSERS=firefox or =chromium runs one browser alone; BROWSER,
@@ -23,8 +24,9 @@
 // loader installs -- lhSubmitFrame and lhSubmitOverlays -- by defining them as
 // accessor properties before loader.ts assigns them, so every call is counted,
 // the first with its size, and the page's own code runs unchanged; it replaces
-// console.warn and the 2D context's fillText with wrappers that keep the
-// warnings and count the fillText calls made while the context's font names an
+// console.warn, console.log and the 2D context's fillText with wrappers that
+// keep the warnings, count the log calls carrying the WASI shim's `wasi:`
+// prefix and count the fillText calls made while the context's font names an
 // overlay family. The screen is read back as a hash of the canvas's data URL,
 // so a key's effect is a stopped frame count or a changed hash rather than a
 // claim about what it drew; the HUD rows' pixels are read back too, against the
@@ -340,11 +342,18 @@ async function gate(name, send) {
   const context = tree.contexts[0].context;
   await send("script.addPreloadScript", {
     functionDeclaration: `() => {
-    const g = { frames: 0, first: null, overlays: 0, warnings: [], texts: 0 };
+    const g = { frames: 0, first: null, overlays: 0, warnings: [], texts: 0,
+                shim: 0 };
     globalThis.__lhGate = g;
     const warn = console.warn;
     console.warn = (...xs) => { g.warnings.push(String(xs[0]));
                                 return warn.apply(console, xs); };
+    const log = console.log;
+    console.log = (...xs) => {
+      if (xs.some((x) => typeof x === "string" && x.startsWith("wasi:"))) {
+        g.shim++;
+      }
+      return log.apply(console, xs); };
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (...xs) {
       if (/lambdaHack(Prop|Mono)/.test(this.font)) g.texts++;
@@ -395,7 +404,8 @@ async function gate(name, send) {
     url: `http://localhost:${PORT}/`,
     wait: "complete",
   });
-  // 1. frames arrive after lhStart.
+  // 1. frames arrive after lhStart, and the WASI shim, whose debug logger
+  // prefixes its lines with `wasi:`, logged none on the way.
   let frames = 0;
   await waitFor(async () => (frames = await count()) >= 2, 60000, 500);
   const size = await evaluate("JSON.stringify(globalThis.__lhGate.first)");
@@ -407,6 +417,10 @@ async function gate(name, send) {
         ` the first ${size} cells`,
     );
   }
+  const shim = await evaluate("globalThis.__lhGate.shim");
+  if (shim > 0) {
+    fail(`${name}: the WASI shim logged ${shim} debug lines at startup`);
+  } else console.log(`ok   ${name}: no debug line from the WASI shim`);
   // 2. no subpixel antialiasing in the map's font, at 1:1 and, the page laid
   // out again at device pixel ratio 2, at 2:1: of the self-play's HUD rows,
   // every lit pixel a palette colour or a blend of one with the background,

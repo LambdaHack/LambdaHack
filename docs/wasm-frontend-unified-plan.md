@@ -3081,7 +3081,7 @@ the host supplies --- so the whole feature reduces to the *loader* translating
 an allowlist of URL query parameters (e.g. `?fontset=`, `?allFontsScale=` ---
 the player-facing half of 1.5 --- `?benchmark=`, debug flags) into the args
 array it already passes to the WASI shim
-(`loader.ts:const wasi = new WASI(["LambdaHack", ...options.args], [], fds);`),
+(`loader.ts:const wasi = new WASI(["LambdaHack", ...options.args], [], fds, {`),
 reusing the real options parser with no engine-side parsing code at all.
 This gives browser users what argv gives native ones with no new UI surface ---
 an address-bar knob. `?fontset=` only becomes meaningful once 2.2's font wiring

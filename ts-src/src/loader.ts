@@ -82,7 +82,10 @@ async function main(): Promise<void> {
   ];
   const options = urlOptions(location.search);
   for (const w of options.warnings) console.warn("LambdaHack:", w);
-  const wasi = new WASI(["LambdaHack", ...options.args], [], fds);
+  // The shim's debug logger is on unless told otherwise.
+  const wasi = new WASI(["LambdaHack", ...options.args], [], fds, {
+    debug: false,
+  });
 
   // The module is compiled as it downloads, and the glue fetched meanwhile;
   // a static server that does not serve .wasm as application/wasm fails the

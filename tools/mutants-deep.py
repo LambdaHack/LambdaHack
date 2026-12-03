@@ -185,6 +185,16 @@ MUTANTS = [
     # the key assertions after them fail.
     ('page gate: the site without LambdaHack.wasm', '../Makefile',
      '\tcp "$$W" "$(1)/LambdaHack.wasm"\n', '\ttrue\n', PAGE_GATE),
+    # The WASI shim built with its options left out, as before the fix of
+    # loader-02: its debug logger is on, so the page logs `wasi: 0 0` and
+    # `wasi: 1 11` at startup.
+    ("page gate: the WASI shim's debug logger on again",
+     '../ts-src/src/loader.ts',
+     '  const wasi = new WASI(["LambdaHack", ...options.args], [], fds, {\n'
+     '    debug: false,\n'
+     '  });\n',
+     '  const wasi = new WASI(["LambdaHack", ...options.args], [], fds);\n',
+     PAGE_GATE),
     # No '?': the insert-coin self-play goes on painting, so the screen never
     # goes quiet, where an earlier form of the assertion, a hash changed after
     # the key, passed.

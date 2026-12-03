@@ -231,32 +231,32 @@ builds the page as `build-ts` would deploy it into a scratch directory,
 and `ts-src/page-gate.mjs` serves it, loads it in headless Firefox
 and in headless Chromium over WebDriver BiDi, Chromium's through chromedriver
 from xtradeb's chromium-driver package, and asserts in each that frames arrive
-after `lhStart`, that the map's font in the self-play's HUD rows carries
-no subpixel antialiasing at 1:1 and, the page laid out again at device pixel
-ratio 2, at 2:1, every lit pixel a palette colour or a blend of one
-with the background and never a tint, that a `?` stops the insert-coin
-self-play, frames arriving in the second before it and none in a second after,
-that an Escape then changes the quiet screen, that an overlay is submitted, and,
-the page loaded again without the overlay fonts' files, that it warns of a font
-that failed and still draws overlay text. It observes the page by wrapping
-the `globalThis` hooks the loader installs, `console.warn` and the canvas
-context's `fillText`, by hashing `#screen`, a canvas's data URL where one
-exists, and by reading the HUD rows' pixels from the canvas, so 0.4 owes
-it no change. Its controls are mutants in `tools/mutants-deep.py`, each judged
-by `make page-gate`, which `selftest-mutants.py tools/mutants-deep.py` replays,
-unsandboxed: a site missing `LambdaHack.wasm`; the `?` press removed, which
-an earlier form of the self-play assertion, a hash changed after the `?`, let
-pass; a `syncExport` without its scheduler run; the browser without
-the multi-font capability; the canvas opaque again, terminal-02's bug; a font
-that fails to load holding the frames drawn in its face; and one releasing them
-without a warning. Two more break its exit handling, judged
-by `tools/page-gate-orphans/run.sh`, page-gate-06's case: its children started
-in its own process group, and SIGINT and SIGTERM left to their defaults, each
-leaving a browser running after the gate ends. The Chromium leg came with 1.2,
-after Mikolaj's ruling of 2026-10-22 that a session's browser tests run
-in Chromium too; a missing chromedriver stops the run at 2. It is the campaign's
-acceptance test: what 2.5 adds is the look, compared against SDL2 by a session,
-not whether the page runs.
+after `lhStart`, that the WASI shim has logged no debug line by then,
+that the map's font in the self-play's HUD rows carries no subpixel antialiasing
+at 1:1 and, the page laid out again at device pixel ratio 2, at 2:1, every lit
+pixel a palette colour or a blend of one with the background and never a tint,
+that a `?` stops the insert-coin self-play, frames arriving in the second before
+it and none in a second after, that an Escape then changes the quiet screen,
+that an overlay is submitted, and, the page loaded again without the overlay
+fonts' files, that it warns of a font that failed and still draws overlay text.
+It observes the page by wrapping the `globalThis` hooks the loader installs,
+`console.warn` and the canvas context's `fillText`, by hashing `#screen`,
+a canvas's data URL where one exists, and by reading the HUD rows' pixels
+from the canvas, so 0.4 owes it no change. Its controls are mutants
+in `tools/mutants-deep.py`, each judged by `make page-gate`, which
+`selftest-mutants.py tools/mutants-deep.py` replays, unsandboxed: a site missing
+`LambdaHack.wasm`; the `?` press removed, which an earlier form of the self-play
+assertion, a hash changed after the `?`, let pass; a `syncExport` without
+its scheduler run; the browser without the multi-font capability; the canvas
+opaque again, terminal-02's bug; a font that fails to load holding the frames
+drawn in its face; and one releasing them without a warning. Two more break
+its exit handling, judged by `tools/page-gate-orphans/run.sh`, page-gate-06's
+case: its children started in its own process group, and SIGINT and SIGTERM left
+to their defaults, each leaving a browser running after the gate ends.
+The Chromium leg came with 1.2, after Mikolaj's ruling of 2026-10-22
+that a session's browser tests run in Chromium too; a missing chromedriver stops
+the run at 2. It is the campaign's acceptance test: what 2.5 adds is the look,
+compared against SDL2 by a session, not whether the page runs.
 
 **Read the counts, not the exit status alone** --- `CLAUDE.md`'s rule, binding
 here too: a suite that silently loses a test still passes, and a listing is what
@@ -1565,7 +1565,7 @@ the parser rejects.
 **Owns** --- the new `ts-src/src/url-options-core.ts`
 and `ts-src/src/url-options-core.test.ts`, `ts-src/src/loader.ts` (the argv
 construction at
-`loader.ts:const wasi = new WASI(["LambdaHack", ...options.args], [], fds);`),
+`loader.ts:const wasi = new WASI(["LambdaHack", ...options.args], [], fds, {`),
 `GameDefinition/index.html` if the knobs get on-page documentation,
 `tools/doc-refs-allow.txt`, whose two `url-options-core` entries commit (1)
 deletes as it creates the files, and `docs/wasm-frontend-unified-plan.md`,
@@ -1585,7 +1585,7 @@ intact, so once this item lands its confirmation is scriptable rather than one
 served page per parameter. The substitute gate in Done is the vitest case
 over `url-options-core.ts`: query string in, args array out, which is everything
 between the URL and
-`loader.ts:const wasi = new WASI(["LambdaHack", ...options.args], [], fds);`.
+`loader.ts:const wasi = new WASI(["LambdaHack", ...options.args], [], fds, {`.
 
 **Decide first** --- nothing; the rulings are the record's.
 
