@@ -140,6 +140,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | R14 | proportional text at SDL_ttf's whole-pixel advances in the browser, not drifting along a line | small | --- | open |
 | R15 | a frame and its overlays crossing the FFI in one call, not in two that each JS host joins again | small | 2.3 for the two calls; 2.4 for the overlays the page gate counts; 0.3 for the stubs, the coverage case and the reactor driver | not applied |
 | R16 | the reactor the page loads: its function names stripped and `wasm-opt`'s size and speed settings measured; and V8's wasm inlining set in our runs under node as default Chrome sets it | small | R5c, whose profiling comes first | not applied |
+| R17 | the save's compression off the page's thread, and periodic autosave back on in the browser if under the 100ms bar | medium | R1; 0.3 for a test driver that settles an async import | not applied |
 | capability constants | named constants in place of behavioral CPP | --- | --- | not applied |
 | sum-typed selection | one frontend field replacing four `Bool`s | mechanical, moderate churn | --- | not applied |
 | RawFrontend contract | haddock contract, tasty harness, add-a-frontend checklist | medium | haddock and checklist: nothing; native harness after 0.1, which creates its module; wasm case with 0.3 | not applied |
@@ -360,10 +361,10 @@ Parity work stays in one checkout.
 ## Items
 
 Each item's design and rulings are in the record, under the same heading, R5c's,
-R8's, R9's, R10's, R11's, R12's, R13's, R14's, R15's and R16's under B.21, B.12,
-B.13, B.15, B.16, B.17, B.18, B.19, B.20 and B.22, and 1.7's and 1.8's
-at Appendix C's gaps (2) and (3), with their rulings in the Log; what is here
-is how it lands.
+R8's, R9's, R10's, R11's, R12's, R13's, R14's, R15's, R16's and R17's
+under B.21, B.12, B.13, B.15, B.16, B.17, B.18, B.19, B.20, B.22 and B.23,
+and 1.7's and 1.8's at Appendix C's gaps (2) and (3), with their rulings
+in the Log; what is here is how it lands.
 
 ## Phase 0 --- shared foundations
 
@@ -1398,9 +1399,9 @@ a save cycle keeps the page from running against the ruled 100ms bar,
 and records the figures and the ruling on them
 in `docs/wasm-frontend-unified-plan.md`, editing it alone: above the bar,
 the turns are dropped, periodic autosave stays off, and moving lz-string's
-compression off the page's thread is a follow-up item. R1d is the banner commit
-this item's **Owns** carries under 1.4's rule --- the savefile-corruption clause
-R1b falsifies comes off `GameDefinition/index.html` and off `README.md`, run
+compression off the page's thread is R17. R1d is the banner commit this item's
+**Owns** carries under 1.4's rule --- the savefile-corruption clause R1b
+falsifies comes off `GameDefinition/index.html` and off `README.md`, run
 with 1.4's **Done** and only `[Ss]avefiles are prone to corruption`
 in the alternation. The bracket is load-bearing, 1.4's **Done** grepping
 case-sensitively: the page capitalises the sentence and the README does not,
@@ -2032,6 +2033,56 @@ which trade is worth it.
 
 **Decide first** --- nothing; the rulings are the record's.
 
+**R17 --- The save's compression off the page's thread.** Design and ruling
+in the record, at B.23.
+
+**Split** --- three commits. (1) the compression of each file a save writes
+moved off the page's thread, to a Web Worker running lz-string or
+to the browsers' `CompressionStream` as **Decide first** (a) rules, behind
+a JSFFI import the save thread awaits. (2) R1c's re-measurement repeated
+on (1)'s tree, the longest stretch a save cycle keeps the page from running,
+on 2000-frame runs on both reactors and on a tail-call run of 60000 frames,
+recorded in `docs/wasm-frontend-unified-plan.md`, editing it alone. (3) periodic
+autosave re-enabled in the browser at `Server/LoopM.hs:#ifndef USE_WASMFILE`
+where (2) finds no save freezing the page for over 100ms; it rewrites that cited
+line, so it owes the re-anchoring the pass will name, and it carries the outcome
+line. Above the bar, (2)'s figures go back to Mikolaj and (3) waits on him.
+Nothing to delete from `tools/doc-refs-allow.txt`: this item names no artifact
+before it exists.
+
+**Owns** --- `engine-src/Game/LambdaHack/Common/WasmFile.hs`, whose compression
+import becomes one the save thread awaits;
+`engine-src/Game/LambdaHack/Server/LoopM.hs`,
+at `Server/LoopM.hs:#ifndef USE_WASMFILE`; `ts-src/src/loader.ts`, which answers
+the import; where (a) picks the Worker, its script under a name the executing
+session mints and `Makefile`, whose deploy puts the script beside the page;
+where (a) picks `CompressionStream`, which replaces lz-string's format,
+`GameDefinition/index.html`, which loads lz-string, `Makefile`, which deploys
+it, and `test/FfiCoverageUnitTests.hs`, whose round trip names it;
+and `docs/wasm-frontend-unified-plan.md`. It does not write
+`ts-src/run-wasm-test.mjs`, whose stubs both Node drivers share: a driver
+that settles an async import is 0.3's and lands there first, as a 0.3 change.
+The capability constants rewrite `WasmFile.hs` and the `Server/LoopM.hs` site
+too, so whichever lands first shapes the other's diff.
+
+**Done** --- `native`, `ts`, `wasm`, `reactor`, `deploy`, `page`, `docs`, plus
+(2)'s figures as the Split says.
+
+**Hands back** --- *browser*: a save late in a long game in Firefox,
+with the page answering keys while it runs. The substitute in **Done** is (2)'s
+re-measurement and `make test-wasm`'s save cases and round trip through
+the awaited import.
+
+**Decide first** --- (a) whether a Web Worker running lz-string or the browsers'
+`CompressionStream` takes the compression (B.23). The Worker keeps lz-string's
+format and the lz-string script the page loads, and adds a script deployed
+beside the page and, in the loader, the bookkeeping that matches each answer
+to its request. `CompressionStream` needs no script of its own but compresses
+to bytes, gzip or deflate, which a localStorage string must then carry: the save
+format changes with it, saves in lz-string's format then being no saves,
+by the ruling of 2026-12-03 against backward compatibility, and the stored size
+against the browsers' quota is measured again.
+
 ## Multi-frontend practices (adopted)
 
 **Capability constants instead of behavioral CPP.** Design and rulings
@@ -2057,11 +2108,12 @@ edits the condition, and `docs/wasm-frontend-unified-plan.md`,
 for the re-anchoring the second commit owes. The two code commits are strictly
 ordered --- the second does not compile without the first. R1 rewrites neither
 `WatchUpdAtomicM.hs:#ifdef USE_WASMFILE`, keeping the 2s exit wait,
-nor `Server/LoopM.hs:#ifndef USE_WASMFILE`, periodic autosave staying off while
-a save freezes the page past its 100ms bar, but it rewrites `File.hs`,
-`HSFile.hs` and `WasmFile.hs`, so whichever of R1 and this item lands first
-shapes the other's diff. The pointman campaign writes `HandleHumanLocalM.hs` too
---- its PR 0, C3, C4 and C6 --- converting several functions above
+nor `Server/LoopM.hs:#ifndef USE_WASMFILE`, which R17 rewrites
+if its re-measurement finds no save freezing the page for over 100ms,
+but it rewrites `File.hs`, `HSFile.hs` and `WasmFile.hs`, so whichever of R1
+and this item lands first shapes the other's diff, and likewise for R17
+and this item. The pointman campaign writes `HandleHumanLocalM.hs` too ---
+its PR 0, C3, C4 and C6 --- converting several functions above
 the `HandleHumanLocalM.hs:#ifndef USE_WASMFILE` this item cites, so re-read
 that snippet if it has landed.
 
@@ -2380,6 +2432,8 @@ R14 --- any time, in either order with R11 and R13
 R15 --- its probe first, any time; its change on Mikolaj's answers to its
     Decide first (b) and (c)
 R16 --- late: after R5c's profiling; its (2) on Mikolaj's ruling over (1)
+R17 --- after R1, and after 0.3's driver settles an async import; its (1)
+    on Mikolaj's answer to its Decide first (a)
 GHC 10 --- just before the last row lands: Mikolaj reminded to update the
     stock wasm toolchain and the tail-call one to GHC 10 (B.21)
 ```

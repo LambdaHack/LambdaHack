@@ -735,6 +735,11 @@ only that the plan was written is one the next reader has to skip.
   it costs any complexity or extra code, so saves in the flat layout are neither
   read nor cleaned up; and R1c's bar is the longest stretch a save keeps
   the page from running.
+- 2026-12-03 -- R17 filed (B.23), ruled by Mikolaj on R1c's figures (R1's
+  Rulings): the save's compression moved off the page's thread, to a Web Worker
+  or to the browsers' `CompressionStream`, his to choose, once 0.3's test driver
+  settles an async import, and periodic autosave re-enabled with it if no save
+  then freezes the page for over 100ms.
 
 ## Repo facts the plan builds on
 
@@ -2880,11 +2885,11 @@ removed, that cleanup being the design's own.*
 the session recommended, "Follow-up item" and "Drop them". R1 lands
 with periodic autosave off. Moving the save's compression off the page's thread,
 to a Web Worker or to the browsers' `CompressionStream`, is a follow-up item
-of the work list, after 0.3's test driver can settle an async import, the wasm
-test binaries being WASI commands, in which a pending promise never settles;
-that item re-enables periodic autosave if no save then freezes the page
-for over 100ms. And the yields are dropped from R1, the note above keeping their
-measurement.*
+of the work list, R17 (B.23), after 0.3's test driver can settle an async
+import, the wasm test binaries being WASI commands, in which a pending promise
+never settles; that item re-enables periodic autosave if no save then freezes
+the page for over 100ms. And the yields are dropped from R1, the note above
+keeping their measurement.*
 
 **R2 --- Browser-and-frontend CI.** None of Phase 0's drift protection fires
 unless CI runs it. Partly landed,
@@ -3261,7 +3266,7 @@ backend module itself export named constants (e.g. `savesCauseLag :: Bool`,
 `filesAreDumpable :: Bool`, `needsExitFlushDelay :: Bool`) re-exported through
 `File.hs`, and let the engine branch on values, not macros. A fourth backend
 then answers named questions instead of hoping every negated macro conjunction
-got updated; R1's re-measurement flips one constant instead of editing ifdefs.
+got updated; R17's re-measurement flips one constant instead of editing ifdefs.
 (Server code consuming a File-layer constant respects the client-server split
 --- it's the storage backend's property, not the frontend's.)
 
@@ -4380,6 +4385,30 @@ our runs under node set it as default Chrome does, so that they measure what
 a player's Chrome runs, rather than turning it off where it slows the game,
 which the page could not follow. Whether GitHub Pages compresses `.wasm`
 in transit is not measured.
+
+**B.23 The save's compression off the page's thread, as R17.** Ruled 2026-12-03
+by Mikolaj, on R1c's figures (R1's autosave bullet and Rulings). The wasm
+runtime runs a save on a green thread it does not preempt, and it returns
+to JavaScript only from its scheduler loop's thread and only after 15ms there,
+so a save freezes the page while it runs: on a tail-call run of 60000 frames
+the longest freeze per save cycle had a median of 197ms and a maximum of 289ms,
+229 of 248 cycles over the 100ms bar, and past the game's 200th save cycle
+the compression of the largest file, one synchronous call of lz-string's
+`compressToUTF16`, took a median 182ms and at most 236ms by itself. Yields
+inside the save, which R1c tried, let the event loop run during 56 of that run's
+19090, and on 2000-frame runs left the freeze as it was without them, within
+noise. So R17 moves the compression off the page's thread, to a Web Worker
+running lz-string or to the browsers' `CompressionStream`, Mikolaj's choice,
+behind a JSFFI import the save thread awaits, the page running meanwhile;
+and it re-enables periodic autosave in the browser if no save then freezes
+the page for over 100ms. The serialization stays on the page's thread.
+An awaited import needs a test driver that settles it: the wasm test binaries
+are WASI commands, run from `_start` by `ts-src/run-wasm-test.mjs`, in which
+a pending promise never settles, so R1's save cases and 0.3's
+`encodeEOF`/`strictDecodeEOF` round trip would hang until 0.3's driver can
+settle an async import. In that run a save cycle's files peaked at 204406
+characters, and staging, which holds two cycles, at about 0.41M of the 5242880
+UTF-16 code units Firefox and Chromium each allow an origin's localStorage.
 
 ---
 
