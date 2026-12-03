@@ -633,8 +633,7 @@ commit, for a test-file line it anchors on that (1) rewrites, and this document.
 **The claimant list for `HandleHumanLocalM.hs` lives here**: PR 0, C3, C4 and C6
 on this side, one holder at a time in that order, and the wasm plan's R3
 and its capability-constants practice, both rewriting the guard on the message
-history's file-dump key,
-`HandleHumanLocalM.hs:!defined(USE_JSFILE) && !defined(USE_WASMFILE)`. **So does
+history's file-dump key, `HandleHumanLocalM.hs:#ifndef USE_WASMFILE`. **So does
 `InventoryM.hs`'s**: C3, C8, C4 and C6, the last for `pickLeaderWithPointer`'s
 call at `InventoryM.hs:merror <- pickLeaderWithPointer leader`.
 **And `HandleHumanGlobalM.hs`'s**: C3, C5 and C6. **And the post-mortem's**: PR

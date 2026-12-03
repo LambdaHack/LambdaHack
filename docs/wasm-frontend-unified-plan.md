@@ -2877,25 +2877,22 @@ in one commit:
   them, both quantifying over tracked `.hs` files.
 - **Everything else GHCJS goes**: the `impl(ghcjs)` cabal conditionals
   (`ghcjs-dom`/`ghcjs-base` deps and the exposed/other-module lines,
-  `LambdaHack.cabal:-DUSE_BROWSER -DUSE_GHCJS -DUSE_JSFILE`
-  and `LambdaHack.cabal:Game.LambdaHack.Client.UI.Frontend.Dom`),
+  [LambdaHack.cabal#L153][cabal-153] and [LambdaHack.cabal#L391][cabal-391]),
   the `ghcjs-options` knobs (`GHCJS_GC_INTERVAL`, `GHCJS_BUSY_YIELD`, `-dedupe`,
-  `GHCJS_BROWSER`, `LambdaHack.cabal:Haskell GC in GHCJS every 10s`)
-  and the fifth, `-DREMOVE_TELETYPE`
-  (`LambdaHack.cabal:ghcjs-options: -DREMOVE_TELETYPE`) --- which unlike
-  the other four has source consumers, `Frontend.hs:= Teletype.startup`,
-  `Frontend.hs:-> Teletype.frontendName`
-  and `Frontend.hs:-> Teletype.supportsMultiFont`'s `#ifndef REMOVE_TELETYPE`
-  guards, permanently true once no `ghcjs-options` line can define the macro,
-  so those go too. Then the `supportNodeJS` flag entirely, it having
-  no non-GHCJS use --- and with it the tracked `cabal.project.local.js`, whole:
-  it is the local cabal configuration of the GHCJS build and nothing reads it,
-  its other lines being ordinary build settings for that build, so the file goes
-  with the target rather than only its `flags: -supportNodeJS` line, which
-  is what its **Owns** says. Then `Frontend.hs:#elif defined(USE_GHCJS)`'s
-  `USE_GHCJS` import branch, `File.hs`'s `USE_JSFILE` branch,
-  `TieKnot.hs:#ifdef USE_GHCJS`'s GHC.Compact escape hatch, and the `USE_JSFILE`
-  halves of the browser conditions
+  `GHCJS_BROWSER`, [LambdaHack.cabal#L169][cabal-169]) and the fifth,
+  `-DREMOVE_TELETYPE` ([LambdaHack.cabal#L156][cabal-156]) --- which unlike
+  the other four has source consumers, [Frontend.hs#L113][frontend-113],
+  [Frontend.hs#L215][frontend-215] and [Frontend.hs#L229][frontend-229]'s
+  `#ifndef REMOVE_TELETYPE` guards, permanently true once no `ghcjs-options`
+  line can define the macro, so those go too. Then the `supportNodeJS` flag
+  entirely, it having no non-GHCJS use --- and with it the tracked
+  `cabal.project.local.js`, whole: it is the local cabal configuration
+  of the GHCJS build and nothing reads it, its other lines being ordinary build
+  settings for that build, so the file goes with the target rather than only
+  its `flags: -supportNodeJS` line, which is what its **Owns** says.
+  Then [Frontend.hs#L69][frontend-69]'s `USE_GHCJS` import branch, `File.hs`'s
+  `USE_JSFILE` branch, [TieKnot.hs#L116][tieknot-116]'s GHC.Compact escape
+  hatch, and the `USE_JSFILE` halves of the browser conditions
   in `Server/LoopM.hs`/`WatchUpdAtomicM.hs`/`HandleHumanLocalM.hs`, and
   of the determinism goldens' copies of the last,
   in `test/DeterminismGoldenUnitTests.hs` and as a mutant's anchor
@@ -2916,12 +2913,11 @@ diffs touching the same cabal stanzas and CPP sites.
 **Rulings** --- all three ruled on 2026-08-07. (a) `Dom.hs` and `JSFile.hs`
 are tree-only: they leave the sdist with the module lists,
 no `extra-source-files` entry --- the examples live in the repo, as the first
-bullet now states. (b) The two orphan GHCJS comments ---
-`GameDefinition/Main.hs:This test is faulty in the browser`
-and `Point.hs:not supported yet by GHCJS (not verified)` --- join this item's
-Owns and are reworded in the rip-out commit, so the post-rip-out grep gate needs
-no standing exceptions; the `impl(ghcjs)` stanzas in the two tracked cabal
-archives are explicitly out of scope, kept verbatim by their own definition ---
+bullet now states. (b) The two orphan GHCJS comments --- [Main.hs#L41][main-41]
+and [Point.hs#L32][point-32] --- join this item's Owns and are reworded
+in the rip-out commit, so the post-rip-out grep gate needs no standing
+exceptions; the `impl(ghcjs)` stanzas in the two tracked cabal archives
+are explicitly out of scope, kept verbatim by their own definition ---
 as are `Makefile:nodeBenchCrawl:`'s `nodeBench*` targets
 and `.claude/skills/playtests/SKILL.md`'s description of them, both 3.3's. (c)
 The re-anchoring is a separate `.md`-only commit right after the rip-out ---
@@ -2933,10 +2929,9 @@ appendices' with their prose untouched, ruled 2026-09-08 as the fourth kind
 of upkeep the pointman post-mortem admits.
 
 *Ruled 2026-10-25 by Mikolaj: the comment in `.hlint.yaml` naming the defines
-under which its Dom ignore fires
-(`.hlint.yaml:The Dom entry shows up only with USE_GHCJS defined`) joins
-this item's Owns as (b)'s comments did and is reworded in the rip-out commit,
-rather than the grep gate excluding the file.*
+under which its Dom ignore fires ([.hlint.yaml#L83][hlint-83]) joins this item's
+Owns as (b)'s comments did and is reworded in the rip-out commit, rather
+than the grep gate excluding the file.*
 
 **R4 --- URL-parameter options.** Server/client options sit at defaults
 in the browser for lack of argv. After 3.1, `lhStart` parses whatever WASI argv
@@ -3170,15 +3165,15 @@ G1 is one practice among several that make a codebase with N frontends cheap
 to extend. These are adopted; the rejected companions are in Appendix B.
 
 **Capability constants instead of behavioral CPP.** Module *selection* by CPP
-is fine (`File.hs:#ifdef USE_JSFILE`, `Frontend.hs:#ifdef USE_WASM`); behavioral
-forks scattered around the engine are not: the autosave skip
-(`Server/LoopM.hs:!defined(USE_JSFILE) &&`), the history-dump key omission
-(`HandleHumanLocalM.hs:!defined(USE_JSFILE) &&`), and the 2s exit flush wait
-(`WatchUpdAtomicM.hs:#if defined(USE_JSFILE)`) are each an `#if` over the same
-two macros, whose *reason* lives in a comment far from the backend it describes
---- and not even in the same *sense*: the first two
-are `#if !defined(USE_JSFILE) && !defined(USE_WASMFILE)`, guarding the native
-behaviour, while the exit wait is the positive
+is fine (`File.hs:import Game.LambdaHack.Common.WasmFile`,
+`Frontend.hs:#ifdef USE_WASM`); behavioral forks scattered around the engine
+are not: the autosave skip (`Server/LoopM.hs:#ifndef USE_WASMFILE`),
+the history-dump key omission (`HandleHumanLocalM.hs:#ifndef USE_WASMFILE`),
+and the 2s exit flush wait (`WatchUpdAtomicM.hs:#ifdef USE_WASMFILE`) are each
+an `#if` over the same two macros, whose *reason* lives in a comment far
+from the backend it describes --- and not even in the same *sense*: the first
+two are `#if !defined(USE_JSFILE) && !defined(USE_WASMFILE)`, guarding
+the native behaviour, while the exit wait is the positive
 `#if defined(USE_JSFILE) || defined(USE_WASMFILE)`, browser 2s in the `#if`
 branch and native 200ms in the `#else`. That inversion is exactly what makes
 a mechanical conversion dangerous and a named constant safer. Let the storage
@@ -3194,7 +3189,7 @@ got updated; R1's re-measurement flips one constant instead of editing ifdefs.
 `GameDefinition/game-src/TieKnot.hs` sites stay out of scope, and the item says
 so: `TieKnot.hs` *is* the knot --- the wiring layer where compile-time backend
 choice is legitimately visible, not a fork scattered around the engine, which
-is this practice's target class --- and besides, `TieKnot.hs:#ifdef USE_GHCJS`
+is this practice's target class --- and besides, [TieKnot.hs#L116][tieknot-116]
 (`GHC.Compact` absent under GHCJS) cannot become a runtime `Bool` at all; R3
 removes its GHCJS half on its own schedule, the other site, the browser's
 startup, being guarded by `USE_BROWSER` alone. (2) `Common/JSFile.hs` mirrors
@@ -3319,7 +3314,7 @@ setups (the Log, 2026-10-25).
 *Landed in `091ec1d5a`, the Split's second commit, after `f9a50d959`, its first.
 Beyond this body: the history case differs under wasm by design. The browser
 builds leave the key that dumps the history to a file out of the history
-screen's keys (`HandleHumanLocalM.hs:!defined(USE_JSFILE) &&`), so there
+screen's keys (`HandleHumanLocalM.hs:#ifndef USE_WASMFILE`), so there
 the screen's prompt lists one key fewer and the background cleared behind
 its text is narrower, the frames matching native's elsewhere; under the same
 condition the case compares with digests of the browser's own, their control
@@ -3643,19 +3638,18 @@ so the cheapest step retires the most uncertainty.
    build really calls `compact` at startup, and the old-GHCJS escape hatch
    `#ifdef USE_GHCJS`
    (`let cops = copsRaw -- until GHCJS implements GHC.Compact`,
-   `TieKnot.hs:until GHCJS implements GHC.Compact`) already exists --- keep
-   it for the new backend until proven unnecessary. Everything after the spike
-   is known-shape work.
+   [TieKnot.hs#L117][tieknot-117]) already exists --- keep it for the new
+   backend until proven unnecessary. Everything after the spike is known-shape
+   work.
 2. **Cabal + `JSFile.hs`, 1--2 days.** `impl(ghcjs)` -> `arch(javascript)`
    everywhere --- all three sites: the `common options` cpp-options conditional
-   (`LambdaHack.cabal:-DUSE_BROWSER -DUSE_GHCJS -DUSE_JSFILE`), inherited
-   by every component, and the `library` stanza's frontend and file-backend
-   conditionals (`LambdaHack.cabal:Game.LambdaHack.Client.UI.Frontend.Dom`).
-   The executable has no `impl(ghcjs)` conditional of its own; it inherits them.
-   Delete the dead old-compiler knobs (`ghcjs-options`: `GHCJS_GC_INTERVAL`,
-   `GHCJS_BUSY_YIELD`, `-dedupe`, `GHCJS_BROWSER`,
-   `LambdaHack.cabal:Haskell GC in GHCJS every 10s` --- none has a new-backend
-   equivalent; the new backend takes plain `ghc-options`); revisit
+   ([LambdaHack.cabal#L153][cabal-153]), inherited by every component,
+   and the `library` stanza's frontend and file-backend conditionals
+   ([LambdaHack.cabal#L391][cabal-391]). The executable has no `impl(ghcjs)`
+   conditional of its own; it inherits them. Delete the dead old-compiler knobs
+   (`ghcjs-options`: `GHCJS_GC_INTERVAL`, `GHCJS_BUSY_YIELD`, `-dedupe`,
+   `GHCJS_BROWSER`, [LambdaHack.cabal#L169][cabal-169] --- none has
+   a new-backend equivalent; the new backend takes plain `ghc-options`); revisit
    the `supportNodeJS` flag's meaning; rewrite the two `$r =` FFI strings
    as arrow functions. The `USE_GHCJS`/`USE_JSFILE` CPP names can stay (they
    name the *frontend/file-layer choice*, not the compiler), which keeps
@@ -4479,3 +4473,16 @@ passthrough, and B.1.
 [sdl-876]: https://github.com/LambdaHack/LambdaHack/blob/5c58af62ec9d875dfcb051ba5fade405e5b36f8d/engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs#L876
 [terminal-142]: https://github.com/LambdaHack/LambdaHack/blob/a299516366efcb1e423cfd235474aefa4f82fc45/ts-src/src/terminal.ts#L142
 [loader-73]: https://github.com/LambdaHack/LambdaHack/blob/f62f822f9d75ba4f1e266bdb8dbc786434f70978/ts-src/src/loader.ts#L73
+[cabal-153]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/LambdaHack.cabal#L153
+[cabal-391]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/LambdaHack.cabal#L391
+[cabal-169]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/LambdaHack.cabal#L169
+[cabal-156]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/LambdaHack.cabal#L156
+[frontend-113]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/engine-src/Game/LambdaHack/Client/UI/Frontend.hs#L113
+[frontend-215]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/engine-src/Game/LambdaHack/Client/UI/Frontend.hs#L215
+[frontend-229]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/engine-src/Game/LambdaHack/Client/UI/Frontend.hs#L229
+[frontend-69]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/engine-src/Game/LambdaHack/Client/UI/Frontend.hs#L69
+[tieknot-116]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/GameDefinition/game-src/TieKnot.hs#L116
+[main-41]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/GameDefinition/Main.hs#L41
+[point-32]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/engine-src/Game/LambdaHack/Common/Point.hs#L32
+[hlint-83]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/.hlint.yaml#L83
+[tieknot-117]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/GameDefinition/game-src/TieKnot.hs#L117

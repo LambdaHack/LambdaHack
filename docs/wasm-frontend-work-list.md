@@ -1414,7 +1414,7 @@ two of which the capability-constants practice also rewrites; the new
 `test/WasmFileUnitTests.hs` (CPP-guarded to an empty group natively, the way
 `test/GameSpec.hs` guards its SDL cases), `test/Spec.hs`, and the test-suite
 `other-modules` list in `LambdaHack.cabal`;
-`Server/LoopM.hs:!defined(USE_JSFILE) &&`
+`Server/LoopM.hs:#ifndef USE_WASMFILE`
 and `WatchUpdAtomicM.hs:UpdKillExit{} -> do`; and `GameDefinition/index.html`
 with `README.md` beside it --- the savefile-corruption clause R1b falsifies
 stands in both, capitalised in one and not the other, the `#status` div quoting
@@ -1496,24 +1496,23 @@ the `ghcjs-options` knob block, and the two `impl(ghcjs)` module/dependency
 branches), `cabal.project.local.js` (deleted), `Frontend.hs` (the `USE_GHCJS`
 import branch and every `#ifndef REMOVE_TELETYPE` guard), `File.hs`'s
 `USE_JSFILE` branch, `TieKnot.hs`'s `USE_GHCJS` GHC.Compact branch,
-the `USE_JSFILE` halves at `Server/LoopM.hs:!defined(USE_JSFILE) &&`,
-`HandleHumanLocalM.hs:!defined(USE_JSFILE) &&`
-and `WatchUpdAtomicM.hs:#if defined(USE_JSFILE)`, and of the copies
-of the second in `test/DeterminismGoldenUnitTests.hs`, whose history case picks
-its digests by it, and in `tools/mutants-deep.py`, as the anchor of a `goldens:`
-mutant, header comments only in `Dom.hs` and `JSFile.hs`, the two orphan GHCJS
-comments nothing else claims ---
+the `USE_JSFILE` halves at [LoopM.hs#L336][loopm-336],
+[HandleHumanLocalM.hs#L815][hhlm-815] and [WatchUpdAtomicM.hs#L586][wua-586],
+and of the copies of the second in `test/DeterminismGoldenUnitTests.hs`, whose
+history case picks its digests by it, and in `tools/mutants-deep.py`,
+as the anchor of a `goldens:` mutant, header comments only in `Dom.hs`
+and `JSFile.hs`, the two orphan GHCJS comments nothing else claims ---
 `GameDefinition/Main.hs:This test is faulty in the browser`, reworded
 in wasm/browser terms since the fact survives the compiler it names,
-and `Point.hs:not supported yet by GHCJS (not verified)`'s "not supported yet
-by GHCJS" clause, updated or dropped --- `.hlint.yaml`'s comment naming
-the defines its Dom ignore fires under, reworded so that the grep in **Done**
-can pass, by the record's ruling of 2026-10-25, and `CLAUDE.md`
-and `docs/wasm-frontend-unified-plan.md`. The three engine `#if` sites are also
-the capability-constants practice's, and two of them R1's, so whichever lands
-first shapes R3's diff. The pointman campaign writes two of these too: its PR 0,
-C3, C4 and C6 write `HandleHumanLocalM.hs`, the first three above the `#if` site
-this item cites, and its 04.4 writes `CLAUDE.md` at that campaign's landing.
+and [Point.hs#L32][point-32]'s "not supported yet by GHCJS" clause, updated
+or dropped --- `.hlint.yaml`'s comment naming the defines its Dom ignore fires
+under, reworded so that the grep in **Done** can pass, by the record's ruling
+of 2026-10-25, and `CLAUDE.md` and `docs/wasm-frontend-unified-plan.md`.
+The three engine `#if` sites are also the capability-constants practice's,
+and two of them R1's, so whichever lands first shapes R3's diff. The pointman
+campaign writes two of these too: its PR 0, C3, C4 and C6 write
+`HandleHumanLocalM.hs`, the first three above the `#if` site this item cites,
+and its 04.4 writes `CLAUDE.md` at that campaign's landing.
 
 **Done** --- `native`, with stylish widened past the gate's Owns-derived list
 to `$(git ls-files '*.hs')` --- the one item that widens it, and repo-wide here
@@ -2029,12 +2028,13 @@ in the record.
 **Split** --- two commits and their repair, exports before uses: first
 the File-layer modules gain the constants (`Common/HSFile.hs`,
 `Common/WasmFile.hs`, `Common/JSFile.hs`, re-exported through `Common/File.hs`,
-whose selection `#ifdef` at `File.hs:#ifdef USE_JSFILE` stays untouched),
-then the three engine consumers, and the determinism goldens' history case
-beside them, branch on values and lose their `#if`s; then the re-anchoring
-the second owes, the three `#if` sites being lines cited here that it rewrites.
-The outcome line names the second commit's hash and follows the third; the item
-sits in no `tools/doc-refs-allow.txt` gate, so it deletes nothing there.
+whose selection `#ifdef` at `File.hs:import Game.LambdaHack.Common.WasmFile`
+stays untouched), then the three engine consumers, and the determinism goldens'
+history case beside them, branch on values and lose their `#if`s;
+then the re-anchoring the second owes, the three `#if` sites being lines cited
+here that it rewrites. The outcome line names the second commit's hash
+and follows the third; the item sits in no `tools/doc-refs-allow.txt` gate,
+so it deletes nothing there.
 
 **Owns** --- `Common/File.hs`, `Common/HSFile.hs`, `Common/WasmFile.hs`,
 `Common/JSFile.hs`, `Server/LoopM.hs`, `Client/UI/HandleHumanLocalM.hs`,
@@ -2044,14 +2044,14 @@ whose history case picks its digests by the history-dump key's condition,
 edits the condition, and `docs/wasm-frontend-unified-plan.md`,
 for the re-anchoring the second commit owes. The two code commits are strictly
 ordered --- the second does not compile without the first. R1's whole point
-is flipping two of the constants (`Server/LoopM.hs:!defined(USE_JSFILE) &&`,
-`WatchUpdAtomicM.hs:#if defined(USE_JSFILE)`) and R3 deletes their `USE_JSFILE`
+is flipping two of the constants (`Server/LoopM.hs:#ifndef USE_WASMFILE`,
+`WatchUpdAtomicM.hs:#ifdef USE_WASMFILE`) and R3 deletes their `USE_JSFILE`
 halves, so whichever of the three lands first shapes the others' diffs: R3's
 **Owns** says "whichever lands first" and its body "if that practice lands
 first", Sequencing schedules this item any time, and neither `depends on` cell
 names it. The pointman campaign writes `HandleHumanLocalM.hs` too --- its PR 0,
 C3, C4 and C6 --- converting several functions above
-the `HandleHumanLocalM.hs:!defined(USE_JSFILE) &&` this item and R3 both cite,
+the `HandleHumanLocalM.hs:#ifndef USE_WASMFILE` this item and R3 both cite,
 so re-read those two snippets if it has landed.
 
 **Done** --- `native`, `wasm`, `docs`, plus
@@ -2393,3 +2393,7 @@ it builds on (2.3 uses 0.3's test harness, 2.2 uses 0.2's palette).
 [mcui-329]: https://github.com/LambdaHack/LambdaHack/blob/e549ef42e03aca83ed7a07c28be3d602b058b122/engine-src/Game/LambdaHack/Client/UI/MonadClientUI.hs#L329
 [mcui-323]: https://github.com/LambdaHack/LambdaHack/blob/c6265677c9b5d7e12bfa4dd45f2d7e2defccb2c0/engine-src/Game/LambdaHack/Client/UI/MonadClientUI.hs#L323
 [loader-73]: https://github.com/LambdaHack/LambdaHack/blob/f62f822f9d75ba4f1e266bdb8dbc786434f70978/ts-src/src/loader.ts#L73
+[loopm-336]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/engine-src/Game/LambdaHack/Server/LoopM.hs#L336
+[hhlm-815]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/engine-src/Game/LambdaHack/Client/UI/HandleHumanLocalM.hs#L815
+[wua-586]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/engine-src/Game/LambdaHack/Client/UI/Watch/WatchUpdAtomicM.hs#L586
+[point-32]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/engine-src/Game/LambdaHack/Common/Point.hs#L32
