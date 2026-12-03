@@ -79,7 +79,13 @@ pyftsubset BinaryCodeProLH-Bold.ttf --unicodes="*" --flavor=woff --with-zopfli -
 
 Fonts DejaVuLGCSans.ttf.woff and DejaVuLGCSans-Bold.ttf.woff
 are downloaded from https://github.com/dejavu-fonts/dejavu-fonts
-and compresses with pyftsubset. Their copyright notice is
+and compressed with pyftsubset and zopfli, as above. Their glyph
+bounding boxes, some of which upstream stores off the glyphs' points,
+are then recalculated from the points, each glyph's left side bearing
+moved by as much as its xMin so that FreeType draws it where it did,
+and the files saved again with zopfli; the steps are in the message
+of the commit "Store the DejaVu fonts' glyph boxes as their points
+span them". Their copyright notice is
 DejaVu fonts 2.37 (c)2004-2016 DejaVu fonts team.
 Fonts are (c) Bitstream (see below). DejaVu changes are in public domain.
 
