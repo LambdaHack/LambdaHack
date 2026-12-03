@@ -18,9 +18,9 @@ runs.
 Each judge seeds its copy with what it needs of this checkout's: the wasm
 and native ones with the build of their platform, the page gate's with
 build-wasm-tailcall's instead, the wasm and TypeScript ones with ts-src's
-packages and the native ones with cabal.project.local, so that only what a
-mutant touches is rebuilt; `{root}` names this checkout's tools/, not the
-copy's.
+packages and each one that builds with cabal.project.local, under which the
+builds it copies were made, so that only what a mutant touches is rebuilt;
+`{root}` names this checkout's tools/, not the copy's.
 """
 
 COPY = 'clone'
@@ -33,13 +33,15 @@ PACKAGES = ('cp -a {root}/../ts-src/node_modules ts-src/ && '
 SEED = TOP + ('mkdir -p dist-newstyle/build && '
               'cp -a {root}/../dist-newstyle/packagedb dist-newstyle/ && ')
 WASM = SEED + ('cp -a {root}/../dist-newstyle/build/wasm32-wasi '
-               'dist-newstyle/build/ && ') + PACKAGES
+               'dist-newstyle/build/ && '
+               'cp {root}/../cabal.project.local . && ') + PACKAGES
 WASM_TAILCALL = TOP + (
     'mkdir -p dist-newstyle/tailcall/build && '
     'cp -a {root}/../dist-newstyle/tailcall/packagedb '
     'dist-newstyle/tailcall/ && '
     'cp -a {root}/../dist-newstyle/tailcall/build/wasm32-wasi '
-    'dist-newstyle/tailcall/build/ && ') + PACKAGES
+    'dist-newstyle/tailcall/build/ && '
+    'cp {root}/../cabal.project.local . && ') + PACKAGES
 NATIVE = SEED + ('cp -a {root}/../dist-newstyle/build/x86_64-linux '
                  'dist-newstyle/build/ && '
                  'cp {root}/../cabal.project.local .')

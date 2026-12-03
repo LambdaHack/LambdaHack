@@ -1357,6 +1357,20 @@
    "harm": "fired",
    "discovery": "other:profile",
    "notes": "Found on 2026-12-02 by R5c's sampled profile of nodeBench's games, recorded under B.21 of docs/wasm-frontend-unified-plan.md; the ratios to native that document records for 3.3 and R5b include the wait. The bug direction was watched with a patched copy of the glue, which the fix replaces by wrapping the glue's import in the driver. No runnable case: the defect is a duration, which no fixed-input run of the driver shows."
+  },
+  {
+   "id": "mutants-deep-01",
+   "program": "mutants-deep.py",
+   "name": "the wasm judges' seeds copied this checkout's builds into the clone, made under cabal.project.local's +with_expensive_assertions, but not the file, so the clone built with the flag off and GHC recompiled every module of the library at every mutant",
+   "family": "other:copied-build-without-its-config",
+   "fix_rev": "self",
+   "trigger": "a replay of the mutants a wasm judge judges, in a checkout whose cabal.project.local sets a flag",
+   "ok": "the clone builds under the checkout's cabal.project.local, recompiling what the mutant touched",
+   "bug": "every module recompiled, its flags changed, at every mutant: a page-gate mutant took 4.7 to 7.5 minutes, where it takes under a minute with the seed fixed",
+   "proved": "ran",
+   "harm": "fired",
+   "discovery": "in-use",
+   "notes": "Fired 2026-12-03 in the replay of R5c's commits, stopped after its page-gate mutants alone had taken 38 minutes; the clone's plan.json had with_expensive_assertions False where this checkout's had True. No runnable case: the defect is a duration, and a case would build the whole library for wasm in a clone."
   }
  ]
 }
