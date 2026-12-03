@@ -31,6 +31,7 @@ import           Game.LambdaHack.Common.Level
 import           Game.LambdaHack.Common.Misc
 import           Game.LambdaHack.Common.MonadStateRead
 import           Game.LambdaHack.Common.Perception
+import qualified Game.LambdaHack.Common.Save as Save
 import           Game.LambdaHack.Common.State
 import qualified Game.LambdaHack.Common.Tile as Tile
 import           Game.LambdaHack.Common.Time
@@ -59,7 +60,7 @@ import           Game.LambdaHack.Server.State
 loopSer :: (MonadServerAtomic m, MonadServerComm m)
         => ServerOptions
              -- ^ player-supplied server options
-        -> (Bool -> FactionId -> ChanServer -> IO ())
+        -> (Bool -> FactionId -> Maybe Save.SavePart -> ChanServer -> IO ())
              -- ^ function that initializes a client and runs its main loop
         -> m ()
 loopSer serverOptions executorClient = do
@@ -67,9 +68,13 @@ loopSer serverOptions executorClient = do
   modifyServer $ \ser -> ser { soptionsNxt = serverOptions
                              , soptions = serverOptions }
   cops <- getsState scops
-  let updConn startsNewGame = updateConn $ executorClient startsNewGame
   restored <- tryRestore
-  case restored of
+  -- Each client gets its part of the saved game, if any, even when a new game
+  -- starts, so that the UI client keeps its saved UI session.
+  let parts = maybe EM.empty snd restored
+      updConn startsNewGame partsGiven =
+        updateConn partsGiven $ executorClient startsNewGame
+  case fst <$> restored of
     Just (sRaw, ser) | not $ snewGameSer serverOptions -> do  -- a restored game
       execUpdAtomic $ UpdResumeServer
                     $ updateCOpsAndCachedData (const cops) sRaw
@@ -81,7 +86,7 @@ loopSer serverOptions executorClient = do
                             $ sclientStates ser EM.! fid
                   in execUpdAtomicFidCatch fid cmd
       mapM_ (void <$> f) $ EM.keys factionD
-      updConn False
+      updConn False parts
       initPer
       pers <- getsServer sperFid
       let clear = const emptyPer
@@ -106,11 +111,11 @@ loopSer serverOptions executorClient = do
       modifyServer $ \ser -> ser { soptionsNxt = optionsBarRngs
                                  , soptions = optionsBarRngs }
       execUpdAtomic $ UpdRestartServer s
-      updConn True
+      updConn True parts
       initPer
       reinitGame factionDold
       writeSaveAll False False
-  loopUpd $ updConn True
+  loopUpd $ updConn True EM.empty
 
 factionArena :: MonadStateRead m => Faction -> m (Maybe LevelId)
 factionArena fact = case gleader fact of

@@ -28,6 +28,7 @@ import LevelUnitTests
 import MonadClientUIUnitTests
 import OverlayLayoutUnitTests
 import ReqFailureUnitTests
+import SaveUnitTests
 import ScreenshotUnitTests
 import SessionUIUnitTests
 import TileKindUnitTests
@@ -61,6 +62,7 @@ tests = testGroup "Tests" [ actorStateUnitTests
                           , levelUnitTests
                           , overlayLayoutUnitTests
                           , reqFailureUnitTests
+                          , saveUnitTests
                           , screenshotUnitTests
                           , tileKindUnitTests
                           , macroTests

@@ -599,7 +599,7 @@ watchRespUpdAtomicUI cmd = case cmd of
     debugPossiblyPrintUI $ "Client" <+> tshow side <+> "closing frontend."
     frontendShutdown
     debugPossiblyPrintUI $ "Client" <+> tshow side <+> "closed frontend."
-  UpdWriteSave -> msgAdd MsgInnerWorkSpam "Saving backup."
+  UpdWriteSave{} -> msgAdd MsgInnerWorkSpam "Saving backup."
   UpdHearFid _ distance hearMsg -> do
     mleader <- getsClient sleader
     case mleader of

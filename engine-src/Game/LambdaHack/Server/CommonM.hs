@@ -257,8 +257,9 @@ writeSaveAll uiRequested evenForNoConfirmGames = do
   noConfirmsGame <- isNoConfirmsGame
   when (uiRequested
         || not bench && (not noConfirmsGame || evenForNoConfirmGames)) $ do
-    execUpdAtomic UpdWriteSave
-    saveServer
+    gen <- startSaveCycle
+    execUpdAtomic $ UpdWriteSave gen
+    saveServer gen
 #ifdef WITH_EXPENSIVE_ASSERTIONS
     -- This check is sometimes repeated in @gameExit@, but we don't care about
     -- speed of shutdown and even more so in WITH_EXPENSIVE_ASSERTIONS mode.

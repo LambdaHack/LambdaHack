@@ -175,6 +175,11 @@ def vitest(path, pattern):
                       ' Tests +[0-9]+ failed', 'grep -qE'))
 
 
+# The case of test/SaveUnitTests.hs that the interrupted cycle's mutants fail,
+# natively and under wasm.
+SAVE_INTERRUPTED = 'an interrupted cycle leaves the previous file intact'
+
+
 MUTANTS = [
     # The site without the binary: no frame arrives, so the frame assertions and
     # the key assertions after them fail.
@@ -369,6 +374,47 @@ MUTANTS = [
      '                        (\\(e :: Ex.IOException) -> Ex.throwIO e)\n',
      tasty('test', 'readFile reads a file earlier versions wrote in a code'
                    ' page')),
+    # The save cycles' collector, each break judged by the case of
+    # test/SaveUnitTests.hs it fails. The file written once the server's part
+    # is in, before the clients' parts: an interrupted cycle overwrites
+    # the previous file, natively and under wasm.
+    ('save: the file written before every part is in',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '          complete = all (`EM.member` cycleClients cyc2)'
+     ' (cycleFactions cyc2)\n',
+     '          complete = True\n',
+     tasty('test', '$NF == "' + SAVE_INTERRUPTED + '"')),
+    ('save: the file written before every part is in, under wasm',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '          complete = all (`EM.member` cycleClients cyc2)'
+     ' (cycleFactions cyc2)\n',
+     '          complete = True\n',
+     tasty('test', '$NF == "' + SAVE_INTERRUPTED + '"', wasm=True)),
+    # The file written once any client's part is in with the server's: it
+    # appears before the last part where that is a client's.
+    ("save: the file written once any client's part is in",
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '          complete = all (`EM.member` cycleClients cyc2)'
+     ' (cycleFactions cyc2)\n',
+     '          complete = not $ EM.null $ cycleClients cyc2\n',
+     tasty('test', '$NF == "the parts may arrive in any order, and no file'
+                   ' appears until the last"')),
+    # A part of any cycle stored in the pending one: a superseded cycle's
+    # late part goes into the newer cycle's file.
+    ("save: a superseded cycle's part accepted",
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '    Just cyc | cycleGen cyc == gen -> do\n',
+     '    Just cyc -> do\n',
+     tasty('test', '$NF == "a part of a superseded cycle is ignored"')),
+    # The move aside leaving the file in place, where the next start
+    # restores it again.
+    ('save: the file left in place by the move aside',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '    renameFile path $ replaceFileName path $ "bkp." <> takeFileName'
+     ' path\n',
+     '    return ()\n',
+     tasty('test', '$NF == "a save moved aside is restored by dropping the'
+                   ' prefix from its name"')),
     # The breaks of propCutoff and propFit that placementTests' rows catch, each
     # judged by the rows it fails. The cutoff weakened fails the fifth, the
     # seventh and the eighth by propFit's assertion that a cut chunk ends its

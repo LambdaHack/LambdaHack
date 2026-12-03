@@ -132,7 +132,8 @@ data UpdAtomic =
   | UpdResume FactionId PerLid
   | UpdResumeServer State
   | UpdKillExit FactionId
-  | UpdWriteSave
+  | UpdWriteSave Int
+      -- ^ the generation of the save cycle
   | UpdHearFid FactionId (Maybe Int) HearMsg
       -- in @UpdAtomic@ to let AI analyze and count
   | UpdMuteMessages FactionId Bool
@@ -274,7 +275,7 @@ undoUpdAtomic cmd = case cmd of
   UpdResume{} -> Nothing
   UpdResumeServer{} -> Nothing
   UpdKillExit{} -> Nothing
-  UpdWriteSave -> Nothing
+  UpdWriteSave{} -> Nothing
   UpdHearFid{} -> Nothing
   UpdMuteMessages fid b -> Just $ UpdMuteMessages fid $ not b
 

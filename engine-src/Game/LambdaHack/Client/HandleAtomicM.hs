@@ -48,7 +48,9 @@ import           Game.LambdaHack.Definition.Defs
 
 -- | Client monad for saving a game.
 class MonadClient m => MonadClientSetup m where
-  saveClient    :: m ()
+  -- | Queue the client's state for saving, in the save cycle
+  -- of the generation given.
+  saveClient    :: Int -> m ()
 
 -- | Effect of atomic actions on client state. It is calculated
 -- with the global state from after the command is executed
@@ -277,7 +279,7 @@ cmdAtomicSemCli oldState cmd = case cmd of
     modifyClient $ \cli -> cli {salter}
   UpdResumeServer{} -> return ()
   UpdKillExit _fid -> killExit
-  UpdWriteSave -> saveClient
+  UpdWriteSave gen -> saveClient gen
   UpdHearFid{} -> return ()
   UpdMuteMessages{} -> return ()
 

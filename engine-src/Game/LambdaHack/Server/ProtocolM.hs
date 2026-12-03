@@ -77,6 +77,10 @@ data ChanServer = ChanServer
   { responseS  :: CliSerQueue Response
   , requestAIS :: CliSerQueue RequestAI
   , requestUIS :: Maybe (CliSerQueue RequestUI)
+  , collectorS :: Save.SaveCollector
+      -- ^ the server's collector of save parts; a client delivering its part
+      -- to it makes the call a networked server would make on receiving
+      -- the part in a message
   }
 
 -- | The server monad with the ability to communicate with clients.
@@ -170,13 +174,17 @@ childrenServer = unsafePerformIO (newMVar [])
 
 -- | Update connections to the new definition of factions.
 -- Connect to clients in old or newly spawned threads
--- that read and write directly to the channels.
+-- that read and write directly to the channels. A client spawned
+-- for a connection not recycled gets its faction's part of the saved game
+-- given, if any.
 updateConn :: (MonadServerAtomic m, MonadServerComm m)
-           => (FactionId -> ChanServer -> IO ())
+           => EM.EnumMap FactionId Save.SavePart
+           -> (FactionId -> Maybe Save.SavePart -> ChanServer -> IO ())
            -> m ()
-updateConn executorClient = do
+updateConn parts executorClient = do
   -- Prepare connections based on factions.
   oldD <- getDict
+  collectorS <- saveCollector
   let mkChanServer :: Faction -> IO ChanServer
       mkChanServer fact = do
         responseS <- newQueue
@@ -185,18 +193,19 @@ updateConn executorClient = do
                       then assert (EM.null oldD) $ Just <$> newQueue
                       else return Nothing
         return ChanServer{..}
-      forkClient fid = forkChild childrenServer . executorClient fid
+      forkClient mpart fid =
+        forkChild childrenServer . executorClient fid (mpart fid)
   factionD <- getsState sfactionD
   if EM.null oldD then do
     -- Easy case, nothing to recycle, frontend not spawned yet.
     newD <- liftIO $ mapM mkChanServer factionD
     putDict newD
-    liftIO $ mapWithKeyM_ forkClient newD
+    liftIO $ mapWithKeyM_ (forkClient (`EM.lookup` parts)) newD
   else do
     -- Hard case, but we know there is exactly one UI connection in oldD,
     -- so we can reuse it for any new UI faction (to keep history).
     -- UI session (history in particular) is preserved even over game
-    -- save and reload. It gets saved with the savefile of the team
+    -- save and reload. It gets saved in the part of the save of the team
     -- that is a UI faction and restored intact. However, when a new game
     -- is started from commandline (@--newGame@), even if it's using the same
     -- save prefix (@--savePrefix@), the session data is often lost.
@@ -223,17 +232,20 @@ updateConn executorClient = do
         newD = swappedD `exclusiveUnion` extraD
     putDict newD
     -- Spawn the extra AI client threads.
-    liftIO $ mapWithKeyM_ forkClient extraD
+    liftIO $ mapWithKeyM_ (forkClient (const Nothing)) extraD
 
-tryRestore :: MonadServerComm m => m (Maybe (State, StateServer))
+-- | Try to restore a saved game: the server's states and the clients'
+-- parts.
+tryRestore :: MonadServerComm m
+           => m (Maybe ( (State, StateServer)
+                       , EM.EnumMap FactionId Save.SavePart ))
 tryRestore = do
   COps{corule} <- getsState scops
   soptions <- getsServer soptions
   if sbenchmark $ sclientOptions soptions then return Nothing
   else do
     let prefix = ssavePrefixSer soptions
-        fileName = prefix <> Save.saveNameSer corule
-    res <- liftIO $ Save.restoreGame corule (sclientOptions soptions) fileName
+    res <- liftIO $ Save.restoreGame corule (sclientOptions soptions) prefix
     let cfgUIName = rcfgUIName corule
         (configText, _) = rcfgUIDefault corule
     dataDir <- liftIO appDataDir

@@ -151,9 +151,8 @@ executorSer cops@COps{corule} ccui soptionsNxtCmdline sUIOptions = do
         executorCli ccui sUIOptions clientOptions startsNewGame cops
   -- Wire together game content, the main loop of game clients
   -- and the game server loop.
-  let stateToFileName (_, ser) =
-        ssavePrefixSer (soptions ser) <> Save.saveNameSer corule
-      totalState serToSave = SerState
+  collector <- Save.newSaveCollector
+  let totalState serToSave = SerState
         { serState = updateCOpsAndCachedData (const cops) emptyState
             -- state is empty, so the cached data is left empty and untouched
         , serServer = emptyStateServer
@@ -162,7 +161,7 @@ executorSer cops@COps{corule} ccui soptionsNxtCmdline sUIOptions = do
         }
       m = loopSer soptionsNxt executorClient
       exe = fmap serState . execStateT (runSerImplementation m) . totalState
-      exeWithSaves = Save.wrapInSaves cops stateToFileName exe
+      exeWithSaves = Save.wrapInSaves collector (const Save.SaveServer) exe
       unwrapEx e = case Ex.fromException e of
         Just (ExceptionInLinkedThread _ ex) -> unwrapEx ex
         _ -> e

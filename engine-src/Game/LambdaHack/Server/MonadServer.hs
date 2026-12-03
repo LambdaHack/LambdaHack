@@ -9,7 +9,9 @@ module Game.LambdaHack.Server.MonadServer
   , MonadServerAtomic(..)
     -- * Assorted primitives
   , getServer, putServer, debugPossiblyPrint, debugPossiblyPrintAndExit
-  , serverPrint, saveServer, dumpRngs, restoreScore, registerScore
+  , serverPrint, saveCollector, startSaveCycle, saveServer, dumpRngs
+  , restoreScore
+  , registerScore
   , rndToAction, getSetGen
   ) where
 
@@ -106,12 +108,30 @@ serverPrint t = liftIO $ do
   T.hPutStr stdout $! t <> "\n"  -- hPutStrLn not atomic enough
   hFlush stdout
 
-saveServer :: MonadServer m => m ()
-saveServer = do
+-- | The server's collector of the parts of save cycles.
+saveCollector :: MonadServer m => m Save.SaveCollector
+saveCollector = Save.chanCollector <$> chanSaveServer
+
+-- | Start a save cycle of the server's part and of a client's part
+-- per faction, returning its generation.
+startSaveCycle :: MonadServer m => m Int
+startSaveCycle = do
+  COps{corule} <- getsState scops
+  prefix <- getsServer $ ssavePrefixSer . soptions
+  factionD <- getsState sfactionD
+  collector <- saveCollector
+  liftIO $ do
+    path <- Save.savePath corule prefix
+    Save.startSaveCycle collector path (rexeVersion corule) (EM.keys factionD)
+
+-- | Queue the server's state for saving, in the save cycle
+-- of the generation given.
+saveServer :: MonadServer m => Int -> m ()
+saveServer gen = do
   s <- getState
   ser <- getServer
   toSave <- chanSaveServer
-  liftIO $ Save.saveToChan toSave (s, ser)
+  liftIO $ Save.saveToChan toSave gen (s, ser)
 
 -- | Dumps to stdout the RNG states from the start of the game.
 dumpRngs :: MonadServer m => RNGs -> m ()

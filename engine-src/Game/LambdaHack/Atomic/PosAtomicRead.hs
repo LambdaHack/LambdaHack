@@ -167,7 +167,7 @@ posUpdAtomic cmd = case cmd of
   UpdResume _ _ -> return PosNone
   UpdResumeServer _ -> return PosSer
   UpdKillExit fid -> return $! PosFid fid
-  UpdWriteSave -> return PosAll
+  UpdWriteSave{} -> return PosAll
   UpdHearFid fid _ _ -> return $! PosFid fid
   UpdMuteMessages fid _ -> return $! PosFid fid
 
@@ -254,7 +254,7 @@ iidUpdAtomic cmd = case cmd of
   UpdResume{} -> []
   UpdResumeServer{} -> []
   UpdKillExit{} -> []
-  UpdWriteSave -> []
+  UpdWriteSave{} -> []
   UpdHearFid{} -> []
   UpdMuteMessages{} -> []
 

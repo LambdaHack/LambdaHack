@@ -477,6 +477,7 @@ test-suite test
                       MonadClientUIUnitTests
                       OverlayLayoutUnitTests
                       ReqFailureUnitTests
+                      SaveUnitTests
                       ScreenshotUnitTests
                       SessionUIMock
                       SessionUIUnitTests

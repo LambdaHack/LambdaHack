@@ -1371,6 +1371,20 @@
    "harm": "fired",
    "discovery": "in-use",
    "notes": "Fired 2026-12-03 in the replay of R5c's commits, stopped after its page-gate mutants alone had taken 38 minutes; the clone's plan.json had with_expensive_assertions False where this checkout's had True. No runnable case: the defect is a duration, and a case would build the whole library for wasm in a clone."
+  },
+  {
+   "id": "Save-01",
+   "program": "engine-src/Game/LambdaHack/Common/Save.hs",
+   "name": "each save thread wrote its file in place, so a game killed mid-cycle, a browser tab closed while saving among the ways, left the server's file and the clients' files of different cycles, each valid alone, and the next start restored them together",
+   "family": "other:torn-multi-file-write",
+   "fix_rev": "self",
+   "trigger": "a save cycle in which some of the server's and the clients' parts are delivered and the others are not, then a restore",
+   "ok": "every party delivers its part of a cycle to the server's collector, which writes the parts into the save prefix's one file only once the server's part and every expected faction's part are in, so the restore reads the previous cycle whole: the case `an interrupted cycle leaves the previous file intact` passes natively and under make test-wasm",
+   "bug": "the restore read the newer files beside the older ones; with the file written before every part is in, the deep mutant `save: the file written before every part is in`, the case reads the interrupted cycle's parts",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by reading the code for docs/wasm-frontend-unified-plan.md's R1; no report shows it fired, the browser banner's caveat, standing since the GHCJS port, not saying whether the corruption it warns of was across files (\"Savefiles are prone to corruption on the browser, e.g., when it's closed while the game is still saving progress\"); docs/wasm-frontend-unified-plan.md's R1 names the cross-key consistency as the real risk, a single localStorage item being written atomically. Natively the same holds, HSFile.hs's write being atomic per file only. A tier-1 record: the corpus root is tools/, the cases are the test suite's, and the deep mutants named `save:` replay the breaks."
   }
  ]
 }

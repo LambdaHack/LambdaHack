@@ -74,11 +74,11 @@ instance MonadClient CliImplementation where
     in ((), newCliS)
 
 instance MonadClientSetup CliImplementation where
-  saveClient = CliImplementation $ do
+  saveClient gen = CliImplementation $ do
     toSave <- gets cliToSave
     cli <- gets cliClient
     msess <- gets cliSession
-    IO.liftIO $ Save.saveToChan toSave (cli, msess)
+    IO.liftIO $ Save.saveToChan toSave gen (cli, msess)
 
 instance MonadClientUI CliImplementation where
   {-# INLINE getsSession #-}
@@ -122,15 +122,15 @@ instance MonadClientAtomic CliImplementation where
 executorCli :: CCUI -> UIOptions -> ClientOptions -> Bool
             -> COps
             -> FactionId
+            -> Maybe Save.SavePart
             -> ChanServer
             -> IO ()
 executorCli ccui sUIOptions clientOptions startsNewGame
-            cops@COps{corule} fid cliDict =
+            cops fid mpart cliDict =
   let cliSession | isJust (requestUIS cliDict) =
                      Just $ emptySessionUI sUIOptions
                  | otherwise = Nothing
-      stateToFileName (cli, _) =
-        ssavePrefixCli (soptions cli) <> Save.saveNameCli corule (sside cli)
+      stateToParty (cli, _) = Save.SaveClient $ sside cli
       totalState cliToSave = CliState
         { cliState = updateCOpsAndCachedData (const cops) emptyState
             -- state is empty, so the cached data is left empty and untouched
@@ -139,6 +139,6 @@ executorCli ccui sUIOptions clientOptions startsNewGame
         , cliToSave
         , cliSession
         }
-      m = loopCli ccui sUIOptions clientOptions startsNewGame
+      m = loopCli ccui sUIOptions clientOptions startsNewGame mpart
       exe = evalStateT (runCliImplementation m) . totalState
-  in Save.wrapInSaves cops stateToFileName exe
+  in Save.wrapInSaves (collectorS cliDict) stateToParty exe

@@ -28,6 +28,7 @@ import Game.LambdaHack.Client.UI
 import Game.LambdaHack.Common.ClientOptions
 import Game.LambdaHack.Common.Faction
 import Game.LambdaHack.Common.MonadStateRead
+import Game.LambdaHack.Common.Save (SavePart)
 import Game.LambdaHack.Common.State
 
 -- | Client monad in which one can receive responses from the server.
@@ -61,8 +62,9 @@ loopCli :: ( MonadClientSetup m
            , MonadClientAtomic m
            , MonadClientReadResponse m
            , MonadClientWriteRequest m )
-        => CCUI -> UIOptions -> ClientOptions -> Bool -> m ()
-loopCli ccui sUIOptions clientOptions startsNewGame = do
+        => CCUI -> UIOptions -> ClientOptions -> Bool -> Maybe SavePart
+        -> m ()
+loopCli ccui sUIOptions clientOptions startsNewGame mpart = do
   modifyClient $ \cli -> cli {soptions = clientOptions}
   side <- getsClient sside
   hasUI <- clientHasUI
@@ -76,7 +78,7 @@ loopCli ccui sUIOptions clientOptions startsNewGame = do
     if startsNewGame && not hasUI
     then return False
     else do
-      restoredG <- tryRestore
+      restoredG <- tryRestore mpart
       case restoredG of
         Just (cli, msess)-> do
           -- Restore game.

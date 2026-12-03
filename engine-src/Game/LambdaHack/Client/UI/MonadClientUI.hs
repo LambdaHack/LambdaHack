@@ -468,17 +468,17 @@ partPronounLeader aid = do
     Just leader | aid == leader -> "you"
     _ -> partPronoun bUI
 
--- | Try to read saved client game state from the file system.
-tryRestore :: MonadClientUI m => m (Maybe (StateClient, Maybe SessionUI))
-tryRestore = do
+-- | Try to decode saved client game state from the client's part
+-- of the saved game the server gives it, if any.
+tryRestore :: MonadClientUI m
+           => Maybe Save.SavePart -> m (Maybe (StateClient, Maybe SessionUI))
+tryRestore mpart = do
   COps{corule} <- getsState scops
   clientOptions <- getsClient soptions
-  if sbenchmark clientOptions then return Nothing
-  else do
-    side <- getsClient sside
-    prefix <- getsClient $ ssavePrefixCli . soptions
-    let fileName = prefix <> Save.saveNameCli corule side
-    liftIO $ Save.restoreGame corule clientOptions fileName
+  case mpart of
+    Just part | not $ sbenchmark clientOptions ->
+      liftIO $ Save.restorePart corule clientOptions part
+    _ -> return Nothing
 
 -- | Invoke pseudo-random computation with the generator kept in the session.
 rndToActionUI :: MonadClientUI m => Rnd a -> m a

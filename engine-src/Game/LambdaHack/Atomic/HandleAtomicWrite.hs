@@ -130,7 +130,7 @@ handleUpdAtomic cmd = case cmd of
   UpdResume{} -> return ()
   UpdResumeServer s -> updResumeServer s
   UpdKillExit{} -> return ()
-  UpdWriteSave -> return ()
+  UpdWriteSave{} -> return ()
   UpdHearFid{} -> return ()
   UpdMuteMessages{} -> return ()
 
