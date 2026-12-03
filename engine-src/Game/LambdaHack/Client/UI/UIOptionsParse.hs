@@ -22,6 +22,7 @@ import           System.FilePath
 import           Text.ParserCombinators.ReadP (readP_to_S)
 import           Text.Read
 
+import           Game.LambdaHack.Client.UI.Frontend (validateFonts)
 import           Game.LambdaHack.Client.UI.HumanCmd
 import qualified Game.LambdaHack.Client.UI.Key as K
 import           Game.LambdaHack.Client.UI.UIOptions
@@ -131,8 +132,22 @@ mkUIOptions corule clientOptions = do
         in case find ((== "") . snd) $ readP_to_S parseVersion s of
           Just (ver, "") -> ver
           _ -> dummyVersion
+      confDefault = parseConfig cfgUIDefault
+      offencesDefault = validateFonts confDefault
+  -- The shipped config's fonts are content, so their bugs are the game's.
+  let !_A = assert (null offencesDefault
+                    `blame` "the shipped config file's fonts not valid"
+                    `swith` offencesDefault) ()
   if benchmark || compatibleVersion vExe1 vExe2 then do
-    let conf = parseConfig cfgUI
+    -- With no file of the player's, as under @--benchmark@, the config is
+    -- the shipped one, parsed and validated already.
+    let (conf, offences) =
+          if M.null cfgUser
+          then (confDefault, [])
+          else let c = parseConfig cfgUI in (c, validateFonts c)
+    -- The shipped config has no offences, so these are the player's file's.
+    unless (null offences) $
+      configError $ T.unpack $ T.intercalate "\n" offences
     -- Catch syntax errors in complex expressions ASAP.
     return $! deepseq conf conf
   else do
@@ -153,7 +168,6 @@ mkUIOptions corule clientOptions = do
     dataDirExists <- doesFileExist dataDir
     when dataDirExists $  -- may not exist, e.g., when testing
       tryWriteFile (path "") configText
-    let confDefault = parseConfig cfgUIDefault
     return confDefault
 
 -- | Modify client options with UI options.

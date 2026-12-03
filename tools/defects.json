@@ -1399,6 +1399,20 @@
    "harm": "fired",
    "discovery": "review",
    "notes": "Found by the console review of the browser build on 2026-12-03, which captured page loads in both browsers. @bjorn3/browser_wasi_shim's constructor takes `options = {}` and calls `debug.enable(options.debug)`, and Debug.enable takes undefined as true; the loader now passes `{ debug: false }`. The case is the page gate's step 1, watched failing in both browsers before the fix and passing after; the deep mutant `page gate: the WASI shim's debug logger on again` replays the bug direction. A tier-1 record: the corpus root is tools/, and the case needs a wasm build and both browsers."
+  },
+  {
+   "id": "Fonts-01",
+   "program": "engine-src/Game/LambdaHack/Client/UI/Frontend/Fonts.hs",
+   "name": "resolveFonts refused a fontset the launch options named and the config file lacks as an internal failure with blame, so the player who typed ?fontset=nosuch was told the game had failed",
+   "family": "other:user-error-blamed-on-the-code",
+   "fix_rev": "self",
+   "trigger": "the client options with --fontset nosuch, in the browser ?fontset=nosuch, a fontset the config file does not define",
+   "ok": "the refusal is one plain line, `No fontset \"nosuch\" is defined in the config file.`, which SDL prints and the browser's console carries beside the banner: the case `a fontset the config does not define is refused in one line` passes",
+   "bug": "the refusal was `Internal failure occurred and the following is to blame:` over `Fontset not defined in config file` and `\"nosuch\"`, the case failing with that Left",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the console review of the browser build on 2026-12-03, whose params scenario loaded ?fontset=nosuch and captured the three lines in the console of both browsers. The fix sorts the font errors by Mikolaj's rulings of 2026-12-03: what the config file alone gets wrong is found at its load by validateFonts, asserted absent from the shipped config and reported through configError for the player's file; what only a launch option brings is a plain line from resolveFonts; what neither can reach keeps its blame. Watched failing before the fix on an unoptimized build. A tier-1 record: the corpus root is tools/, the cases are the test suite's."
   }
  ]
 }

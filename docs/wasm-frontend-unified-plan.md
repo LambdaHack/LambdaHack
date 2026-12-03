@@ -4299,7 +4299,7 @@ at a fractional scale are settled, sets both thresholds. Neither frontend
 defaults to those fonts today: the fontset is the player's `chosenFontset`,
 and `8x8xb` and `8x8x` name no scalable map font, so `resolveFonts` refuses them
 at any `allFontsScale` but 1.0
-(`Fonts.hs:Scaling requested but scalable map font not defined`). And a browser
+(`Fonts.hs:has only a bitmap map font, which allFontsScale`). And a browser
 draws an 8-pixel `.fnt` font only through R7's atlas, those fonts having
 no outline form (B.15), so this half of R13 waits on R7.
 

@@ -122,6 +122,15 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
      -- in which no waste occurs and all rendering is aided with an atlas.
  let loadFont ChosenFont{..} = do
        sdlFont <- loadFontFile cfFile cfSize
+       -- Only the file says whether a font is monospace, and the player's
+       -- config file can name any.
+       let checkMono = do
+             isFontMono <- TTF.isMonospace sdlFont
+             unless isFontMono $
+               die $ "Font \"" ++ T.unpack cfName ++ "\" (file "
+                     ++ T.unpack cfFile ++ ") is not monospace, but [fonts]"
+                     ++ " declares it a " ++ T.unpack (fontKind cfDefinition)
+                     ++ "."
        case cfDefinition of
          FontProportional _ _ fhint -> do
            setHintMode sdlFont fhint
@@ -131,20 +140,20 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
            return (sdlFont, realSize)
          FontMonospace _ _ fhint -> do
            setHintMode sdlFont fhint
-           isFontMono <- TTF.isMonospace sdlFont
+           checkMono
            realSize <- TTF.height sdlFont
-           let !_A = assert (isFontMono && realSize > 0) ()  -- sanity
+           let !_A = assert (realSize > 0) ()  -- sanity
            return (sdlFont, realSize)
          FontMapScalable _ _ fhint cellSizeAdd -> do
            setHintMode sdlFont fhint
-           isFontMono <- TTF.isMonospace sdlFont
+           checkMono
            realSize <- TTF.height sdlFont
-           let !_A = assert (isFontMono && realSize > 0) ()  -- sanity
+           let !_A = assert (realSize > 0) ()  -- sanity
            return (sdlFont, realSize + cellSizeAdd)
          FontMapBitmap _ cellSizeAdd -> do
-           isFontMono <- TTF.isMonospace sdlFont
+           checkMono
            realSize <- TTF.height sdlFont
-           let !_A = assert (isFontMono && realSize > 0) ()  -- sanity
+           let !_A = assert (realSize > 0) ()  -- sanity
            return (sdlFont, realSize + cellSizeAdd)
      loadFontFile fname fontSize = do
        let fontFileName = T.unpack fname

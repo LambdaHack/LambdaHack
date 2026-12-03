@@ -28,6 +28,7 @@ import           System.IO.Unsafe (unsafePerformIO)
 import Game.LambdaHack.Client.UI.UIOptions
 import Game.LambdaHack.Client.UI.UIOptionsParse
 import Game.LambdaHack.Common.ClientOptions
+import Game.LambdaHack.Common.Misc (FontSet (..))
 #endif
 
 main :: IO ()
@@ -62,17 +63,24 @@ integrationTests = testGroup "integrationTests" $
   ]
   ++ sdlFontsetTests
 
--- | One SDL init-and-quit case per fontset, and none in a browser build,
--- which has no SDL frontend to initialize. Kept a binding of its own rather
--- than spliced into the list above, so that the argument of `testGroup` is
--- the same shape in both builds.
+-- | SDL init-and-quit cases, each loading the fonts its fontset resolves to
+-- at its scale, and none in a browser build, which has no SDL frontend to
+-- initialize: one per fontset at scale 1, which takes the bitmap map font where
+-- there is one, and one per fontset with a scalable map font at scale 1.5,
+-- which takes that one. A fontset with only a bitmap map font has no case at
+-- 1.5, where 'Game.LambdaHack.Client.UI.Frontend.resolveFonts' refuses it, as
+-- a case of @FontsUnitTests.hs@ checks. Kept a binding of its own rather than
+-- spliced into the list above, so that the argument of `testGroup` is the same
+-- shape in both builds.
 sdlFontsetTests :: [TestTree]
 #ifndef USE_BROWSER
 sdlFontsetTests =
   let uiOptions = unsafePerformIO $ mkUIOptions corule defClientOptions
-      testFontset :: Int -> String -> TestTree
-      testFontset n fontsetName =
-        testCase ("SDL frontend; init only; " ++ fontsetName ++ " fontset") $ do
+      testFontset :: String -> Int -> String -> TestTree
+      testFontset scale n fontsetName =
+        testCase ("SDL frontend; init only; " ++ fontsetName ++ " fontset"
+                  ++ if scale == "1" then "" else "; allFontsScale " ++ scale)
+        $ do
           -- This test only works when run from the same directory that the
           -- .cabal file is in. And this is what Debian needs, so OK. The hacky
           -- log priority 0 tells SDL frontend to init and quit at once, for
@@ -80,9 +88,14 @@ sdlFontsetTests =
           let seed = "SMGen " ++ show (13 + 2 * n) ++ " " ++ show (15 + 4 * n)
               args2 = words "--dbgMsgSer --logPriority 0 --newGame 3 --maxFps 100000 --benchmark --stopAfterFrames 5 --automateAll --keepAutomated --gameMode battle"
                       ++ [ "--setDungeonRng", seed, "--setMainRng", seed
-                         , "--fontset", fontsetName ]
+                         , "--fontset", fontsetName
+                         , "--allFontsScale", scale ]
           void $ playGame args2
-  in zipWith testFontset [0..] $ map (T.unpack . fst) $ uFontsets uiOptions
+      fontsets = uFontsets uiOptions
+      scalable = filter (not . T.null . fontMapScalable . snd) fontsets
+  in zipWith (testFontset "1") [0..] (map (T.unpack . fst) fontsets)
+     ++ zipWith (testFontset "1.5") [length fontsets ..]
+                (map (T.unpack . fst) scalable)
 #else
 sdlFontsetTests = []
 #endif

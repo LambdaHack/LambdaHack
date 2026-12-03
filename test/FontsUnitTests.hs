@@ -1,6 +1,7 @@
 -- | Tests of the scale the command line's @--allFontsScale@ sets, of
 -- 'resolveFonts', the fonts every frontend that draws with fonts takes from the
--- client options, and of 'hasAuxiliaryFonts', which the UI asks.
+-- client options, of 'hasAuxiliaryFonts', which the UI asks, and of
+-- 'validateFonts', which checks the config file's fonts at its load.
 module FontsUnitTests (fontsUnitTests) where
 
 import Prelude ()
@@ -12,11 +13,21 @@ import Options.Applicative (defaultPrefs, execParserPure, getParseResult)
 import Test.Tasty
 import Test.Tasty.HUnit
 
-import Game.LambdaHack.Client.UI.Frontend
-  (ChosenFont (..), ChosenFonts (..), hasAuxiliaryFonts, resolveFonts)
-import Game.LambdaHack.Common.ClientOptions
-import Game.LambdaHack.Common.Misc
-import Game.LambdaHack.Server (ServerOptions (..), serverOptionsPI)
+import           Game.LambdaHack.Client.UI.Frontend
+  ( ChosenFont (..)
+  , ChosenFonts (..)
+  , hasAuxiliaryFonts
+  , resolveFonts
+  , validateFonts
+  )
+import           Game.LambdaHack.Client.UI.UIOptions
+import           Game.LambdaHack.Client.UI.UIOptionsParse (mkUIOptions)
+import           Game.LambdaHack.Common.ClientOptions
+import           Game.LambdaHack.Common.Misc
+import qualified Game.LambdaHack.Content.RuleKind as RK
+import           Game.LambdaHack.Server (ServerOptions (..), serverOptionsPI)
+
+import qualified Content.RuleKind
 
 fontsUnitTests :: TestTree
 fontsUnitTests = testGroup "fontsUnitTests"
@@ -42,13 +53,25 @@ fontsUnitTests = testGroup "fontsUnitTests"
   , testCase "a fontset naming some auxiliary fonts and not all is refused" $
       isLeft (resolveFonts $ withFontset fontset {fontMono = ""} options)
         @? "resolved"
-  , testCase "a fontset the config does not define is refused" $
-      isLeft (resolveFonts options {schosenFontset = Just "absent"})
-        @? "resolved"
+  , testCase "a fontset the config does not define is refused in one line" $
+      resolveFonts options {schosenFontset = Just "nosuch"}
+        @?= Left "No fontset \"nosuch\" is defined in the config file."
   , testCase "a font the config does not define is refused" $
       isLeft (resolveFonts options {sfonts = filter ((/= "mono") . fst)
                                                     (sfonts options)})
         @? "resolved"
+  , testCase "a bitmap-only fontset at another scale is refused in one line" $
+      resolveFonts (withFontset fontset {fontMapScalable = ""} options)
+                     {sallFontsScale = Just 1.5}
+        @?= Left ("Fontset \"set\" has only a bitmap map font, which"
+                  ++ " allFontsScale 1.5 cannot scale.")
+  , testCase "a scale rounding the map font below 1 is refused in one line" $
+      resolveFonts options {sallFontsScale = Just 0.01}
+        @?= Left ("Font \"scalable\" at allFontsScale 0.01 is smaller than"
+                  ++ " one pixel.")
+  , testCase "a scale rounding an auxiliary font below 1 is refused too" $
+      resolveFonts options {sallFontsScale = Just 0.04}
+        @?= Left "Font \"mono\" at allFontsScale 0.04 is smaller than one pixel."
   , testCase "no fontset chosen is refused" $
       isLeft (resolveFonts defClientOptions) @? "resolved"
   , testCase "hasAuxiliaryFonts says what resolveFonts resolves" $
@@ -58,6 +81,38 @@ fontsUnitTests = testGroup "fontsUnitTests"
                                   , fontMono = "" } options ] $ \o ->
         Right (hasAuxiliaryFonts o)
           @?= fmap (isJust . cfAuxiliary) (resolveFonts o)
+  , testCase "validateFonts finds no offence in the shipped config" $ do
+      shipped <- shippedOptions
+      validateFonts shipped @?= []
+  , testCase "validateFonts: a fontset naming an undefined font" $
+      assertWithFontset square {fontMapBitmap = "y"} []
+        ["Fontset \"x\" names font \"y\", which is not defined in [fonts]."]
+  , testCase "validateFonts: some auxiliary fonts but not all" $
+      assertWithFontset square {fontMono = "dejavuMono"} []
+        [ "Fontset \"x\" names some auxiliary fonts but not all three of"
+          <> " fontPropRegular, fontPropBold and fontMono." ]
+  , testCase "validateFonts: no map font" $
+      assertWithFontset square {fontMapScalable = "", fontMapBitmap = ""} []
+        [ "Fontset \"x\" names no map font: it needs fontMapScalable or"
+          <> " fontMapBitmap." ]
+  , testCase "validateFonts: a slot holding the wrong kind of font" $
+      assertWithFontset square {fontMapBitmap = "y"}
+                        [("y", FontProportional "p.ttf" 16 HintingHeavy)]
+        [ "Fontset \"x\" names \"y\" as its fontMapBitmap, but \"y\" is"
+          <> " a FontProportional." ]
+  , testCase "validateFonts: allFontsScale not positive and finite" $ do
+      shipped <- shippedOptions
+      validateFonts shipped {uAllFontsScale = 0}
+        @?= ["allFontsScale is 0, but it must be a positive finite number."]
+      forM_ [-1, 0 / 0, 1 / 0] $ \d ->
+        length (validateFonts shipped {uAllFontsScale = d}) @?= 1
+  , testCase "validateFonts: chosenFontset naming no fontset" $ do
+      shipped <- shippedOptions
+      validateFonts shipped {uChosenFontset = "x"}
+        @?= ["chosenFontset is \"x\", which is not a fontset in [fontsets]."]
+  , testCase "validateFonts: a font whose size is not positive" $
+      assertWithFontset square [("y", FontMonospace "m.ttf" 0 HintingHeavy)]
+        ["Font \"y\" has size 0, but a font's size must be positive."]
   ]
  where
   commandLineScale d =
@@ -69,6 +124,26 @@ fontsUnitTests = testGroup "fontsUnitTests"
   auxiliary = fmap (fmap (\(p, b, m) -> map fileAndSize [p, b, m])
                     . cfAuxiliary) . resolveFonts
   withFontset fs o = o {sfontsets = [("set", fs)]}
+  -- The shipped config with fontset @x@ and the fonts given added has
+  -- the offences given.
+  assertWithFontset fs fonts offences = do
+    shipped <- shippedOptions
+    validateFonts shipped { uFonts = uFonts shipped ++ fonts
+                          , uFontsets = uFontsets shipped ++ [("x", fs)] }
+      @?= offences
+  -- A fontset of the shipped config's map fonts and no auxiliary one.
+  square = FontSet { fontMapScalable = "16x16xwScalable"
+                   , fontMapBitmap = "16x16xwBitmap"
+                   , fontPropRegular = ""
+                   , fontPropBold = ""
+                   , fontMono = "" }
+
+-- | The shipped config, as the game parses it, under @--benchmark@, which
+-- reads no config file of the player's.
+shippedOptions :: IO UIOptions
+shippedOptions =
+  mkUIOptions (RK.makeData Content.RuleKind.standardRules)
+              defClientOptions {sbenchmark = True}
 
 fontset :: FontSet
 fontset = FontSet { fontMapScalable = "scalable"

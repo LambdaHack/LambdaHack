@@ -107,9 +107,10 @@ startup coscreen soptions@ClientOptions{sprintEachScreen} = do
 -- the options carry its value. @allFontsScale@ is the scale 'resolveFonts'
 -- multiplies every font size by. @fonts@ names the chosen fontset's auxiliary
 -- fonts as 'resolveFonts' resolves them for @Sdl.hs@ too, under @propRegular@,
--- @propBold@ and @mono@, each a file name and a size in pixels; a bitmap font,
--- which no browser loads, is left out, and all of them where the fontset has
--- none, the page drawing every text in the map font then.
+-- @propBold@ and @mono@, each a file name and a size in pixels, and is left
+-- out where the fontset has none, the page drawing every text in the map font
+-- then. No auxiliary font is a bitmap one, which no browser loads:
+-- 'validateFonts' refuses such a config file at its load.
 startupPayload :: ClientOptions -> ChosenFonts -> String
 startupPayload ClientOptions{sallFontsScale} ChosenFonts{cfAuxiliary} =
   jsonObject $ [ ("allFontsScale", show scale)
@@ -118,13 +119,15 @@ startupPayload ClientOptions{sallFontsScale} ChosenFonts{cfAuxiliary} =
  where
   fonts =
     [ ( field
-      , jsonObject [ ("file", jsonString $ T.unpack cfFile)
-                   , ("size", show cfSize) ] )
+      , assert (not (cfIsBitmap font)
+                `blame` "a bitmap auxiliary font passed validateFonts"
+                `swith` cfName)
+        $ jsonObject [ ("file", jsonString $ T.unpack cfFile)
+                     , ("size", show cfSize) ] )
     | Just (prop, bold, mono) <- [cfAuxiliary]
     , (field, font@ChosenFont{..}) <- [ ("propRegular", prop)
                                       , ("propBold", bold)
-                                      , ("mono", mono) ]
-    , not $ cfIsBitmap font ]
+                                      , ("mono", mono) ] ]
 
 -- | A JSON object of the given fields, whose values are JSON already.
 jsonObject :: [(String, String)] -> String

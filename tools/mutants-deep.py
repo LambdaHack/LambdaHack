@@ -346,6 +346,14 @@ MUTANTS = [
      '    Just fontset -> not $ T.null $ fontPropRegular fontset\n',
      '    Just fontset -> not $ T.null $ fontMapBitmap fontset\n',
      tasty('test', 'hasAuxiliaryFonts says what resolveFonts resolves')),
+    # The shipped config's fontset 8x8x naming a map font [fonts] lacks: the
+    # startup's assertion over the shipped config fails the case that parses
+    # it, as it fails every startup.
+    ('fonts: the shipped config naming an undefined font',
+     '../GameDefinition/config.ui.default',
+     'fontMapBitmap = "8x8xBitmap", ', 'fontMapBitmap = "8x8xBitmapX", ',
+     tasty('test', '$NF == "validateFonts finds no offence in the shipped'
+                   ' config"')),
     # Monospace text one column wider, which only the multi-font setup lays text
     # out in: the multi-font goldens of help, history and the item's description
     # fail, every single-font one standing.
