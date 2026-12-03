@@ -66,8 +66,6 @@ import qualified Game.LambdaHack.Definition.Color as Color
 
 #ifdef USE_WASM
 import qualified Game.LambdaHack.Client.UI.Frontend.Wasm as Chosen
-#elif defined(USE_GHCJS)
-import qualified Game.LambdaHack.Client.UI.Frontend.Dom as Chosen
 #else
 import qualified Game.LambdaHack.Client.UI.Frontend.ANSI as ANSI
 import qualified Game.LambdaHack.Client.UI.Frontend.Sdl as Chosen
@@ -109,9 +107,7 @@ chanFrontendIO :: ScreenContent -> ClientOptions -> IO ChanFrontend
 chanFrontendIO coscreen soptions = do
   let startup | sfrontendNull soptions = nullStartup coscreen
               | sfrontendLazy soptions = lazyStartup coscreen
-#ifndef REMOVE_TELETYPE
               | sfrontendTeletype soptions = Teletype.startup coscreen
-#endif
 #ifndef USE_BROWSER
               | sfrontendANSI soptions = ANSI.startup coscreen
 #endif
@@ -211,9 +207,7 @@ frontendName :: ClientOptions -> String
 frontendName soptions =
   if | sfrontendNull soptions -> "null test"
      | sfrontendLazy soptions -> "lazy test"
-#ifndef REMOVE_TELETYPE
      | sfrontendTeletype soptions -> Teletype.frontendName
-#endif
 #ifndef USE_BROWSER
      | sfrontendANSI soptions -> ANSI.frontendName
 #endif
@@ -225,9 +219,7 @@ supportsMultiFont :: ClientOptions -> Bool
 supportsMultiFont soptions =
   if | sfrontendNull soptions -> False
      | sfrontendLazy soptions -> False
-#ifndef REMOVE_TELETYPE
      | sfrontendTeletype soptions -> Teletype.supportsMultiFont
-#endif
 #ifndef USE_BROWSER
      | sfrontendANSI soptions -> ANSI.supportsMultiFont
 #endif

@@ -29,7 +29,7 @@ import Game.LambdaHack.Definition.Defs
 -- hardcoding the value, so passing the value explicitly to
 -- a generalization of the @Enum@ conversions is out of the question.
 -- Perhaps this can be done cleanly and efficiently at link-time
--- via Backpack, but it's probably not supported yet by GHCJS (not verified).
+-- via Backpack.
 -- For now, we need to be careful never to modify this array,
 -- except for setting it at program start before it's used for the first time,
 -- and in the test harness before each test, every fixture being one width.

@@ -1,7 +1,10 @@
 -- | Text frontend running in a browser.
 --
--- Frozen, a documented example R3 keeps (docs/wasm-frontend-unified-plan.md):
--- no build compiles it, so it no longer follows the shared rules of
+-- Dead code, kept as an example: a GHCJS-only frontend, bitrotten since
+-- GHCJS stopped at GHC 8.10, that no configuration compiles, no module list
+-- in the cabal file naming it since R3 retired the GHCJS support
+-- (docs/wasm-frontend-unified-plan.md). It is the origin of the browser
+-- frontend's logic, and it no longer follows the shared rules of
 -- "Game.LambdaHack.Client.UI.Frontend.InputDecision".
 module Game.LambdaHack.Client.UI.Frontend.Dom
   (

@@ -342,7 +342,7 @@ MUTANTS = [
     # the native one does: the browser's history goldens fail under wasm.
     ("goldens: the dump key in the browser's history",
      '../engine-src/Game/LambdaHack/Client/UI/HandleHumanLocalM.hs',
-     '#if !defined(USE_JSFILE) && !defined(USE_WASMFILE)\n'
+     '#ifndef USE_WASMFILE\n'
      "        : K.mkChar '.'\n",
      "#if 1\n        : K.mkChar '.'\n",
      tasty('test-game', '/fe-golden: history/', wasm=True)),

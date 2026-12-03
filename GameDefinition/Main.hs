@@ -38,10 +38,10 @@ main = do
   let enc = SIO.localeEncoding
   when (show enc `elem` ["ASCII", "ISO-8859-1", "ISO-8859-2"]) $
     SIO.setLocaleEncoding SIO.utf8
-  -- This test is faulty in the browser (both wasm and GHCJS): it reports
-  -- the console is not a terminal, but then we can't open real files to
-  -- contain the logs, since neither backend has one. It also bloats the
-  -- compiled output for no benefit, so disabled for both.
+  -- This test is faulty in the browser: it reports the console
+  -- is not a terminal, but then we can't open real files to contain
+  -- the logs, since the wasm backend has none. It also bloats
+  -- the compiled output for no benefit, so disabled there.
 #ifndef USE_BROWSER
   -- Special case hack, when the game is started not on a console.
   -- Without this, any attempt to output on stdout crashes a Windows exe

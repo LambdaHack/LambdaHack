@@ -55,10 +55,10 @@ determinismGoldenUnitTests :: TestTree
 determinismGoldenUnitTests = testGroup "determinismGoldenUnitTests" $ concat
   [ frameGolden hudScript 0xc903da55cccbbada 0xc903da55cccbbada
   , frameGolden helpScript 0xdfcea6da3d931836 0x2cd4b9ef354ea8de
-  -- The browser builds offer no key to dump the history to a file, so the
+  -- The browser build offers no key to dump the history to a file, so the
   -- history screen's prompt lists one key fewer there (allHistoryHuman), and
-  -- their goldens are those `make test-wasm` prints.
-#if !defined(USE_JSFILE) && !defined(USE_WASMFILE)
+  -- its goldens are those `make test-wasm` prints.
+#ifndef USE_WASMFILE
   , frameGolden historyScript 0xaf37da5db75d7fb0 0x25eea5689396c8e0
 #else
   , frameGolden historyScript 0x3a766f7350d32486 0xf3e785f52f3f62e6

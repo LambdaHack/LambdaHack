@@ -90,11 +90,6 @@ flag release
   default:            False
   manual:             True
 
-flag supportNodeJS
-  description:        compile so that the JS blob works in terminal with NodeJS
-  default:            True
-  manual:             True
-
 common options
   default-language:   GHC2024
   default-extensions: StrictData TypeFamilies TypeFamilyDependencies
@@ -141,40 +136,25 @@ common options
     cpp-options:      -DEXPOSE_INTERNAL
 
   -- Backend detection, shared by every component (library, executable,
-  -- test-suite), since cpp-options set inside one stanza's own os(wasi)/
-  -- impl(ghcjs) conditionals aren't inherited by any other stanza, even though
-  -- os(wasi)/impl(ghcjs) themselves evaluate the same way everywhere (it's the
-  -- same compiler building every component in a given invocation). Stanzas
-  -- below only need to vary exposed-modules/ other-modules/build-depends --
-  -- which frontend and file backend get compiled in -- not these flags.
+  -- test-suite), since cpp-options set inside one stanza's own os(wasi)
+  -- conditional aren't inherited by any other stanza, even though os(wasi)
+  -- itself evaluates the same way everywhere (it's the same compiler building
+  -- every component in a given invocation). Stanzas below only need to vary
+  -- exposed-modules/ other-modules/build-depends -- which frontend and file
+  -- backend get compiled in -- not these flags.
   if os(wasi)
     cpp-options:      -DUSE_BROWSER -DUSE_WASM -DUSE_WASMFILE
-  if impl(ghcjs)
-    cpp-options:      -DUSE_BROWSER -DUSE_GHCJS -DUSE_JSFILE
-
-  if !flag(supportNodeJS)
-    ghcjs-options:    -DREMOVE_TELETYPE
 
   -- This needs to be after -O2.
   ghc-options:        -fno-ignore-asserts
 
 common exe-options
   ghc-options:        -rtsopts
--- (Ignored by GHCJS) Minimize median lag at the cost of occasional bigger GC
--- lag, which fortunately sometimes fits into idle time between turns):
--- (Ignored by GHCJS) Avoid frequent GCs. Only idle-GC during a break in
--- gameplay (5s), not between slow keystrokes.
+-- Minimize median lag at the cost of occasional bigger GC lag, which
+-- fortunately sometimes fits into idle time between turns):
+-- Avoid frequent GCs. Only idle-GC during a break in gameplay (5s), not between
+-- slow keystrokes.
   ghc-options:        "-with-rtsopts=-A99m -I5"
-
--- Haskell GC in GHCJS every 10s.
-  ghcjs-options:      -DGHCJS_GC_INTERVAL=10000
--- This is the largest GHCJS_BUSY_YIELD value that does not cause dropped frames
--- on my machine with default --maxFps.
-  ghcjs-options:      -DGHCJS_BUSY_YIELD=50
-  ghcjs-options:      -dedupe
-
-  if !flag(supportNodeJS)
-    ghcjs-options:    -DGHCJS_BROWSER
 
 library definition
   import: options
@@ -386,12 +366,6 @@ library
     exposed-modules:    Game.LambdaHack.Client.UI.Frontend.Wasm
     other-modules:      Game.LambdaHack.Common.WasmFile
     build-depends:      ghc-experimental
-  }
-  elif impl(ghcjs) {
-    exposed-modules:    Game.LambdaHack.Client.UI.Frontend.Dom
-    other-modules:      Game.LambdaHack.Common.JSFile
-    build-depends:      ghcjs-dom >= 0.9.1.1,
-                        ghcjs-base
   }
   else {
     exposed-modules:    Game.LambdaHack.Client.UI.Frontend.Sdl

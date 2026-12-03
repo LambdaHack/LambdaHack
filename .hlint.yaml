@@ -79,10 +79,10 @@
 # be complete, `-h` replacing this file rather than adding to it, and must end
 # in `.yaml`, hlint picking its parser by extension:
 #   grep -v '^- ignore' .hlint.yaml > SCRATCH.yaml && hlint . -h SCRATCH.yaml
-# The scoped entries name modules, hlint's `within` matching module names
-# and not paths. The Dom entry shows up only with USE_GHCJS defined, as in
-# the ghcjs trio's run, `--cpp-define=USE_BROWSER --cpp-define=USE_GHCJS
-# --cpp-define=USE_JSFILE`.
+# The scoped entries name modules, hlint's `within` matching module names and
+# not paths. The Dom entry shows up only in a run defining the macro that
+# guards Dom.hs's body, which no build defines, as the dead examples' run in
+# CLAUDE.md's standing checks does.
 - ignore: {name: Use camelCase}
 - ignore: {name: Use tuple-section}
 - ignore: {name: Redundant $, within: Game.LambdaHack.Client.UI.Frontend.Dom}
