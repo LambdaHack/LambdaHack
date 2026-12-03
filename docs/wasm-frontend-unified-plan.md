@@ -750,7 +750,7 @@ only that the plan was written is one the next reader has to skip.
   `Wasm.hs` and `terminal.ts` were ported from them, so where the web stack's
   intent is in question, `Dom.hs` is the reference. Their fate is decided (R3):
   no revival --- they stay as documented-dead example code, and every other
-  trace of GHCJS is ripped out once WASM reaches parity.
+  trace of GHCJS is gone.
 - **Layout and deployment.** What `make build-ts` deploys is `CLAUDE.md`'s;
   the `ts-src/` layout is stated in neither document, and each item's **Owns**
   is where the files this plan writes are named --- `ts-src/src/serve.ts`
@@ -2779,18 +2779,17 @@ Two engine-side facts shape this goal:
 - **Periodic autosave is disabled entirely in browser builds** ---
   `Server/LoopM.hs:Saving on the browser causes a huge lag` (not to be confused
   with `Client/LoopM.hs`) skips the periodic `writeSaveAll`
-  under `USE_JSFILE`/`USE_WASMFILE`, with the comment *"Saving on the browser
-  causes a huge lag"*. That measurement is GHCJS-era; re-measure under wasm
-  with 3.2's driver, which instruments 0.3's localStorage stub and reports each
-  `setItem`'s duration, on a run that saves: under `--stopAfterFrames` without
-  `--benchmark` the game ends by `ReqUIGameSaveAndExit`, where with it,
-  as in every nodeBench run, it drops the game unsaved. If it's now acceptable
-  --- ruled 2026-08-07: a full `writeSaveAll` cycle's total `setItem` time
-  at or under 100ms, a marginal hitch at autosave cadence --- re-enabling
-  periodic saves shrinks the loss window far more than any atomicity work; above
-  the bar, a save triggered from JS `pagehide`/`visibilitychange`
-  is the alternative (needs investigation of what the server monad allows
-  mid-turn).
+  under `USE_WASMFILE`, with the comment *"Saving on the browser causes a huge
+  lag"*. That measurement is GHCJS-era; re-measure under wasm with 3.2's driver,
+  which instruments 0.3's localStorage stub and reports each `setItem`'s
+  duration, on a run that saves: under `--stopAfterFrames` without `--benchmark`
+  the game ends by `ReqUIGameSaveAndExit`, where with it, as in every nodeBench
+  run, it drops the game unsaved. If it's now acceptable --- ruled 2026-08-07:
+  a full `writeSaveAll` cycle's total `setItem` time at or under 100ms,
+  a marginal hitch at autosave cadence --- re-enabling periodic saves shrinks
+  the loss window far more than any atomicity work; above the bar, a save
+  triggered from JS `pagehide`/`visibilitychange` is the alternative (needs
+  investigation of what the server monad allows mid-turn).
 - The exit path already contains a browser-specific mitigation to be preserved
   (or obsoleted knowingly): `WatchUpdAtomicM.hs:UpdKillExit{} -> do` waits 2s
   at `UpdKillExit` because *"some browsers seem to trash Local Storage when page
@@ -3170,12 +3169,11 @@ is fine (`File.hs:import Game.LambdaHack.Common.WasmFile`,
 are not: the autosave skip (`Server/LoopM.hs:#ifndef USE_WASMFILE`),
 the history-dump key omission (`HandleHumanLocalM.hs:#ifndef USE_WASMFILE`),
 and the 2s exit flush wait (`WatchUpdAtomicM.hs:#ifdef USE_WASMFILE`) are each
-an `#if` over the same two macros, whose *reason* lives in a comment far
+an `#if` over the same macro, whose *reason* lives in a comment far
 from the backend it describes --- and not even in the same *sense*: the first
-two are `#if !defined(USE_JSFILE) && !defined(USE_WASMFILE)`, guarding
-the native behaviour, while the exit wait is the positive
-`#if defined(USE_JSFILE) || defined(USE_WASMFILE)`, browser 2s in the `#if`
-branch and native 200ms in the `#else`. That inversion is exactly what makes
+two are `#ifndef USE_WASMFILE`, guarding the native behaviour, while the exit
+wait is the positive `#ifdef USE_WASMFILE`, browser 2s in the `#if` branch
+and native 200ms in the `#else`. That inversion is exactly what makes
 a mechanical conversion dangerous and a named constant safer. Let the storage
 backend module itself export named constants (e.g. `savesCauseLag :: Bool`,
 `filesAreDumpable :: Bool`, `needsExitFlushDelay :: Bool`) re-exported through
@@ -3191,21 +3189,21 @@ so: `TieKnot.hs` *is* the knot --- the wiring layer where compile-time backend
 choice is legitimately visible, not a fork scattered around the engine, which
 is this practice's target class --- and besides, [TieKnot.hs#L116][tieknot-116]
 (`GHC.Compact` absent under GHCJS) cannot become a runtime `Bool` at all; R3
-removes its GHCJS half on its own schedule, the other site, the browser's
-startup, being guarded by `USE_BROWSER` alone. (2) `Common/JSFile.hs` mirrors
-the constants: three lines in a dead file, guarded by the uniformity-diff rule
-instead of the compiler --- and since `JSFile.hs` survives R3 as the documented
-example of an alternative backend, the example then shows the complete interface
-a fourth-backend author must export, the `USE_JSFILE` re-export arm staying
-coherent in principle until R3 deletes it. (3) The naming rule: each constant
-is a positive statement of the exporting backend's own property --- no negation
-in any name, every backend defining all constants explicitly, consumers picking
-`when` or `unless` as the logic reads --- the hazard having been negation hidden
-in macro conjunctions, which names now carry instead. The layering objection
-dissolves by naming the real fact: the exit delay is the backend's
-write-durability-at-exit --- browsers trash in-flight localStorage writes ---
-so the constant says that, in its name or its haddock, and is a storage property
-after all.
+removed its GHCJS half, the other site, the browser's startup, being guarded
+by `USE_BROWSER` alone. (2) `Common/JSFile.hs` mirrors the constants: three
+lines in a dead file, guarded by the uniformity-diff rule instead
+of the compiler --- and since `JSFile.hs` survives R3 as the documented example
+of an alternative backend, the example then shows the complete interface
+a fourth-backend author must export, the `USE_JSFILE` re-export arm having
+stayed coherent in principle until R3 deleted it. (3) The naming rule: each
+constant is a positive statement of the exporting backend's own property ---
+no negation in any name, every backend defining all constants explicitly,
+consumers picking `when` or `unless` as the logic reads --- the hazard having
+been negation hidden in macro conjunctions, which names now carry instead.
+The layering objection dissolves by naming the real fact: the exit delay
+is the backend's write-durability-at-exit --- browsers trash in-flight
+localStorage writes --- so the constant says that, in its name or its haddock,
+and is a storage property after all.
 
 **Sum-typed frontend selection.**
 `sfrontendANSI`/`sfrontendTeletype`/`sfrontendNull`/`sfrontendLazy` are four

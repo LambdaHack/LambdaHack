@@ -1405,12 +1405,12 @@ the outcome line.
 
 **Owns** --- `engine-src/Game/LambdaHack/Common/WasmFile.hs`, including
 the header's "Mirrors JSFile.hs ... exactly in storage format" claim, which
-R1b's layout change falsifies and which R3 does not touch;
-`engine-src/Game/LambdaHack/Common/File.hs`, whose interface gains
-the cycle-commit operation, `engine-src/Game/LambdaHack/Common/HSFile.hs`, which
-implements it as a no-op, and `engine-src/Game/LambdaHack/Server/CommonM.hs`,
-whose `writeSaveAll` calls it --- the three files this item's own ruling names,
-two of which the capability-constants practice also rewrites; the new
+R1b's layout change falsifies; `engine-src/Game/LambdaHack/Common/File.hs`,
+whose interface gains the cycle-commit operation,
+`engine-src/Game/LambdaHack/Common/HSFile.hs`, which implements it as a no-op,
+and `engine-src/Game/LambdaHack/Server/CommonM.hs`, whose `writeSaveAll` calls
+it --- the three files this item's own ruling names, two of which
+the capability-constants practice also rewrites; the new
 `test/WasmFileUnitTests.hs` (CPP-guarded to an empty group natively, the way
 `test/GameSpec.hs` guards its SDL cases), `test/Spec.hs`, and the test-suite
 `other-modules` list in `LambdaHack.cabal`;
@@ -1425,8 +1425,8 @@ deletes; and `docs/wasm-frontend-unified-plan.md`, which R1a edits alone
 to record its number and R1b's and R1c's re-anchorings edit. It does not write
 `ts-src/run-wasm-test.mjs` --- the localStorage stub is 0.3's, per that item's
 own ruling, and a stub behaviour the test needs lands there first, as a 0.3
-change. R1c, R3 and the capability constants rewrite the same two `#if` sites,
-so whichever lands first shapes the others' diffs.
+change. R1c and the capability constants rewrite the same two `#if` sites,
+so whichever lands first shapes the other's diff.
 
 **Done** --- `native`, `wasm`, `page`, `docs`.
 
@@ -2026,15 +2026,15 @@ which trade is worth it.
 in the record.
 
 **Split** --- two commits and their repair, exports before uses: first
-the File-layer modules gain the constants (`Common/HSFile.hs`,
-`Common/WasmFile.hs`, `Common/JSFile.hs`, re-exported through `Common/File.hs`,
-whose selection `#ifdef` at `File.hs:import Game.LambdaHack.Common.WasmFile`
-stays untouched), then the three engine consumers, and the determinism goldens'
-history case beside them, branch on values and lose their `#if`s;
-then the re-anchoring the second owes, the three `#if` sites being lines cited
-here that it rewrites. The outcome line names the second commit's hash
-and follows the third; the item sits in no `tools/doc-refs-allow.txt` gate,
-so it deletes nothing there.
+the File-layer modules gain the constants (`Common/HSFile.hs`
+and `Common/WasmFile.hs`, re-exported through `Common/File.hs`, whose selection
+`#ifdef` at `File.hs:import Game.LambdaHack.Common.WasmFile` stays untouched,
+and `Common/JSFile.hs`, the dead example, mirroring them), then the three engine
+consumers, and the determinism goldens' history case beside them, branch
+on values and lose their `#if`s; then the re-anchoring the second owes,
+the three `#if` sites being lines cited here that it rewrites. The outcome line
+names the second commit's hash and follows the third; the item sits
+in no `tools/doc-refs-allow.txt` gate, so it deletes nothing there.
 
 **Owns** --- `Common/File.hs`, `Common/HSFile.hs`, `Common/WasmFile.hs`,
 `Common/JSFile.hs`, `Server/LoopM.hs`, `Client/UI/HandleHumanLocalM.hs`,
@@ -2045,14 +2045,11 @@ edits the condition, and `docs/wasm-frontend-unified-plan.md`,
 for the re-anchoring the second commit owes. The two code commits are strictly
 ordered --- the second does not compile without the first. R1's whole point
 is flipping two of the constants (`Server/LoopM.hs:#ifndef USE_WASMFILE`,
-`WatchUpdAtomicM.hs:#ifdef USE_WASMFILE`) and R3 deletes their `USE_JSFILE`
-halves, so whichever of the three lands first shapes the others' diffs: R3's
-**Owns** says "whichever lands first" and its body "if that practice lands
-first", Sequencing schedules this item any time, and neither `depends on` cell
-names it. The pointman campaign writes `HandleHumanLocalM.hs` too --- its PR 0,
-C3, C4 and C6 --- converting several functions above
-the `HandleHumanLocalM.hs:#ifndef USE_WASMFILE` this item and R3 both cite,
-so re-read those two snippets if it has landed.
+`WatchUpdAtomicM.hs:#ifdef USE_WASMFILE`), so whichever of R1 and this item
+lands first shapes the other's diff. The pointman campaign writes
+`HandleHumanLocalM.hs` too --- its PR 0, C3, C4 and C6 --- converting several
+functions above the `HandleHumanLocalM.hs:#ifndef USE_WASMFILE` this item cites,
+so re-read that snippet if it has landed.
 
 **Done** --- `native`, `wasm`, `docs`, plus
 `! git grep -lE 'USE_JSFILE|USE_WASMFILE' -- engine-src/Game/LambdaHack/Server/LoopM.hs engine-src/Game/LambdaHack/Client test/DeterminismGoldenUnitTests.hs`.
@@ -2093,12 +2090,8 @@ is the only one in the tree --- `test/UnitTestHelpers.hs`, whose
 an `sfrontend*` field, `sfrontendNull` to `True` and `False`,
 `test/MonadClientUIUnitTests.hs`, whose capability case sets each such field
 on `multiFontClientOptions`, and `docs/wasm-frontend-unified-plan.md`,
-for the re-anchoring commit. R3 deletes the `#ifndef REMOVE_TELETYPE` guards
-at `Frontend.hs:= Teletype.startup`, `Frontend.hs:-> Teletype.frontendName`
-and `Frontend.hs:-> Teletype.supportsMultiFont` --- the exact lines this item
-turns into cases --- so whichever lands first shapes the other's diff.
-The determinism goldens also write `test/UnitTestHelpers.hs`, for their
-fixtures.
+for the re-anchoring commit. The determinism goldens also write
+`test/UnitTestHelpers.hs`, for their fixtures.
 
 <!-- probe: git -C .. grep -h 'frontendName soptions ==' -- '*.hs' | wc -l :: 1 -->
 
