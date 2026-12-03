@@ -727,6 +727,14 @@ only that the plan was written is one the next reader has to skip.
   7.00 and 7.25; still past the 3x bar, his to revisit.
 - 2026-12-03 -- R3 landed: GHCJS support retired, `Dom.hs` and `JSFile.hs` kept
   in the tree as dead examples, and no supported build's code changed.
+- 2026-12-03 -- ruled by Mikolaj (R1's Rulings), on R1a's figures: each queued
+  save carries its cycle's generation through `Save.hs` and `encodeEOF`,
+  and the pointer flips once a generation's every file is staged, natively
+  as in the browser, rather than in a cycle-commit `writeSaveAll` calls, which
+  would run before the files are written; no backward compatibility where
+  it costs any complexity or extra code, so saves in the flat layout are neither
+  read nor cleaned up; and R1c's bar is the longest stretch a save keeps
+  the page from running.
 
 ## Repo facts the plan builds on
 
@@ -2833,6 +2841,27 @@ abandoning progress is the failure the banner caveat describes, self-inflicted.
 And R1c's branch is decided by R1a's number against the 100ms bar the body now
 carries, the `pagehide` branch keeping its server-monad investigation
 if it opens.
+
+*Ruled 2026-12-03 by Mikolaj, on R1a's figures and on `writeSaveAll` only
+queueing each process's state for that process's save thread to write later,
+amending the first and the third ruling above. The pointer flips
+in no cycle-commit `writeSaveAll` calls, which would run before the files
+are written: each queued save carries its cycle's generation through `Save.hs`
+and `encodeEOF`, and the pointer flips to the newest generation whose every file
+is staged, natively as in the browser, `HSFile.hs`'s atomicity being per file
+too. And R1c's bar is the longest stretch a save cycle keeps the page
+from running, not the cycle's `setItem` time: the save gives the browser a turn
+inside each write, between serializing and compressing and between chunks
+of a large serialization, standing in for the preemption of the save thread
+that the native runtime has and the wasm one lacks; periodic autosave
+is re-enabled if, re-measured, no save freezes the page for over 100ms;
+and lz-string's compression in a Web Worker is then assessed besides. Whether
+`wrapInSaves` can then go is discussed apart from R1. The same day he ruled out
+backward compatibility wherever it costs any complexity or extra code, which
+overrules the second ruling above: a save with no pointer is no save, so saves
+already in players' localStorage under the flat `path`-as-key layout are neither
+read nor cleaned up, while the stale generations of the new layout are still
+removed, that cleanup being the design's own.*
 
 **R2 --- Browser-and-frontend CI.** None of Phase 0's drift protection fires
 unless CI runs it. Partly landed,

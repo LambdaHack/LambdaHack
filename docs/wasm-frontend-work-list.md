@@ -1387,42 +1387,57 @@ the target.
 **Split** --- four commits. R1a re-measures the browser save lag under wasm,
 with 3.2's driver on a run that saves, and records the number
 in `docs/wasm-frontend-unified-plan.md`, editing it alone. R1b
-is the staging-key/generation-pointer change in `WasmFile.hs` plus
-its interrupted-cycle test, and carries the `test/WasmFileUnitTests.hs` deletion
-from `tools/doc-refs-allow.txt`. R1c acts on R1a's number against the ruled
-100ms bar --- at or under, periodic autosave re-enabled; above, a save driven
-from `pagehide`/`visibilitychange`. R1d is the banner commit this item's
-**Owns** carries under 1.4's rule --- the savefile-corruption clause R1b
-falsifies comes off `GameDefinition/index.html` and off `README.md`, run
-with 1.4's **Done** and only `[Ss]avefiles are prone to corruption`
-in the alternation. The bracket is load-bearing, 1.4's **Done** grepping
-case-sensitively: the page capitalises the sentence and the README does not,
-so either literal alone passes over one of the two files and the negated grep
-would come back green having tested nothing there. R1b and R1c each rewrite
-lines cited here, R1c the two `#if` sites and R1b the `WasmFile.hs` layout 0.3's
-ruling cites into, so each owes the re-anchoring the pass will name. R1d carries
-the outcome line.
+is the generation-tagged staging and its pointer in both backends,
+by the record's ruling of 2026-12-03, each queued save carrying its cycle's
+generation from `writeSaveAll` through `UpdWriteSave` to each client and through
+`Save.hs` to `encodeEOF`, plus its interrupted-cycle cases under `cabal test`
+and `make test-wasm`, and carries the `test/SaveUnitTests.hs` deletion
+from `tools/doc-refs-allow.txt`. R1c gives the browser a turn inside each write
+in `WasmFile.hs` and re-measures the longest stretch a save cycle keeps the page
+from running against the ruled 100ms bar --- at or under it, periodic autosave
+re-enabled; above it, the figures go back to Mikolaj --- and then assesses
+lz-string's compression in a Web Worker, reported rather than built. R1d
+is the banner commit this item's **Owns** carries under 1.4's rule ---
+the savefile-corruption clause R1b falsifies comes off
+`GameDefinition/index.html` and off `README.md`, run with 1.4's **Done**
+and only `[Ss]avefiles are prone to corruption` in the alternation. The bracket
+is load-bearing, 1.4's **Done** grepping case-sensitively: the page capitalises
+the sentence and the README does not, so either literal alone passes over one
+of the two files and the negated grep would come back green having tested
+nothing there. R1c rewrites a line cited here where it re-enables periodic
+autosave, the `#if` site in `Server/LoopM.hs`, and so owes the re-anchoring
+the pass will name; R1b, staging in `Save.hs` over the backends' unchanged
+writes, rewrites none. R1d carries the outcome line.
 
-**Owns** --- `engine-src/Game/LambdaHack/Common/WasmFile.hs`, including
-the header's "Mirrors JSFile.hs ... exactly in storage format" claim, which
-R1b's layout change falsifies; `engine-src/Game/LambdaHack/Common/File.hs`,
-whose interface gains the cycle-commit operation,
-`engine-src/Game/LambdaHack/Common/HSFile.hs`, which implements it as a no-op,
-and `engine-src/Game/LambdaHack/Server/CommonM.hs`, whose `writeSaveAll` calls
-it --- the three files this item's own ruling names, two of which
-the capability-constants practice also rewrites; the new
-`test/WasmFileUnitTests.hs` (CPP-guarded to an empty group natively, the way
-`test/GameSpec.hs` guards its SDL cases), `test/Spec.hs`, and the test-suite
-`other-modules` list in `LambdaHack.cabal`;
+**Owns** --- `engine-src/Game/LambdaHack/Common/Save.hs`, which stages each file
+under its generation and flips the pointer, for both backends;
+`engine-src/Game/LambdaHack/Common/File.hs`,
+`engine-src/Game/LambdaHack/Common/HSFile.hs`
+and `engine-src/Game/LambdaHack/Common/WasmFile.hs`, whose interface gains
+the removal the cleanup of stale generations needs, all three of which
+the capability-constants practice also rewrites --- `WasmFile.hs` with R1c's
+turns as well; the generation's way to each save:
+`engine-src/Game/LambdaHack/Atomic/CmdAtomic.hs`, whose `UpdWriteSave` carries
+it, and the sites matching that constructor, `Atomic/PosAtomicRead.hs`,
+`Atomic/HandleAtomicWrite.hs`, `Client/HandleAtomicM.hs`
+and `Client/UI/Watch/WatchUpdAtomicM.hs`; `Server/CommonM.hs`, whose
+`writeSaveAll` starts each cycle, `Server/MonadServer.hs`, whose `saveServer`
+queues the server's file,
+and `GameDefinition/game-src/Implementation/MonadClientImplementation.hs`, whose
+`saveClient` queues a client's; `Server/ProtocolM.hs`
+and `Client/UI/MonadClientUI.hs`, whose restores read through the pointer;
+the new `test/SaveUnitTests.hs`, its cases run natively and under wasm,
+`test/Spec.hs`, and the test-suite `other-modules` list in `LambdaHack.cabal`;
 `Server/LoopM.hs:#ifndef USE_WASMFILE`
 and `WatchUpdAtomicM.hs:UpdKillExit{} -> do`; and `GameDefinition/index.html`
 with `README.md` beside it --- the savefile-corruption clause R1b falsifies
 stands in both, capitalised in one and not the other, the `#status` div quoting
 the README's paragraph rather than copying it, and R1d deletes it from both
 in one commit under 1.4's rule, per that item's 2026-08-07 ruling;
-`tools/doc-refs-allow.txt`, whose `test/WasmFileUnitTests.hs` entry R1b's commit
-deletes; and `docs/wasm-frontend-unified-plan.md`, which R1a edits alone
-to record its number and R1b's and R1c's re-anchorings edit. It does not write
+`tools/doc-refs-allow.txt`, whose `test/SaveUnitTests.hs` entry R1b's commit
+deletes; `tools/mutants-deep.py`, for the interrupted-cycle cases' mutants;
+and `docs/wasm-frontend-unified-plan.md`, which R1a edits alone to record
+its number and R1b's and R1c's re-anchorings edit. It does not write
 `ts-src/run-wasm-test.mjs` --- the localStorage stub is 0.3's, per that item's
 own ruling, and a stub behaviour the test needs lands there first, as a 0.3
 change. R1c and the capability constants rewrite the same two `#if` sites,
@@ -1431,12 +1446,13 @@ so whichever lands first shapes the other's diff.
 **Done** --- `native`, `wasm`, `page`, `docs`.
 
 **Hands back** --- *judgement*: a real tab kill mid-cycle, which the Node stub
-can only simulate. R1a's number no longer waits on judgement --- the 100ms bar
-is ruled, so R1c's branch is decided by where the measurement lands.
-The substitute gate in Done is the interrupted-cycle case under `make test-wasm`
---- staging keys written, pointer not flipped, the previous generation still
-served intact --- plus 0.3's `encodeEOF`/`strictDecodeEOF` round trip, which
-already runs in the wasm environment and stays green through the pointer.
+can only simulate. The save's figure no longer waits on judgement --- the 100ms
+bar is ruled, so R1c's branch is decided by where its re-measurement lands.
+The substitute gate in Done is the interrupted-cycle case
+under `make test-wasm`, and natively under `cabal test` --- staging keys
+written, pointer not flipped, the previous generation still served intact ---
+plus 0.3's `encodeEOF`/`strictDecodeEOF` round trip, which already runs
+in the wasm environment and stays green through the pointer.
 
 **Decide first** --- nothing; the rulings are the record's.
 
