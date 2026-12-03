@@ -128,7 +128,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | R3 | retire GHCJS support | one commit, plus repair and record | 2.5 (parity) | not applied |
 | R4 | URL-parameter options | small | 3.1 | landed -- 2caf84d59 |
 | R5 | performance pass | exploratory | 2.5, 3.3; R4 + 3.1 for the browser-side instrument | landed -- 056a82eed |
-| R5c | the wasm game-logic tax: where the reactor's 7x of native's time goes, and a fix for what is worth fixing | exploratory | R5 | open |
+| R5c | the wasm game-logic tax: where the reactor's 7x of native's time goes, and a fix for what is worth fixing | exploratory | R5 | landed -- 1c2a7eadb |
 | R6 | screenshot/overlay coherence | small | 1.2, 2.2 | retired -- B.10 |
 | R7 | pixel-perfect bitmap map fonts on the canvas, scaled whole by integers, the scalable font only off `allFontsScale` 1.0 | medium | 0.4; 1.5 for the scale; R4 for a player-chosen fontset; R10 | not applied |
 | R8 | the LambdaHack issue #281 workaround retired: no black ring around a cell without a coloured highlight | small | 0.2, 2.2 | landed -- d474dc271 |

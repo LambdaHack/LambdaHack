@@ -720,6 +720,11 @@ only that the plan was written is one the next reader has to skip.
   a reactor built with WebAssembly's tail calls by a toolchain of our own,
   its loader naming the missing feature where a browser lacks it; and R5c closes
   on the profile, "runs rather slowly" staying.
+- 2026-12-03 -- R5c landed (B.21): with the node driver's `threadDelay`
+  under a millisecond resolved by `setImmediate` and the reactor built
+  with WebAssembly's tail calls, the game logic takes 3.99 and 4.04 times
+  the native binary's time over `make nativeBench`'s games, where R5b measured
+  7.00 and 7.25; still past the 3x bar, his to revisit.
 
 ## Repo facts the plan builds on
 
@@ -4222,6 +4227,17 @@ slower and the ratio still over 7; and each game reaches the same frame count
 in both. Where the time goes is not measured. Below 3x, the rendering being
 under its bar, the banner's "runs rather slowly" is stale by R5's Rulings,
 and R5c deletes it under 1.4's rule.
+
+*Landed in `1c2a7eadb`, the tail-call toolchain with the loader's check, after
+`43393ebf1`, the node driver's fix, as Mikolaj ruled on the profile below. R5b's
+game-logic rounds re-run with the fixed driver on the reactor the tail-call
+toolchain builds in the shipping configuration, under node v26.4.0, against
+R5b's native binary, five interleaved rounds, each game started with the machine
+under 5% busy: battle, native median 0.409 s and the reactor 1.632 s, 3.99
+times; crawl, 0.844 s and 3.407 s, 4.04 times; each round's ratio within 3.81
+to 4.14. The native times are R5b's within 1%, so the change is the reactor's,
+7.00 and 7.25 times before. Still past the 3x bar, which is his to revisit,
+so the banner's "runs rather slowly" stays.*
 
 *Profiled 2026-12-02 by R5c's (1), by sampling, Mikolaj's answer to **Decide
 first** (a): `make nativeBench`'s two games natively under `perf record`
