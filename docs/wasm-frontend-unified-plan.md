@@ -2815,7 +2815,20 @@ Two engine-side facts shape this goal:
   45ms to 109ms of it. The save threads interleave with one another and
   with the game, so the span bounds the cycle's cost from above
   and the compression bounds it from below. The ruled figure is under the bar
-  and the whole cycle above it.
+  and the whole cycle above it. Re-measured 2026-12-03 (R1c), on a tree carrying
+  R1b's staging and, tried there and dropped since, the save thread yielding
+  between the serialization's chunks and around the compression, the longest
+  stretch overlapping a save cycle in which Node's event loop reached no timer:
+  on 2000-frame runs as above, three on each reactor, over 100ms in 5 of 62
+  cycles against 8 of 66 timed the same way without the yields, unchanged within
+  noise, the per-run medians from 61ms to 76ms; on one tail-call run of 60000
+  frames, the event loop ran during 56 of its 19090 yields, the wasm runtime
+  returning to JavaScript only from its scheduler loop's thread and after 15ms,
+  and the stretch was over 100ms in 229 of 248 cycles, the median 197ms
+  and the longest 289ms, late in that game lz-string's compression
+  of the largest file, a client's, taking a median 182ms in one synchronous call
+  no yield can split. So periodic autosave stays off, and the yields
+  are dropped, by the last ruling below.
 - The exit path already contains a browser-specific mitigation to be preserved
   (or obsoleted knowingly): `WatchUpdAtomicM.hs:UpdKillExit{} -> do` waits 2s
   at `UpdKillExit` because *"some browsers seem to trash Local Storage when page
@@ -2862,6 +2875,16 @@ overrules the second ruling above: a save with no pointer is no save, so saves
 already in players' localStorage under the flat `path`-as-key layout are neither
 read nor cleaned up, while the stale generations of the new layout are still
 removed, that cleanup being the design's own.*
+
+*Ruled 2026-12-03 by Mikolaj, on R1c's figures, taking the two options
+the session recommended, "Follow-up item" and "Drop them". R1 lands
+with periodic autosave off. Moving the save's compression off the page's thread,
+to a Web Worker or to the browsers' `CompressionStream`, is a follow-up item
+of the work list, after 0.3's test driver can settle an async import, the wasm
+test binaries being WASI commands, in which a pending promise never settles;
+that item re-enables periodic autosave if no save then freezes the page
+for over 100ms. And the yields are dropped from R1, the note above keeping their
+measurement.*
 
 **R2 --- Browser-and-frontend CI.** None of Phase 0's drift protection fires
 unless CI runs it. Partly landed,
