@@ -2791,7 +2791,23 @@ Two engine-side facts shape this goal:
   a marginal hitch at autosave cadence --- re-enabling periodic saves shrinks
   the loss window far more than any atomicity work; above the bar, a save
   triggered from JS `pagehide`/`visibilitychange` is the alternative (needs
-  investigation of what the server monad allows mid-turn).
+  investigation of what the server monad allows mid-turn). Re-measured
+  2026-12-03 (R1a), three runs each on the stock reactor and the tail-call one
+  the page deploys, both built with this checkout's `with_expensive_assertions`,
+  under
+  `--newGame 1 --gameMode crawl --noAnim --maxFps 100000 --frontendNull --stopAfterFrames 2000 --automateAll --keepAutomated`,
+  without `--benchmark`: a cycle writes four files, the server's and three
+  clients', and its total `setItem` time is under 0.1ms on both, the stub
+  storing into a JavaScript `Map`, so the figure says nothing of a browser's
+  storage. The whole cycle, serialization, lz-string's compression and `setItem`
+  timed inside `encodeEOF` in a scratch build with periodic autosave switched
+  back on, takes from 100ms to 222ms from the first write's start to the last
+  one's end, the median 152ms on the stock reactor and 132ms on the tail-call
+  one, growing as the game goes on; compression alone, a synchronous call, takes
+  45ms to 109ms of it. The save threads interleave with one another and
+  with the game, so the span bounds the cycle's cost from above
+  and the compression bounds it from below. The ruled figure is under the bar
+  and the whole cycle above it.
 - The exit path already contains a browser-specific mitigation to be preserved
   (or obsoleted knowingly): `WatchUpdAtomicM.hs:UpdKillExit{} -> do` waits 2s
   at `UpdKillExit` because *"some browsers seem to trash Local Storage when page
