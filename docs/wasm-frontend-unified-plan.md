@@ -725,6 +725,8 @@ only that the plan was written is one the next reader has to skip.
   with WebAssembly's tail calls, the game logic takes 3.99 and 4.04 times
   the native binary's time over `make nativeBench`'s games, where R5b measured
   7.00 and 7.25; still past the 3x bar, his to revisit.
+- 2026-12-03 -- R3 landed: GHCJS support retired, `Dom.hs` and `JSFile.hs` kept
+  in the tree as dead examples, and no supported build's code changed.
 
 ## Repo facts the plan builds on
 
@@ -2908,6 +2910,18 @@ in one commit:
 
 Timed after parity, not before, so the rip-out doesn't tangle with Phase 0--2
 diffs touching the same cabal stanzas and CPP sites.
+
+*Landed in `b7e2eaac4`, the re-anchoring `f169556e8` after it. Beyond this body:
+the cabal file's `impl(ghcjs)` module/dependency branches, two in the work
+list's **Owns**, had been one since `0837cf437`; `.hlint.yaml`'s Dom ignore
+stays, its comment pointing at the dead examples' hlint run, the one pass
+that parses `Dom.hs` and `JSFile.hs`, which `CLAUDE.md` keeps. Fresh builds
+before and after it gave identical objects, native and wasm, and a reactor
+byte-identical to the one the page already deployed, so the page's repository
+takes no commit. Mikolaj's check in Firefox and his read of `CLAUDE.md`'s
+rewording, the item's Hands back, on 2026-12-03: one page load after
+`make build-ts` and `make serve-wasm`, the game running, and the rewording
+reading fine.*
 
 **Rulings** --- all three ruled on 2026-08-07. (a) `Dom.hs` and `JSFile.hs`
 are tree-only: they leave the sdist with the module lists,

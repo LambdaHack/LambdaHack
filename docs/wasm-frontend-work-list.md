@@ -125,7 +125,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | 3.3 | `nodeBench*`/`nodeDeployedBench` targets | small | 3.2 | landed -- d02268ee5 |
 | R1 | save robustness: staging keys plus a generation pointer | medium | 3.2, for the lag re-measurement | open |
 | R2 | browser-and-frontend CI | ongoing | grows per phase | standing |
-| R3 | retire GHCJS support | one commit, plus repair and record | 2.5 (parity) | not applied |
+| R3 | retire GHCJS support | one commit, plus repair and record | 2.5 (parity) | landed -- b7e2eaac4 |
 | R4 | URL-parameter options | small | 3.1 | landed -- 2caf84d59 |
 | R5 | performance pass | exploratory | 2.5, 3.3; R4 + 3.1 for the browser-side instrument | landed -- 056a82eed |
 | R5c | the wasm game-logic tax: where the reactor's 7x of native's time goes, and a fix for what is worth fixing | exploratory | R5 | landed -- 1c2a7eadb |
