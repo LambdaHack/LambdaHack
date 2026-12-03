@@ -96,20 +96,20 @@ carries an outcome line.
 >   is deliberate: the pointman records have no such case and need no such word.
 >
 > The distinction a reader will trip on is **open** against **not applied**,
-> because the work list's ledger sorts by item number and not by it: R1 and R10
-> are two rows of one table and mean different things --- a tab killed mid-save
-> leaves saves of mixed generations, while R10's font regenerated
-> from the `.bdf` is one nobody has made. The first is a bug report, the second
-> a specification, and only the second may be edited to match a tree that moved.
-> The rule fires at the item and the state lives in the ledger, so before
-> editing any claim in an item's body, read that item's row in the work list:
-> `landed` means leave it alone. The state *label* is deliberately not repeated
-> at the item --- a second copy of the column is what drifts out of step
-> with it. Two things are not that copy: the outcome line, which
-> is the landing's own frozen record rather than a label, and a `standing` item
-> saying so where its **Split** or **Owns** turns on it, as 1.4's and R2's do
-> --- *this row never flips* is a rule about their commits, not a reading
-> of the column.
+> because the work list's ledger sorts by item number and not by it: R11 and R10
+> are two rows of one table and mean different things --- the browser's
+> proportional and mono text sits a pixel above SDL2's baseline today, while
+> R10's font regenerated from the `.bdf` is one nobody has made. The first
+> is a bug report, the second a specification, and only the second may be edited
+> to match a tree that moved. The rule fires at the item and the state lives
+> in the ledger, so before editing any claim in an item's body, read that item's
+> row in the work list: `landed` means leave it alone. The state *label*
+> is deliberately not repeated at the item --- a second copy of the column
+> is what drifts out of step with it. Two things are not that copy: the outcome
+> line, which is the landing's own frozen record rather than a label,
+> and a `standing` item saying so where its **Split** or **Owns** turns on it,
+> as 1.4's and R2's do --- *this row never flips* is a rule about their commits,
+> not a reading of the column.
 >
 > A row a ruling retires before it lands reads `retired -- <ruling>`, as R6's
 > does since B.10, the ruling being its outcome, and a standing row whose code
@@ -740,6 +740,18 @@ only that the plan was written is one the next reader has to skip.
   or to the browsers' `CompressionStream`, his to choose, once 0.3's test driver
   settles an async import, and periodic autosave re-enabled with it if no save
   then freezes the page for over 100ms.
+- 2026-12-03 -- R1 landed: each save cycle staged under a generation
+  and committed by one pointer, in both backends, so a tab killed mid-save
+  leaves the previous save whole, and the banner's savefile-corruption caveat
+  gone; periodic autosave stays off, R17 taking the save's compression off
+  the page's thread.
+- 2026-12-03 -- ruled by Mikolaj (R1's Rulings): `wrapInSaves` kept, one save
+  worker shared by the server and the clients refused.
+- 2026-12-11 -- ruled by Mikolaj (R1's Rulings), before R1 was pushed:
+  the generation pointer replaced by one save file per save prefix, which
+  the server's collector writes from the part each party delivers, so
+  that a client on another computer needs only a message carrying its part,
+  which the protocol does not have yet.
 
 ## Repo facts the plan builds on
 
@@ -1472,14 +1484,13 @@ the effective cell size today.
 ### 1.4 Banner truth maintenance (trivial, recurring)
 
 `GameDefinition/index.html`'s banner will go staler as features land. Update
-the text as each feature ships. The savefile-corruption caveat stays until R1
-addresses it. **The page is not the only one**: the `#status` div carries
-"from README:" and quotes `README.md`'s "Installation of the sample game
-from binary archives" paragraph, so the speed and savefile-corruption sentences
-are in two files, and this item's rule binds both --- a clause deleted
-from the page is deleted from the README in the same commit. (The GHCJS-era
-page's community features are deliberately not restored, and the page `<title>`
-stays hardcoded --- Appendix B.)
+the text as each feature ships. **The page is not the only one**: the `#status`
+div carries "from README:" and quotes `README.md`'s "Installation of the sample
+game from binary archives" paragraph, so the speed sentence is in two files,
+and this item's rule binds both --- a clause deleted from the page is deleted
+from the README in the same commit. (The GHCJS-era page's community features
+are deliberately not restored, and the page `<title>` stays hardcoded ---
+Appendix B.)
 
 **Rulings** --- ruled on 2026-08-07: the banner is a post-condition of every
 capability item. Each such item's landing sequence ends with its own banner
@@ -2821,9 +2832,10 @@ Two engine-side facts shape this goal:
   with the game, so the span bounds the cycle's cost from above
   and the compression bounds it from below. The ruled figure is under the bar
   and the whole cycle above it. Re-measured 2026-12-03 (R1c), on a tree carrying
-  R1b's staging and, tried there and dropped since, the save thread yielding
-  between the serialization's chunks and around the compression, the longest
-  stretch overlapping a save cycle in which Node's event loop reached no timer:
+  the pointer design's staging, replaced since by the last ruling below, and,
+  tried there and dropped since, the save thread yielding between
+  the serialization's chunks and around the compression, the longest stretch
+  overlapping a save cycle in which Node's event loop reached no timer:
   on 2000-frame runs as above, three on each reactor, over 100ms in 5 of 62
   cycles against 8 of 66 timed the same way without the yields, unchanged within
   noise, the per-run medians from 61ms to 76ms; on one tail-call run of 60000
@@ -2843,6 +2855,19 @@ Two engine-side facts shape this goal:
 No SDL2 analogue (SDL's own window-close path deliberately exits without a fresh
 save --- `Sdl.hs:a forced shutdown,`), but this is the browser-build equivalent
 of "your progress is safe", which is what parity is *for*.
+
+*Landed in `b63eefb07`, each save cycle's parts collected by the server
+and written into one file once every part is in, in both backends, by the ruling
+of 2026-12-11 below, followed by `a1362ee04`, the banner commit,
+and by `cfe01f8da`, R1c's re-measurement: periodic autosave stays off, a save
+still freezing the page past the 100ms bar, late in a long game for lz-string's
+compression alone, which R17 moves off the page's thread; the yields R1c tried
+dropped, the 2s exit wait kept. Mikolaj's check in Firefox, the item's Hands
+back, on 2026-12-03, taken on the design that ruling replaced: the tab killed
+between a cycle's staged files and its pointer flip, on a throwaway build
+delaying the flip by 30s and carrying the yields since dropped, its `Save.hs`
+the one then landed but for the delay, and the reload resuming the game
+at the previous save; on 2026-12-12 he ruled that it holds for the new design.*
 
 **Rulings** --- all three ruled on 2026-08-07. The generation-pointer flip
 is a File-layer cycle-commit operation: `Common/File.hs`'s interface gains it,
@@ -2874,12 +2899,17 @@ of a large serialization, standing in for the preemption of the save thread
 that the native runtime has and the wasm one lacks; periodic autosave
 is re-enabled if, re-measured, no save freezes the page for over 100ms;
 and lz-string's compression in a Web Worker is then assessed besides. Whether
-`wrapInSaves` can then go is discussed apart from R1. The same day he ruled out
-backward compatibility wherever it costs any complexity or extra code, which
-overrules the second ruling above: a save with no pointer is no save, so saves
-already in players' localStorage under the flat `path`-as-key layout are neither
-read nor cleaned up, while the stale generations of the new layout are still
-removed, that cleanup being the design's own.*
+`wrapInSaves` can then go was discussed apart from R1, and he kept it: one save
+worker shared by the server and the clients would move `Save.hs`'s registry
+of save cycles into itself rather than shrink it, cycles still interleaving
+across files, and would add a job type over the server's and the clients' state
+types, a channel into every client and a new exit and crash order. The same day
+he ruled out backward compatibility wherever it costs any complexity or extra
+code, which overrules the second ruling above: a save with no pointer
+is no save, so saves already in players' localStorage under the flat
+`path`-as-key layout are neither read nor cleaned up, while the stale
+generations of the new layout are still removed, that cleanup being the design's
+own.*
 
 *Ruled 2026-12-03 by Mikolaj, on R1c's figures, taking the two options
 the session recommended, "Follow-up item" and "Drop them". R1 lands
@@ -2890,6 +2920,32 @@ import, the wasm test binaries being WASI commands, in which a pending promise
 never settles; that item re-enables periodic autosave if no save then freezes
 the page for over 100ms. And the yields are dropped from R1, the note above
 keeping their measurement.*
+
+*Ruled 2026-12-11 by Mikolaj, on a review of R1's save mechanism before R1
+was pushed, taking the design the session proposed and replacing the generation
+pointer the rulings above set. LambdaHack aims at multiplayer over the internet
+with little change to the code, so saving may not make running each client
+on another computer much harder than it was before R1, when each party wrote
+and read its own file in its own data directory. The pointer design did:
+its registry of save cycles was per process, and every party resolved its file
+through a pointer in its own data directory, so in a process holding a client
+alone each file the client staged was removed at once, and the server's cycles
+never committed. One save file per save prefix replaces it, written
+by the server's collector, so that a client on another computer needs only
+a message carrying its part, which the protocol does not have yet: each party's
+save thread serializes its state and delivers it, with its cycle's generation,
+to the collector, a client by a direct call where a client on another computer
+would send that message; the collector keeps the newest cycle started, ignoring
+the parts of any other, and the delivery that completes it writes the server's
+part and every faction's part into the one file, atomically as each backend
+writes a file, so that an interrupted cycle leaves the previous file whole;
+and when the game starts, the server reads the file and hands each client
+its part. Unlike a client's own save file, this lets the same player join
+from different machines without carrying a save file along. The cost taken
+with it: the browser compresses the whole save in one synchronous call, where
+R1c timed the largest file's alone, until R17 moves the compression off
+the page's thread. Saves in the earlier layouts are neither read nor cleaned up,
+by the ruling against backward compatibility.*
 
 **R2 --- Browser-and-frontend CI.** None of Phase 0's drift protection fires
 unless CI runs it. Partly landed,
@@ -4407,8 +4463,8 @@ are WASI commands, run from `_start` by `ts-src/run-wasm-test.mjs`, in which
 a pending promise never settles, so R1's save cases and 0.3's
 `encodeEOF`/`strictDecodeEOF` round trip would hang until 0.3's driver can
 settle an async import. In that run a save cycle's files peaked at 204406
-characters, and staging, which holds two cycles, at about 0.41M of the 5242880
-UTF-16 code units Firefox and Chromium each allow an origin's localStorage.
+characters, of the 5242880 UTF-16 code units Firefox and Chromium each allow
+an origin's localStorage.
 
 ---
 

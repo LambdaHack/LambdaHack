@@ -123,7 +123,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | 3.1 | `lhStart` reads WASI argv | small | --- | landed -- 77e64a697 |
 | 3.2 | Node driver for the game reactor | small | 3.1, 0.3 | landed -- f988213a5 |
 | 3.3 | `nodeBench*`/`nodeDeployedBench` targets | small | 3.2 | landed -- d02268ee5 |
-| R1 | save robustness: staging keys plus a generation pointer | medium | 3.2, for the lag re-measurement | open |
+| R1 | save robustness: one save file the server writes | medium | 3.2, for the lag re-measurement | landed -- b63eefb07 |
 | R2 | browser-and-frontend CI | ongoing | grows per phase | standing |
 | R3 | retire GHCJS support | one commit, plus repair and record | 2.5 (parity) | landed -- b7e2eaac4 |
 | R4 | URL-parameter options | small | 3.1 | landed -- 2caf84d59 |
@@ -1387,15 +1387,16 @@ the target.
 
 **Split** --- four commits. R1a re-measures the browser save lag under wasm,
 with 3.2's driver on a run that saves, and records the number
-in `docs/wasm-frontend-unified-plan.md`, editing it alone. R1b
-is the generation-tagged staging and its pointer in both backends,
-by the record's ruling of 2026-12-03, each queued save carrying its cycle's
-generation from `writeSaveAll` through `UpdWriteSave` to each client and through
-`Save.hs` to `encodeEOF`, plus its interrupted-cycle cases under `cabal test`
-and `make test-wasm`, and carries the `test/SaveUnitTests.hs` deletion
-from `tools/doc-refs-allow.txt`. R1c re-measures, on a scratch tree giving
-the browser a turn inside each write in `WasmFile.hs`, the longest stretch
-a save cycle keeps the page from running against the ruled 100ms bar,
+in `docs/wasm-frontend-unified-plan.md`, editing it alone. R1b is the one save
+file per save prefix that the server's collector writes, in both backends,
+by the record's ruling of 2026-12-11, each party's save thread delivering
+its serialized state to the collector with its cycle's generation, carried
+from `writeSaveAll` through `UpdWriteSave` to each client, and the collector
+writing the file once every part is in, plus its interrupted-cycle cases
+under `cabal test` and `make test-wasm`, and carries the `test/SaveUnitTests.hs`
+deletion from `tools/doc-refs-allow.txt`. R1c re-measures, on a scratch tree
+giving the browser a turn inside each write in `WasmFile.hs`, the longest
+stretch a save cycle keeps the page from running against the ruled 100ms bar,
 and records the figures and the ruling on them
 in `docs/wasm-frontend-unified-plan.md`, editing it alone: above the bar,
 the turns are dropped, periodic autosave stays off, and moving lz-string's
@@ -1406,34 +1407,36 @@ with 1.4's **Done** and only `[Ss]avefiles are prone to corruption`
 in the alternation. The bracket is load-bearing, 1.4's **Done** grepping
 case-sensitively: the page capitalises the sentence and the README does not,
 so either literal alone passes over one of the two files and the negated grep
-would come back green having tested nothing there. R1b, staging in `Save.hs`
+would come back green having tested nothing there. R1b, collecting in `Save.hs`
 over the backends' unchanged writes, rewrites no line cited here, and R1c
 no code. R1d carries the outcome line.
 
-**Owns** --- `engine-src/Game/LambdaHack/Common/Save.hs`, which stages each file
-under its generation and flips the pointer, for both backends;
-`engine-src/Game/LambdaHack/Common/File.hs`,
-`engine-src/Game/LambdaHack/Common/HSFile.hs`
-and `engine-src/Game/LambdaHack/Common/WasmFile.hs`, whose interface gains
-the removal the cleanup of stale generations needs, all three of which
-the capability-constants practice also rewrites; the generation's way to each
-save: `engine-src/Game/LambdaHack/Atomic/CmdAtomic.hs`, whose `UpdWriteSave`
-carries it, and the sites matching that constructor, `Atomic/PosAtomicRead.hs`,
+**Owns** --- `engine-src/Game/LambdaHack/Common/Save.hs`, which collects each
+cycle's parts and writes them into the one file, for both backends;
+the generation's way to each save:
+`engine-src/Game/LambdaHack/Atomic/CmdAtomic.hs`, whose `UpdWriteSave` carries
+it, and the sites matching that constructor, `Atomic/PosAtomicRead.hs`,
 `Atomic/HandleAtomicWrite.hs`, `Client/HandleAtomicM.hs`
 and `Client/UI/Watch/WatchUpdAtomicM.hs`; `Server/CommonM.hs`, whose
 `writeSaveAll` starts each cycle, `Server/MonadServer.hs`, whose `saveServer`
-queues the server's file,
+queues the server's state,
 and `GameDefinition/game-src/Implementation/MonadClientImplementation.hs`, whose
-`saveClient` queues a client's; `Server/ProtocolM.hs`
-and `Client/UI/MonadClientUI.hs`, whose restores read through the pointer;
-the new `test/SaveUnitTests.hs`, its cases run natively and under wasm,
-`test/Spec.hs`, and the test-suite `other-modules` list in `LambdaHack.cabal`;
+`saveClient` queues a client's; the collector's way to each party:
+`GameDefinition/game-src/Implementation/MonadServerImplementation.hs`, which
+creates it in the server's save channel, and `Server/ProtocolM.hs`, whose
+`ChanServer` carries it to each client; the parts' way back:
+`Server/ProtocolM.hs`, whose restore reads the one file, `Server/LoopM.hs`,
+which hands each client its part, and `Client/LoopM.hs`
+and `Client/UI/MonadClientUI.hs`, whose restore decodes it; the new
+`test/SaveUnitTests.hs`, its cases run natively and under wasm, `test/Spec.hs`,
+and the test-suite `other-modules` list in `LambdaHack.cabal`;
 `GameDefinition/index.html` with `README.md` beside it ---
 the savefile-corruption clause R1b falsifies stands in both, capitalised in one
 and not the other, the `#status` div quoting the README's paragraph rather
 than copying it, and R1d deletes it from both in one commit under 1.4's rule,
 per that item's 2026-08-07 ruling; `tools/doc-refs-allow.txt`, whose
-`test/SaveUnitTests.hs` entry R1b's commit deletes; `tools/mutants-deep.py`,
+`test/SaveUnitTests.hs` entry R1b's commit deletes; `tools/defects.json`, whose
+Save-01 record R1b's commit adds; `tools/mutants-deep.py`,
 for the interrupted-cycle cases' mutants;
 and `docs/wasm-frontend-unified-plan.md`, which R1a and R1c edit alone, each
 to record its figures. It does not write `ts-src/run-wasm-test.mjs` ---
@@ -1446,10 +1449,10 @@ the test needs lands there first, as a 0.3 change.
 can only simulate. The save's figure no longer waits on judgement --- the 100ms
 bar is ruled, so R1c's branch is decided by where its re-measurement lands.
 The substitute gate in Done is the interrupted-cycle case
-under `make test-wasm`, and natively under `cabal test` --- staging keys
-written, pointer not flipped, the previous generation still served intact ---
-plus 0.3's `encodeEOF`/`strictDecodeEOF` round trip, which already runs
-in the wasm environment and stays green through the pointer.
+under `make test-wasm`, and natively under `cabal test` --- some parts
+delivered, the file not written, the previous file still read intact --- plus
+0.3's `encodeEOF`/`strictDecodeEOF` round trip, which already runs in the wasm
+environment and stays green through the collector.
 
 **Decide first** --- nothing; the rulings are the record's.
 
@@ -1522,10 +1525,10 @@ or dropped --- `.hlint.yaml`'s comment naming the defines its Dom ignore fires
 under, reworded so that the grep in **Done** can pass, by the record's ruling
 of 2026-10-25, and `CLAUDE.md` and `docs/wasm-frontend-unified-plan.md`.
 The three engine `#if` sites are also the capability-constants practice's,
-and two of them R1's, so whichever lands first shapes R3's diff. The pointman
-campaign writes two of these too: its PR 0, C3, C4 and C6 write
-`HandleHumanLocalM.hs`, the first three above the `#if` site this item cites,
-and its 04.4 writes `CLAUDE.md` at that campaign's landing.
+so whichever lands first shapes R3's diff. The pointman campaign writes two
+of these too: its PR 0, C3, C4 and C6 write `HandleHumanLocalM.hs`, the first
+three above the `#if` site this item cites, and its 04.4 writes `CLAUDE.md`
+at that campaign's landing.
 
 **Done** --- `native`, with stylish widened past the gate's Owns-derived list
 to `$(git ls-files '*.hs')` --- the one item that widens it, and repo-wide here
@@ -2127,12 +2130,11 @@ evidence rather than a vacuous search.
 and a reload restores them --- and killing the browser 0.2s, 1.0s and 2.5s after
 the save loses them where 5.0s and a graceful close keep them (n=1 each).
 So the 2s would not survive an abrupt death and is not what a graceful quit
-needs, which is R1's number to act on rather than this item's. What stays
-unverified is the case the constant is named for: a real tab close
-with the browser surviving it. The substitute gate in Done is `make test-wasm`,
-which proves only that the wasm build compiles, links and runs its suite
-with the constants in place; the number itself is re-examined by R1, not
-by this item.
+needs, a number R1 left as it was (its outcome line). What stays unverified
+is the case the constant is named for: a real tab close with the browser
+surviving it. The substitute gate in Done is `make test-wasm`, which proves only
+that the wasm build compiles, links and runs its suite with the constants
+in place; the number itself is not this item's to re-examine.
 
 **Decide first** --- nothing; the rulings are the record's.
 
