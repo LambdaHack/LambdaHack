@@ -97,6 +97,12 @@ parseConfig cfg =
         in map toFontSet section
       uMessageColors =
         map (second readError) $ Ini.allItems "message_colors" cfg
+      uMessageInterruptsRunning =
+        map (second readError)
+          $ Ini.allItems "message_interrupts_running" cfg
+      uMessageDisturbsResting =
+        map (second readError)
+          $ Ini.allItems "message_disturbs_resting" cfg
   in UIOptions{..}
 
 glueSeed :: [String] -> [String]

@@ -21,6 +21,9 @@ import qualified Content.RuleKind
 
 import DeterminismGoldenUnitTests
 
+import Game.LambdaHack.Client.UI.Msg (MsgClassShowAndSave(..))
+import qualified Game.LambdaHack.Client.UI.Msg as Msg
+
 #ifndef USE_BROWSER
 import qualified Data.Text as T
 import           System.IO.Unsafe (unsafePerformIO)
@@ -42,6 +45,7 @@ corule = RK.makeData Content.RuleKind.standardRules
 tests :: TestTree
 tests = testGroup "Tests" [ determinismGoldenUnitTests
                           , integrationTests
+                          , messageOverrideTests
                           ]
 
 integrationTests :: TestTree
@@ -86,3 +90,25 @@ sdlFontsetTests =
 #else
 sdlFontsetTests = []
 #endif
+
+messageOverrideTests :: TestTree
+messageOverrideTests = testGroup "message interruption overrides"
+  [ testCase "running uses the first matching prefix" $ do
+      let heard = MsgClassShowAndSave MsgHeardOutside
+      assertBool "heard events interrupt by default"
+        $ not $ Msg.interruptsRunning heard
+      assertBool "an exact prefix overrides the default"
+        $ Msg.interruptsRunningWith [("MsgHeardOutside", True)] heard
+      assertBool "the first matching prefix wins"
+        $ not $ Msg.interruptsRunningWith
+            [("MsgHeard", False), ("MsgHeardOutside", True)] heard
+  , testCase "resting keeps exceptions and accepts explicit overrides" $ do
+      let heard = MsgClassShowAndSave MsgHeardOutside
+          swap = MsgClassShowAndSave MsgPointmanSwap
+      assertBool "running override flows to a normal resting class"
+        $ Msg.disturbsRestingWith [("MsgHeardOutside", True)] [] heard
+      assertBool "pointman swap remains a resting exception"
+        $ not $ Msg.disturbsRestingWith [("MsgPointmanSwap", True)] [] swap
+      assertBool "an explicit resting override beats the exception"
+        $ Msg.disturbsRestingWith [] [("MsgPointmanSwap", True)] swap
+  ]

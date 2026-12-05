@@ -374,7 +374,9 @@ defaultHistory = do
               $ "History log started on " <> curDate <> "."
         -- Tuturial hints from initial message can be repeated.
         (_, nhistory, _) =
-          addToReport S.empty displayHints False emptyHist msg timeZero
+          addToReport S.empty displayHints False
+                      (uMessageInterruptsRunning sUIOptions) emptyHist msg
+                      timeZero
     return nhistory
 
 tellAllClipPS :: MonadClientUI m => m ()

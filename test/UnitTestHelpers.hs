@@ -276,6 +276,8 @@ stubUIOptions = UIOptions
   , uFonts = []
   , uFontsets = []
   , uMessageColors = []
+  , uMessageInterruptsRunning = []
+  , uMessageDisturbsResting = []
   }
 
 stubClientOptions :: ClientOptions
