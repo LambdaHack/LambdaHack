@@ -38,6 +38,8 @@ data UIOptions = UIOptions
   , uFonts            :: [(Text, FontDefinition)]
   , uFontsets         :: [(Text, FontSet)]
   , uMessageColors    :: [(String, Color.Color)]
+  , uMessageInterruptsRunning :: [(String, Bool)]
+  , uMessageDisturbsResting   :: [(String, Bool)]
   }
   deriving (Show, Generic)
 
