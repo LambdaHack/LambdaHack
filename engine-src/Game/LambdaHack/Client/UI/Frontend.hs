@@ -10,7 +10,7 @@ module Game.LambdaHack.Client.UI.Frontend
   , KeyDecision(..), decideKey, decideWheel, decideMouseButton
     -- * Fonts shared by the frontends
   , ChosenFont(..), ChosenFonts(..), resolveFonts, hasAuxiliaryFonts
-  , validateFonts
+  , validateFonts, validateFullscreenFit
     -- * Cell styling shared by the frontends
   , CellStyle(..), CellGlyphs(..), scalableGlyphs, styleCell, rowColor
   , backlightRGB, rgbChannels

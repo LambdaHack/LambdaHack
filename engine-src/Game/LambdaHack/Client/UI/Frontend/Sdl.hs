@@ -23,6 +23,7 @@ import qualified Data.Vector.Unboxed as U
 import           Data.Word (Word32, Word8)
 import           Foreign.C.String (withCString)
 import           Foreign.C.Types (CInt)
+import           Foreign.Marshal.Alloc (alloca)
 import           Foreign.Ptr (nullPtr)
 import           Foreign.Storable (peek)
 import           System.Directory
@@ -230,10 +231,34 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
         }
   swindow <- SDL.createWindow title windowConfig
   srenderer <- SDL.createRenderer swindow (-1) rendererConfig
-  unless (fromMaybe NotFullscreen sfullscreenMode == NotFullscreen) $
+  unless (fromMaybe NotFullscreen sfullscreenMode == NotFullscreen) $ do
     -- This is essential to preserve game map aspect ratio in fullscreen, etc.,
     -- if the aspect ratios of video mode and game map view don't match.
     SDL.rendererLogicalSize srenderer SDL.$= Just screenV2
+    -- The picture SDL now draws, read off SDL's own viewport and scale,
+    -- checked against the output by 'validateFullscreenFit'.
+    let SDL.Internal.Types.Renderer rawRenderer = srenderer
+    (outputW, outputH) <- alloca $ \wPtr -> alloca $ \hPtr -> do
+      res <- SDL.Raw.Video.getRendererOutputSize rawRenderer wPtr hPtr
+      let !_A = assert (res == 0 `blame` "SDL_GetRendererOutputSize failed"
+                                 `swith` res) ()
+      (,) <$> (fromEnum <$> peek wPtr) <*> (fromEnum <$> peek hPtr)
+    Just viewport@(SDL.Rectangle _ (SDL.V2 viewW viewH)) <-
+      SDL.get $ SDL.rendererViewport srenderer
+    scale@(SDL.V2 scaleX scaleY) <- SDL.get $ SDL.rendererScale srenderer
+    let scalableMapFont =
+          maybe False (not . T.null . fontMapScalable)
+                (schosenFontset >>= flip lookup sfontsets)
+        drawn = ( intToDouble (fromEnum viewW) * realToFrac scaleX
+                , intToDouble (fromEnum viewH) * realToFrac scaleY )
+        offences = validateFullscreenFit (rwidth coscreen, rheight coscreen)
+                                         scalableMapFont drawn
+                                         (outputW, outputH)
+        !_A = assert (null offences
+                      `blame` "the fullscreen picture does not fit the output"
+                      `swith` (offences, (outputW, outputH), viewport, scale))
+                     ()
+    return ()
   let clearScreen = do
         -- Display black screen ASAP to hide any garbage. This is also needed
         -- to clear trash on the margins in fullscreen. No idea why the double

@@ -2,10 +2,11 @@
 -- for every frontend that draws with fonts: SDL loads them and the browser is
 -- handed them. The UI asks, at every frame and without resolving them,
 -- whether there are auxiliary fonts to lay its texts out in. The config
--- file's fonts are validated at its load, before any of that.
+-- file's fonts are validated at its load, before any of that, and the picture
+-- SDL draws with them in fullscreen is checked against its output at startup.
 module Game.LambdaHack.Client.UI.Frontend.Fonts
   ( ChosenFont(..), cfIsBitmap, ChosenFonts(..), resolveFonts
-  , hasAuxiliaryFonts, validateFonts, fontKind
+  , hasAuxiliaryFonts, validateFonts, validateFullscreenFit, fontKind
   ) where
 
 import Prelude ()
@@ -171,6 +172,43 @@ validateFonts UIOptions{uFonts, uFontsets, uChosenFontset, uAllFontsScale} =
     FontMonospace{} -> True
     _ -> False
 
+-- | The offences in the picture SDL draws in fullscreen, given the grid's
+-- width and height in cells, whether the chosen fontset names a scalable map
+-- font, the width and height the grid is drawn at in output pixels and
+-- the output's. Fullscreen is to show the whole grid as large as the output
+-- allows.
+--
+-- The picture must not exceed the output in either dimension, or the grid
+-- is cropped; one pixel over is allowed, for SDL's float rounding. Where
+-- the fontset names a scalable map font, the picture must also fill the output
+-- in its binding dimension: a cell two pixels larger, the next size after
+-- a native cell's, cells being even, must not fit in both dimensions, or
+-- the scalable font loaded for that cell would show the grid larger and
+-- unresampled. A fontset whose only map font is a bitmap one is exempt from
+-- the second half: a bitmap stays sharp only when scaled by a whole number,
+-- which may leave a border.
+--
+-- Both hold where SDL letterboxes the logical size into the output, as it does
+-- with its integer scale off: it fills the binding dimension and rounds
+-- the viewport down.
+validateFullscreenFit :: (Int, Int) -> Bool -> (Double, Double) -> (Int, Int)
+                      -> [Text]
+validateFullscreenFit (cols, rows) scalableMapFont (drawnW, drawnH)
+                      (outputW, outputH) =
+  let picture = "The fullscreen picture, drawn at" <+> showPixels drawnW
+                <> "x" <> showPixels drawnH <+> "pixels"
+      output = "the output of" <+> tshow outputW <> "x" <> tshow outputH
+               <+> "pixels"
+      cell = min (drawnW / intToDouble cols) (drawnH / intToDouble rows)
+      fits c = c * intToDouble cols <= intToDouble outputW
+               && c * intToDouble rows <= intToDouble outputH
+  in [ picture <> ", exceeds" <+> output <> "."
+     | drawnW > intToDouble outputW + 1 || drawnH > intToDouble outputH + 1 ]
+     ++ [ picture <+> "in cells of" <+> showPixels cell <> ", leaves"
+          <+> output <+> "unfilled: cells of" <+> showPixels (cell + 2)
+          <+> "would fit."
+        | scalableMapFont && fits (cell + 2) ]
+
 -- | A font's kind as the config file names it.
 fontKind :: FontDefinition -> Text
 fontKind = \case
@@ -188,6 +226,11 @@ quote t = "\"" <> t <> "\""
 showScale :: Double -> Text
 showScale d = let s = T.pack $ showFFloat Nothing d ""
               in fromMaybe s $ T.stripSuffix ".0" s
+
+-- | A length in pixels to a tenth, @1023.2@, and @16@, not @16.0@.
+showPixels :: Double -> Text
+showPixels d = let s = T.pack $ showFFloat (Just 1) d ""
+               in fromMaybe s $ T.stripSuffix ".0" s
 
 -- | Whether the chosen fontset names auxiliary fonts, read off the fontset
 -- alone. The UI asks at every frame, and a frontend that draws with fonts

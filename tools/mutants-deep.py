@@ -1,7 +1,7 @@
 """The controls of the slow make targets -- the page gate, the doctest count,
-the ANSI and nodeBench smokes and the reactor driver -- and of the test suites'
-cases, whose mutants want a rebuild or ts-src's packages, as mutants their own
-runs must catch.
+the ANSI, SDL and nodeBench smokes and the reactor driver -- and of the test
+suites' cases, whose mutants want a rebuild or ts-src's packages, as mutants
+their own runs must catch.
 
 Read by `selftest-mutants.py tools/mutants-deep.py`, on demand rather than by
 `check-all tools`, which tests only that each mutant still applies: each judge
@@ -110,10 +110,11 @@ REACTOR_REFUSED = driver('--stopAfterFrames notanumber', 1)
 # run.
 REACTOR_HELP = driver('--help', 0)
 # make doctest builds inside its recipe, so a failed build would end in the
-# target's own Error 1, and smokeANSI runs the binary it finds and builds
-# nothing: the judge of each builds first.
+# target's own Error 1, and smokeANSI and smokeSdl run the binary they find
+# and build nothing: the judge of each builds first.
 DOCTEST = judge(NATIVE, 'doctest', built('cabal build'))
 SMOKE_ANSI = judge(NATIVE, 'smokeANSI', built('cabal build exe:LambdaHack'))
+SMOKE_SDL = judge(NATIVE, 'smokeSdl', built('cabal build exe:LambdaHack'))
 # smokeNodeBench builds the reactor through its prerequisite build-wasm, so
 # a failed build is that target's error and the judge's 2; a game its timeout
 # kills fails the target with timeout's own status, 124.
@@ -324,6 +325,14 @@ MUTANTS = [
     # A time bound shorter than the game.
     ('smokeNodeBench: a game past the time bound', '../Makefile',
      'NODEBENCHTIMEOUT=600\n', 'NODEBENCHTIMEOUT=0.1\n', SMOKE_NODE_BOUND),
+    # SDL's integer scale on in fullscreen, as PR #309 has it: the picture
+    # leaves the wider screen unfilled, and Sdl.hs's startup assertion ends
+    # the first fullscreen run.
+    ('smokeSdl: SDL fullscreen at whole-number scales',
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs',
+     '    SDL.rendererLogicalSize srenderer SDL.$= Just screenV2\n',
+     '    SDL.rendererLogicalSize srenderer SDL.$= Just screenV2\n'
+     '    SDL.rendererIntegerScale srenderer SDL.$= True\n', SMOKE_SDL),
     # The stub suite's width left at the hack's initial 80, the game's,
     # as UnitTestHelpers-02 records the harness once did for a test run
     # alone: AS7's fixture, 4 wide, is refused by executorCli's assertion.
