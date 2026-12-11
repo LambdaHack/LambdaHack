@@ -27,6 +27,7 @@ import           Game.LambdaHack.Client.UI.UIOptionsParse (mkUIOptions)
 import           Game.LambdaHack.Common.ClientOptions
 import           Game.LambdaHack.Common.Misc
 import qualified Game.LambdaHack.Content.RuleKind as RK
+import           Game.LambdaHack.Client.UI.Frontend.Fonts (calculateFontScale)
 import           Game.LambdaHack.Server (ServerOptions (..), serverOptionsPI)
 
 import qualified Content.RuleKind
@@ -156,6 +157,19 @@ fontsUnitTests = testGroup "fontsUnitTests"
       fullscreenFit True (1200, 361.5) (1280, 360)
         @?= [ "The fullscreen picture, drawn at 1200x361.5 pixels, exceeds"
               <> " the output of 1280x360 pixels." ]
+  , testCase "calculateFontScale computes the largest scale that fits" $ do
+      calculateFontScale (45, 160) (16, 8) (1080, 1920)
+        @?= 1.5
+      calculateFontScale (45, 160) (16, 8) (2160, 3840)
+        @?= 3.0
+      calculateFontScale (45, 160) (16, 8) (1080, 1400)
+        @?= 1.09375
+      calculateFontScale (45, 160) (16, 8) (900, 1920)
+        @?= 1.25
+      calculateFontScale (45, 160) (16, 8) (720, 1280)
+        @?= 1.0
+      calculateFontScale (45, 160) (16, 8) (360, 640)
+        @?= 0.5
   ]
  where
   commandLineScale d =

@@ -287,7 +287,7 @@ allFontsScaleP = optional $
   option (auto >>= verifyScale)
          (  long "allFontsScale"
          <> metavar "D"
-         <> help "Scale all fonts by D, resizing the whole UI" )
+         <> help "Scale all fonts by D in windowed mode and the WebAssembly frontend" )
   where
     verifyScale d =
       if d > 0 && not (isInfinite d)

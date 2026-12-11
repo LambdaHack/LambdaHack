@@ -7,6 +7,7 @@
 module Game.LambdaHack.Client.UI.Frontend.Fonts
   ( ChosenFont(..), cfIsBitmap, ChosenFonts(..), resolveFonts
   , hasAuxiliaryFonts, validateFonts, validateFullscreenFit, fontKind
+  , resolveScalableMapFont, resolveScalableFonts, calculateFontScale
   ) where
 
 import Prelude ()
@@ -56,8 +57,11 @@ data ChosenFonts = ChosenFonts
 -- reached: @applyUIOptions@ always chooses a fontset and a scale, and
 -- 'validateFonts' reports the config file's bugs at its load.
 resolveFonts :: ClientOptions -> Either String ChosenFonts
-resolveFonts ClientOptions{schosenFontset, sfontsets, sfonts, sallFontsScale} =
- do
+resolveFonts = resolveFontsWithBitmap True
+
+resolveFontsWithBitmap :: Bool -> ClientOptions -> Either String ChosenFonts
+resolveFontsWithBitmap allowBitmap
+ ClientOptions{schosenFontset, sfontsets, sfonts, sallFontsScale} = do
   fontsetID <- maybe (Left "No fontset chosen") Right schosenFontset
   fontset <- maybe (Left $ T.unpack $ "No fontset" <+> quote fontsetID
                                       <+> "is defined in the config file.")
@@ -81,7 +85,7 @@ resolveFonts ClientOptions{schosenFontset, sfontsets, sfonts, sallFontsScale} =
       noMapFont = "Neither bitmap nor scalable map font defined"
                   `showFailure` fontsetID
   cfMap <-
-    if scale == 1.0
+    if allowBitmap && scale == 1.0
     then lookupFont (fontMapBitmap fontset) >>= \case
       Just font -> Right font
       Nothing -> scalable >>= maybe (Left noMapFont) Right
@@ -231,6 +235,45 @@ showScale d = let s = T.pack $ showFFloat Nothing d ""
 showPixels :: Double -> Text
 showPixels d = let s = T.pack $ showFFloat (Just 1) d ""
                in fromMaybe s $ T.stripSuffix ".0" s
+
+resolveScalableFonts :: ClientOptions -> Either String ChosenFonts
+resolveScalableFonts = resolveFontsWithBitmap False
+
+resolveScalableMapFont :: ClientOptions -> Either String ChosenFont
+resolveScalableMapFont ClientOptions{schosenFontset, sfontsets, sfonts} = do
+  fontsetID <-maybe (Left "No fontset chosen") Right schosenFontset
+  fontset <- maybe (Left $ "Fontset not defined in config file" `showFailure` fontsetID)
+                   Right
+                   (lookup fontsetID sfontsets)
+  let fontName = fontMapScalable fontset
+  when (T.null fontName) $
+    Left "No scalable map font defined"
+  definition <- maybe
+    (Left $ "Font not defined in config file" `showFailure` fontName)
+    Right
+    (lookup fontName sfonts)
+  case definition of
+    FontMapScalable fname size _ _ ->
+      return $ ChosenFont definition fname size fontName
+    _ ->
+      Left $ "Selected scalable map font is not scalable"
+             `showFailure` fontName
+
+-- | Calculate the largest uniform font scale that allows the entire
+-- game grid to fit within the available screen resolution.
+-- The returned scale is constrained by both screen dimensions.
+-- It may be fractional or smaller than @1@ and is not rounded.
+-- All dimensions must be positive.
+calculateFontScale :: (Int, Int) -> (Int, Int) -> (Int, Int) -> Double
+calculateFontScale (nRows, nCols) (fontCellHeight, fontCellWidth) (screenHeight, screenWidth) =
+  min scaleByWidth scaleByHeight
+  where
+    scaleByWidth =
+      fromIntegral screenWidth
+        / (fromIntegral nCols * fromIntegral fontCellWidth)
+    scaleByHeight =
+      fromIntegral screenHeight
+        / (fromIntegral nRows * fromIntegral fontCellHeight)
 
 -- | Whether the chosen fontset names auxiliary fonts, read off the fontset
 -- alone. The UI asks at every frame, and a frontend that draws with fonts

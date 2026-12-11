@@ -99,22 +99,22 @@ or corrupted, it's automatically moved away together with old savefiles.
 At the next game start, the new default config file appears in its place.
 
 Screen fonts and, consequently, window size can be changed by editing the config
-file in the user data folder. The default bitmap font `16x16xw.bdf` used
+file in the user data folder. The default bitmap font 16x16xw.bdf used
 for the game map covers most national characters in the Latin alphabet (e.g.
-to give custom names to player characters). The `8x8xb.fnt` bitmap font results
+to give custom names to player characters). The 8x8xb.fnt bitmap font results
 in a tiny window and covers Latin-1 characters only. The config file parameter
-`allFontsScale` permits further window size adjustments, automatically switching
-to the scalable version of the large game map font (`16x16xw.woff`). Config file
-option `chosenFontset` governs not only the main game map font, but also
-the shape of the rectangular fonts, if any, in which longer texts are overlaid
-over the map.
+allFontsScale permits further font size adjustments in windowed mode,
+automatically switching to the scalable version of the large game map font
+(16x16xw.woff). It also controls font scaling in the WebAssembly frontend.
+Config file option chosenFontset governs not only the main game map font, but
+also the shape of the rectangular fonts, if any, in which longer texts are
+overlaid over the map.
 
-For high resolution displays and/or if fullscreen mode is requested
-in the configuration file, `allFontsScale` needs to be set. E.g., scale 3 works
-for 4K displays. Otherwise, the letters may be too small or, in fullscreen
-or on retina displays in OS X, the screen may be automatically scaled
-as a whole, not each letter separately, softening letter edges of the square
-fonts that should rather be pixel-perfect and crisp.
+In SDL fullscreen modes, the game automatically calculates the largest font
+scale that fits the game grid within the available screen resolution.
+allFontsScale does not determine the final font size in these modes. Bitmap
+fonts retain their configured size and are scaled up by an integer factor when
+possible, preserving crisp pixel edges.
 
 If you don't have a numeric keypad, you can use the left-hand movement key setup
 (axwdqezc) or Vi editor keys (aka roguelike keys) or mouse. If numeric keypad
