@@ -67,6 +67,14 @@
 # Generalise map to fmap, ++ to <>
 # - group: {name: generalise, enabled: true}
 
+# The hlint 3.10 release warns on two Functor laws that
+# hlint master, whose build is on PATH here, ignores since
+# https://github.com/ndmitchell/hlint/pull/1659, so CI's pass, which installs
+# the latest release, failed on a line the pass here let through. Turned on by
+# name, they warn in both; restating their rules instead reports each such line
+# twice.
+- warn: {name: Functor law}
+
 
 # Ignore some builtin hints
 # - ignore: {name: Use let}

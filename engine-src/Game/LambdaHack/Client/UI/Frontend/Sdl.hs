@@ -242,7 +242,9 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
       res <- SDL.Raw.Video.getRendererOutputSize rawRenderer wPtr hPtr
       let !_A = assert (res == 0 `blame` "SDL_GetRendererOutputSize failed"
                                  `swith` res) ()
-      (,) <$> (fromEnum <$> peek wPtr) <*> (fromEnum <$> peek hPtr)
+      w <- peek wPtr
+      h <- peek hPtr
+      return (fromEnum w, fromEnum h)
     Just viewport@(SDL.Rectangle _ (SDL.V2 viewW viewH)) <-
       SDL.get $ SDL.rendererViewport srenderer
     scale@(SDL.V2 scaleX scaleY) <- SDL.get $ SDL.rendererScale srenderer
