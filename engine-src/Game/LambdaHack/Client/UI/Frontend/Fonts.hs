@@ -274,11 +274,11 @@ calculateFontScale (nRows, nCols) (fontCellHeight, fontCellWidth)
   min scaleByWidth scaleByHeight
  where
   scaleByWidth =
-    fromIntegral screenWidth
-      / (fromIntegral nCols * fromIntegral fontCellWidth)
+    intToDouble screenWidth
+      / (intToDouble nCols * intToDouble fontCellWidth)
   scaleByHeight =
-    fromIntegral screenHeight
-      / (fromIntegral nRows * fromIntegral fontCellHeight)
+    intToDouble screenHeight
+      / (intToDouble nRows * intToDouble fontCellHeight)
 
 -- | Whether the chosen fontset names auxiliary fonts, read off the fontset
 -- alone. The UI asks at every frame, and a frontend that draws with fonts
