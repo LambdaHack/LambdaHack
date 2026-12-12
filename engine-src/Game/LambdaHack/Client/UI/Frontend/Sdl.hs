@@ -13,6 +13,7 @@ import Prelude ()
 import Game.LambdaHack.Core.Prelude
 
 import           Control.Concurrent
+import           Control.Exception (bracket)
 import qualified Data.Char as Char
 import qualified Data.EnumMap.Strict as EM
 import           Data.IORef
@@ -115,8 +116,6 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
  SDL.logSetAllPriority $ toEnum $ fromMaybe 5 slogPriority
  TTF.initialize
  let title = T.pack $ fromJust stitle
- -- Unlike @error@, @die@ does not move savefiles aside.
- ChosenFonts{..} <- either die return $ resolveFonts soptions
      -- If some auxiliary fonts are equal and at the same size, this wastefully
      -- opens them many times. However, native builds are efficient enough
      -- and slow machines should use the most frugal case (only square font)
@@ -173,27 +172,53 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
          else TTF.load fontFileName fontSize
      setHintMode _ HintingHeavy = return ()  -- default
      setHintMode sdlFont HintingLight = TTF.setHinting sdlFont TTF.Light
- (squareFont, squareFontSize) <- loadFont cfMap
- let mapFontIsBitmap = cfIsBitmap cfMap
-     halfSize = squareFontSize `div` 2
-     boxSize = 2 * halfSize  -- map font determines cell size for all others
- -- Real size of these fonts ignored.
- (spropFont, sboldFont, smonoFont) <- case cfAuxiliary of
-   Nothing -> return (Nothing, Nothing, Nothing)
-   Just (prop, bold, mono) -> do
-     propFont <- fst <$> loadFont prop
-     boldFont <- fst <$> loadFont bold
-     monoFont <- fst <$> loadFont mono
-     return (Just propFont, Just boldFont, Just monoFont)
+
+     -- Unlike @error@, @die@ does not move savefiles aside.
+     loadFonts resolve options fontScale = do
+       ChosenFonts{..} <- either die return $ resolve (options { sallFontsScale = fontScale })
+
+       (squareFont, squareFontSize) <- loadFont cfMap
+       let mapFontIsBitmap = cfIsBitmap cfMap
+       -- Real size of these fonts ignored.
+       (spropFont, sboldFont, smonoFont) <- case cfAuxiliary of
+         Nothing -> return (Nothing, Nothing, Nothing)
+         Just (prop, bold, mono) -> do
+           propFont <- fst <$> loadFont prop
+           boldFont <- fst <$> loadFont bold
+           monoFont <- fst <$> loadFont mono
+           return (Just propFont, Just boldFont, Just monoFont)
+
+       return
+         ( squareFont
+         , squareFontSize
+         , mapFontIsBitmap
+         , spropFont
+         , sboldFont
+         , smonoFont
+         )
+     measureScalableMapFont = do
+       chosenFont <- either die return $
+         resolveScalableMapFont soptions
+       bracket
+         (loadFont chosenFont)
+         (TTF.free . fst)
+         $ \(_, cellSize) ->
+             return $ 2 * (cellSize `div` 2)
+
+ initialFonts <- loadFonts resolveFonts soptions sallFontsScale
+ let (initialSquareFont, initialSquareFontSize, initialMapFontIsBitmap,
+      initialPropFont, initialBoldFont, initialMonoFont) = initialFonts
+     initialHalfSize = initialSquareFontSize `div` 2
+     initialBoxSize = 2 * initialHalfSize
  -- The hacky log priority 0 tells SDL frontend to init and quit at once,
  -- for testing on CIs without graphics access.
  if slogPriority == Just 0 then do
   rf <- createRawFrontend coscreen (\_ -> return ()) (return ())
   putMVar rfMVar rf
-  maybe (return ()) TTF.free spropFont
-  maybe (return ()) TTF.free sboldFont
-  maybe (return ()) TTF.free smonoFont
-  TTF.free squareFont
+  maybe (return()) TTF.free initialPropFont
+  maybe (return()) TTF.free initialBoldFont
+  maybe (return()) TTF.free initialMonoFont
+  TTF.free initialSquareFont
   TTF.quit
   SDL.quit
  else do
@@ -212,8 +237,8 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
 --    throwIfNull "SDL.Input.Mouse.createSystemCursor" "SDL_createSystemCursor"
 --    $ Raw.createSystemCursor Raw.SDL_SYSTEM_CURSOR_CROSSHAIR
 --  SDL.activeCursor SDL.$= unsafeCoerce xhairCursor
-  let screenV2 = SDL.V2 (toEnum $ rwidth coscreen * boxSize)
-                        (toEnum $ rheight coscreen * boxSize)
+  let screenV2 = SDL.V2 (toEnum $ rwidth coscreen * initialBoxSize)
+                        (toEnum $ rheight coscreen * initialBoxSize)
       windowConfig = SDL.defaultWindow
         { SDL.windowInitialSize = screenV2
         , SDL.windowMode = case fromMaybe NotFullscreen sfullscreenMode of
@@ -231,18 +256,63 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
         }
   swindow <- SDL.createWindow title windowConfig
   srenderer <- SDL.createRenderer swindow (-1) rendererConfig
-  unless (fromMaybe NotFullscreen sfullscreenMode == NotFullscreen) $ do
-    -- This is essential to preserve game map aspect ratio in fullscreen, etc.,
-    -- if the aspect ratios of video mode and game map view don't match.
-    SDL.rendererLogicalSize srenderer SDL.$= Just screenV2
-    -- The picture SDL now draws, read off SDL's own viewport and scale,
-    -- checked against the output by 'validateFullscreenFit'.
-    let SDL.Internal.Types.Renderer rawRenderer = srenderer
-    (outputW, outputH) <- alloca $ \wPtr -> alloca $ \hPtr -> do
-      res <- SDL.Raw.Video.getRendererOutputSize rawRenderer wPtr hPtr
-      let !_A = assert (res == 0 `blame` "SDL_GetRendererOutputSize failed"
-                                 `swith` res) ()
-      (,) <$> (fromEnum <$> peek wPtr) <*> (fromEnum <$> peek hPtr)
+  outputSize <- alloca $ \widthPtr -> do
+    alloca $ \heightPtr -> do
+      let SDL.Internal.Types.Renderer rawRenderer = srenderer
+      result <- SDL.Raw.Video.getRendererOutputSize
+        rawRenderer widthPtr heightPtr
+      when (result < 0) $
+        die "SDL_GetRendererOutputSize failed"
+      width <- peek widthPtr
+      height <- peek heightPtr
+      return (fromEnum width, fromEnum height)
+  let fullscreen = fromMaybe NotFullscreen sfullscreenMode /= NotFullscreen
+  finalFonts <-
+    if not fullscreen || initialMapFontIsBitmap
+    then return initialFonts
+    else do
+      baseCellSize <- measureScalableMapFont
+      let (outputWidth, outputHeight) = outputSize
+          initialScale =
+            calculateFontScale
+              (rheight coscreen, rwidth coscreen)
+              (baseCellSize, baseCellSize)
+              (outputHeight, outputWidth)
+          fontFits fontSize =
+            let halfSize = fontSize `div` 2
+                boxSize = 2 * halfSize
+            in rwidth coscreen * boxSize <= outputWidth
+               && rheight coscreen * boxSize <= outputHeight
+          loadFittingFonts attempts fontScale
+            | attempts <= 0 =
+                die "Unable to find a font scale that fits the fullscreen output"
+            | otherwise = do
+                fonts@(square, fontSize, _, prop, bold, mono) <-
+                  loadFonts resolveScalableFonts soptions (Just fontScale)
+                if fontFits fontSize
+                then return fonts
+                else do
+                  mapM_ (maybe (return ()) TTF.free) [prop, bold, mono]
+                  TTF.free square
+                  loadFittingFonts (attempts - 1) (fontScale * 0.99)
+      loadFittingFonts (100 :: Int) initialScale
+  let (squareFont, squareFontSize, mapFontIsBitmap,
+       spropFont, sboldFont, smonoFont) = finalFonts
+      halfSize = squareFontSize `div` 2
+      boxSize = 2 * halfSize
+      finalScreenV2 =
+        SDL.V2 (toEnum $ rwidth coscreen * boxSize)
+               (toEnum $ rheight coscreen * boxSize)
+  when (fullscreen && not initialMapFontIsBitmap) $ do
+    maybe (return ()) TTF.free initialPropFont
+    maybe (return ()) TTF.free initialBoldFont
+    maybe (return ()) TTF.free initialMonoFont
+    TTF.free initialSquareFont
+  when fullscreen $ do
+    SDL.rendererLogicalSize srenderer SDL.$= Just finalScreenV2
+    SDL.rendererIntegerScale srenderer SDL.$= True
+    -- Check SDL's actual viewport and scale, not just the requested
+    -- logical size, to ensure the fullscreen picture fits the output.
     Just viewport@(SDL.Rectangle _ (SDL.V2 viewW viewH)) <-
       SDL.get $ SDL.rendererViewport srenderer
     scale@(SDL.V2 scaleX scaleY) <- SDL.get $ SDL.rendererScale srenderer
@@ -252,11 +322,10 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
         drawn = ( intToDouble (fromEnum viewW) * realToFrac scaleX
                 , intToDouble (fromEnum viewH) * realToFrac scaleY )
         offences = validateFullscreenFit (rwidth coscreen, rheight coscreen)
-                                         scalableMapFont drawn
-                                         (outputW, outputH)
+                                         scalableMapFont drawn outputSize
         !_A = assert (null offences
                       `blame` "the fullscreen picture does not fit the output"
-                      `swith` (offences, (outputW, outputH), viewport, scale))
+                      `swith` (offences, outputSize, viewport, scale))
                      ()
     return ()
   let clearScreen = do
@@ -271,7 +340,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
   clearScreen
   let initTexture = do
         texture <- SDL.createTexture srenderer SDL.ARGB8888
-                                     SDL.TextureAccessTarget screenV2
+                              SDL.TextureAccessTarget finalScreenV2
         SDL.rendererRenderTarget srenderer SDL.$= Just texture
         SDL.rendererDrawBlendMode srenderer SDL.$= SDL.BlendNone
         SDL.rendererDrawColor srenderer SDL.$= blackRGBA
@@ -398,7 +467,10 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
           -- they don't resize eventually, so this is too much spam:
           -- SDL.showSimpleMessageBox Nothing SDL.Warning
           --  "Windows resize detected"
-          --  "Please resize the game and/or make it fullscreen via 'allFontsScale' and 'fullscreenMode' settings in the 'config.ui.ini' file. Resizing fonts via generic scaling algorithms gives poor results."
+          -- "Please resize the game and/or use the 'fullscreenMode' setting
+          -- in the 'config.ui.ini' file. In fullscreen mode, font scaling is
+          -- calculated automatically. Resizing fonts via generic scaling
+          -- algorithms gives poor results."
           redraw
         -- Probably not needed, because no textures nor their content lost:
         -- SDL.WindowShownEvent{} -> redraw
