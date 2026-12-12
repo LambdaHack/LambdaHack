@@ -1281,7 +1281,7 @@ the beginning of step 1.
    and expect a surviving desync to crash rather than to no-op quietly ---
    in the unit suite and in step 6's manual session, which is where the dialogs
    are driven. Not in `make test-gha`: it is `test` plus four playtests
-   (`Makefile:test-gha: test testCrawl-medium`), every one of them
+   (`Makefile:test-gha: test testCrawl-short`), every one of them
    `--automateAll`, so no human command is dispatched and no dialog opened,
    and a green run there says nothing about this assertion either way.
 4. **Flip the whole [LR-flip] series**, verifying each flip by temporarily
