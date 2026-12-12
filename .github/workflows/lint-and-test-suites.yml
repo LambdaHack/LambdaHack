@@ -64,6 +64,14 @@ jobs:
         with:
           ghc-version: ${{ env.GHC_VERSION }}
           cabal-version: 'latest'
+      # The bindirs the Doctests step installs doctest into, both candidates,
+      # since which one cabal picks depends on its version, go on PATH here, for
+      # every later step alike: cabal keys a build's configuration on PATH, so a
+      # step that changed it would rebuild all that Build built.
+      - name: Put cabal's bindirs on PATH
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.cabal/bin" >> "$GITHUB_PATH"
       # A key per commit, since a cache is saved under a key once and never
       # overwritten, so a fixed key would serve the first run's build for good;
       # a run restores the newest under its cabal file, else under its GHC.
@@ -96,13 +104,11 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: make smokeSdl
       # doctest is installed with --ignore-project, so that it is solved on its
-      # own, not against this project; both candidate bindirs go on PATH, since
-      # which one cabal picks depends on its version.
+      # own, not against this project.
       - name: Doctests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           cabal install doctest --ignore-project --overwrite-policy=always
-          export PATH="$HOME/.cabal/bin:$HOME/.local/bin:$PATH"
           make doctest
       # The teletype and null frontends run headless, so no display is needed.
       - name: Playtests

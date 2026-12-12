@@ -787,6 +787,20 @@
    "notes": "Found by the code review of 2026-10-23 over the year's diff. The redirection was watched that day: the game run with no terminal and an unknown game mode left 0 bytes on the shell's stdout and stderr and its error in $HOME/.LambdaHack/stderr.txt. The CI failure path itself was not run. A tier-1 record: the corpus root is tools/."
   },
   {
+   "id": "lint-and-test-suites-03",
+   "program": ".github/workflows/lint-and-test-suites.yml",
+   "name": "the Doctests step prefixed cabal's bindirs to PATH, and cabal keys a build's configuration on PATH, so make doctest's cabal build rebuilt every component the Build step had just built",
+   "family": "other:environment-invalidates-build",
+   "fix_rev": "self",
+   "trigger": "the playtest job's Doctests step running `make doctest` after `export PATH=\"$HOME/.cabal/bin:$HOME/.local/bin:$PATH\"`",
+   "ok": "the bindirs go on PATH through $GITHUB_PATH before Build, so every step sees one PATH and make doctest's cabal build finds the Build step's components up to date",
+   "bug": "make doctest's cabal build lists all five components \"(configuration changed)\" and rebuilds them, 3.4 minutes of every run",
+   "proved": "ran",
+   "harm": "fired",
+   "discovery": "review",
+   "notes": "Found on 2026-12-12 timing the playtest job of d731cee6c's run, 48897357371, at Mikolaj's question. The bug direction was watched on an export of master with cabal-install 3.18.2.0, the version CI installs: after `cabal build lib:definition --enable-optimization`, a dry run lists it \"(configuration changed)\" with that PATH prefix, and with an empty directory prefixed, and \"Up to date\" with the original PATH, with or without the flag and after `cabal install doctest --ignore-project`. The CI path of the fix is not run here. A tier-1 record: the corpus root is tools/."
+  },
+  {
    "id": "cabal.haskell-ci-01",
    "program": "cabal.haskell-ci",
    "name": "no CI job built with the release flag, the only build defining EXPOSE_INTERNAL, once the flag defaulted to False and haskell.yml was deleted, so the export lists it guards compiled nowhere",
