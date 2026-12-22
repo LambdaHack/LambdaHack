@@ -27,9 +27,6 @@ wasm-frontend-haskell-alignment-design.md
 compiler/GHC/*
 
 # Emitted by the ghc-wasm-meta toolchain at build time, never committed here.
-# `ghc_wasm_jsffi.mjs` is deliberately absent from this list: it is deployed
-# into ../lambdahack.github.io, so the sibling policy resolves it for real,
-# which beats an entry asserting it exists somewhere.
 post-link.mjs
 
 # Artifacts the wasm campaign proposes (docs/wasm-frontend-work-list.md) but

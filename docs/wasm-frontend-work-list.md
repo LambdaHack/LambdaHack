@@ -1350,8 +1350,8 @@ row, and the `make nodeDeployedBench` deletion from `tools/doc-refs-allow.txt`.
 `grep -q nodeDeployedBench .claude/skills/playtests/SKILL.md` &&
 `! grep -q nodeMinifiedBench Makefile`. The `deploy` gate is what makes
 the second benchmark mean anything: without it `nodeDeployedBench` times
-whatever `../lambdahack.github.io/LambdaHack.wasm` was left there last, which
-is the artifact this item is supposed to be validating.
+whatever wasm was left in `../lambdahack.github.io/` last, which is the artifact
+this item is supposed to be validating.
 
 **Hands back** --- *judgement*: "plausible frame counts" and the wasm-vs-native
 ratio are readings, not exit statuses, and the two halves are harvested
@@ -2042,8 +2042,9 @@ import becomes one the save thread awaits;
 `engine-src/Game/LambdaHack/Server/LoopM.hs`,
 at `Server/LoopM.hs:#ifndef USE_WASMFILE`; `ts-src/src/loader.ts`, which answers
 the import; where (a) picks the Worker, its script under a name the executing
-session mints and `Makefile`, whose deploy puts the script beside the page;
-where (a) picks `CompressionStream`, which replaces lz-string's format,
+session mints, `Makefile`, whose deploy puts the script beside the page,
+and `ts-src/hash-names.mjs`, which names it by its contents; where (a) picks
+`CompressionStream`, which replaces lz-string's format,
 `GameDefinition/index.html`, which loads lz-string, `Makefile`, which deploys
 it, and `test/FfiCoverageUnitTests.hs`, whose round trip names it;
 and `docs/wasm-frontend-unified-plan.md`. It does not write

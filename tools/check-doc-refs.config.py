@@ -39,7 +39,7 @@ another tool's; `+noSuchFlag` stays unclassified.
 A span the formatter wrapped, `two words
 across a break`, must not hide `engine-src/Game/LambdaHack/Client/NoSuchTwin.hs`,
 which fails like the first path.
-`ghc_wasm_jsffi.mjs` resolves in the deployment sibling, by path.
+`serve.mjs` resolves in the deployment sibling, by path.
 `Frontend/ANSI.hs` and `tools/leader-census.py` and `Makefile` and
 `make play` and `cabal run LambdaHack` and
 `wasm32-wasi-cabal build exe:LambdaHack` and `Game.LambdaHack.Client.UI`
@@ -77,7 +77,7 @@ SELF_TEST_FAIL = ["NoSuchModule.hs", "NoSuchTwin.hs", "no-such-stanza",
 SELF_TEST_PROSE = ["no-such-prose-target"]
 SELF_TEST_OK = ["Frontend/ANSI.hs", "tools/leader-census.py", "Makefile",
                 "make play", "make shot", "cabal LambdaHack",
-                "ghc_wasm_jsffi.mjs", "Game.LambdaHack.Client.UI",
+                "serve.mjs", "Game.LambdaHack.Client.UI",
                 "Definition.*", "--sniff", "+with_expensive_assertions",
                 "--foreign"]
 # Citation shapes pass 1 owns: skipped here, in no bucket and no row.

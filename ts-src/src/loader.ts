@@ -269,6 +269,7 @@ void whenShown(document).then(() =>
     // not, is said in the banner too.
     () =>
       main().catch((e: unknown) => {
+        // A file may be missing since a deploy replaced it: hash-names.mjs.
         showFailure(
           "LambdaHack failed to start",
           e,

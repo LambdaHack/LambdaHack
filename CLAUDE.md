@@ -46,7 +46,8 @@ make build-wasm-tailcall # the same by the tail-call toolchain, into
 make build-ts           # build the TS harness in ts-src/; deploy it, the
                         # wasm binary, the JSFFI glue, GameDefinition/index.html
                         # and fonts/*.woff, and lz-string.min.js, into
-                        # ../lambdahack.github.io
+                        # ../lambdahack.github.io, the scripts and the wasm
+                        # under names with a hash of their contents
 make serve-wasm         # serve ../lambdahack.github.io locally on :8080
 make run-wasm           # open in firefox
 make page-gate          # the page as deployed, loaded in headless firefox

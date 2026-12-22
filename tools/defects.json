@@ -1855,6 +1855,20 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A failure of fetch, which rejects with the browser's text alone, named no file either: with the connection dropped at each request for the wasm the banner said `LambdaHack failed to start: Failed to fetch.`, and after the fix `cannot load`, the file and that text in brackets, both watched that day in headless Chromium, with no step of the gate for it. A download that broke off after the answer of the server still named no file, `Failed to fetch.` in Chromium and `Content-Length header of network response exceeds response Body..` in Firefox, until 2026-12-23, when both directions were watched in both browsers, and step 10 breaks one off. A tier-1 record: the corpus root is tools/, and the case is the page gate's step 10."
+  },
+  {
+   "id": "Makefile-05",
+   "program": "Makefile",
+   "name": "the page's wasm, its glue and the bundle were deployed under fixed names, though they work only together and a browser keeps each for a time of its own, so that after a deploy a returning player could get files of two builds and an import could call another function, on save data as well",
+   "family": "unverified-state",
+   "fix_rev": "self",
+   "trigger": "a page kept from one deploy beside a file fetched after the next",
+   "ok": "hash-names.mjs, the deploy's last step, puts a hash of its contents into the name of each and the names into the files that load them: its cases in hash-names.test.ts pass, and the page gate requires the hashes",
+   "bug": "by reading: the public site serves each file with max-age=600 and an age of its own, and the glue names an import by its order in a Haskell module",
+   "proved": "asserted",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. No browser was run with a mixed cache. The wasm page was not public by then, so no player met it. A tier-1 record: the corpus root is tools/, and the case is vitest's."
   }
  ]
 }

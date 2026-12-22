@@ -198,7 +198,9 @@ MUTANTS = [
     # The site without the binary: no frame arrives, so the frame assertions and
     # the key assertions after them fail.
     ('page gate: the site without LambdaHack.wasm', '../Makefile',
-     '\tcp "$$W" "$(1)/LambdaHack.wasm"\n', '\ttrue\n', PAGE_GATE),
+     '\tnode ts-src/hash-names.mjs "$(1)"\n',
+     '\tnode ts-src/hash-names.mjs "$(1)" && rm "$(1)"/LambdaHack.*.wasm\n',
+     PAGE_GATE),
     # The WASI shim built with its options left out, as before the fix of
     # loader-02: its debug logger is on, so the page logs `wasi: 0 0` and
     # `wasi: 1 11` at startup.
@@ -291,6 +293,10 @@ MUTANTS = [
     ('page gate: the missing glue not told', '../ts-src/src/loader.ts',
      '    import("./ghc_wasm_jsffi.mjs"),\n',
      '    import("./ghc_wasm_jsffi.mjs").catch(() => ({})),\n', PAGE_GATE),
+    # The page deployed under fixed names.
+    ('page gate: the scripts and the wasm without hashes in their names',
+     '../Makefile',
+     '\tnode ts-src/hash-names.mjs "$(1)"\n', '\ttrue\n', PAGE_GATE),
     # Every child in the gate's own process group: the exit handler's kill of
     # each child's group finds none, so every variant leaves the server and the
     # browsers running.

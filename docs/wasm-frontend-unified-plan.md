@@ -820,7 +820,10 @@ only that the plan was written is one the next reader has to skip.
   by `make build-ts`, which since 2.2 copies every
   `GameDefinition/fonts/*.ttf.woff` too, any of which the startup payload may
   name for `terminal.ts` to declare; the deployed `index.html` references none
-  of the `.ttf.woff` files.
+  of the `.ttf.woff` files. *Noted 2026-12-22: the deploy's last step,
+  `ts-src/hash-names.mjs`, puts a hash of its contents into the name of each
+  script and of the wasm, lz-string included, so that a browser combines no two
+  deploys.*
 
 ## Ground rules
 
@@ -2749,10 +2752,10 @@ and the success rule is: resolved.*
   `nodeBench` stays the aggregate of both.
 - `nodeMinifiedBench` -> rename to `nodeDeployedBench` (there is no "minified"
   wasm; the honest name is "the deployed artifact"): run the same two benchmarks
-  against `../lambdahack.github.io/LambdaHack.wasm` + its `ghc_wasm_jsffi.mjs`,
-  exactly the role the minified `all.js` played --- and a coherence check
-  that the two deployed files match each other, for free. If a `wasm-opt` step
-  is ever added to `build-ts`, this target is what validates it.
+  against the wasm in `../lambdahack.github.io/` + its glue, exactly the role
+  the minified `all.js` played --- and a coherence check that the two deployed
+  files match each other, for free. If a `wasm-opt` step is ever added
+  to `build-ts`, this target is what validates it.
 
 **Verify:** both benchmarks run to completion under Node with plausible frame
 counts; compare against `nativeBench` on the same machine for a first real

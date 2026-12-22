@@ -1,24 +1,24 @@
 // The deployed-page gate: build outputs in a directory, served here and loaded
 // in headless Firefox and headless Chromium over WebDriver BiDi, Chromium's
-// through chromedriver, must boot the reactor, its WASI shim logging no
-// debug line, paint, draw the map's font without subpixel antialiasing at
-// 1:1 and 2:1, stop its self-play on a key, repaint on a key on a quiet
-// screen and submit overlays, refuse to play in a second tab meanwhile and
-// in one denied its storage, saying why in each, say that a game has ended
-// or crashed and leave the keys to the browser from then on, run nothing
-// of the game after a crash, name in the banner a script or the wasm that
-// fails to load, and, loaded again without the overlay fonts' files, warn of
-// a font that failed and still draw overlay text, in each browser. The two
-// run side by side, so their lines interleave, each naming its browser. It
-// is the one check in the repository that asks whether the page players
-// load works, and it runs locally, before every browser landing, by ruling
-// (docs/wasm-frontend-work-list.md, the page gate under Handing an item); CI
-// stays blind to the page by that same ruling. Exit 0 when every assertion
-// holds in both browsers, 1 when one fails, 2 when the run did not happen: no
-// browser named or an unknown one, no Firefox, Chromium or chromedriver, no
-// BiDi endpoint or one that closes or stops answering, no server, no bundle of
-// the generated palette, a throw outside the assertions, a SIGINT or SIGTERM; a
-// FAIL already printed keeps 1.
+// through chromedriver, must boot the reactor, its WASI shim logging no debug
+// line and its scripts and wasm loaded under names with a hash in them, paint,
+// draw the map's font without subpixel antialiasing at 1:1 and 2:1, stop its
+// self-play on a key, repaint on a key on a quiet screen and submit overlays,
+// refuse to play in a second tab meanwhile and in one denied its storage,
+// saying why in each, say that a game has ended or crashed and leave the keys
+// to the browser from then on, run nothing of the game after a crash, name
+// in the banner a script or the wasm that fails to load, and, loaded again
+// without the overlay fonts' files, warn of a font that failed and still draw
+// overlay text, in each browser. The two run side by side, so their lines
+// interleave, each naming its browser. It is the one check in the repository
+// that asks whether the page players load works, and it runs locally, before
+// every browser landing, by ruling (docs/wasm-frontend-work-list.md, the
+// page gate under Handing an item); CI stays blind to the page by that same
+// ruling. Exit 0 when every assertion holds in both browsers, 1 when one
+// fails, 2 when the run did not happen: no browser named or an unknown one,
+// no Firefox, Chromium or chromedriver, no BiDi endpoint or one that closes
+// or stops answering, no server, no bundle of the generated palette, a throw
+// outside the assertions, a SIGINT or SIGTERM; a FAIL already printed keeps 1.
 //
 // Usage: node page-gate.mjs <site-dir> (Node 22+, for the global WebSocket)
 //   PAGE_GATE_BROWSERS=firefox or =chromium runs one browser alone; BROWSER,
@@ -445,6 +445,18 @@ async function gate(name, send) {
   if (shim > 0) {
     fail(`${name}: the WASI shim logged ${shim} debug lines at startup`);
   } else console.log(`ok   ${name}: no debug line from the WASI shim`);
+  // The scripts and the wasm it loaded have a hash in their names, so that no
+  // browser puts a file it keeps from one deploy beside a file of the next.
+  const unhashed = JSON.parse(
+    await evaluate(`JSON.stringify(performance.getEntriesByType("resource")
+      .map((r) => new URL(r.name).pathname)
+      .filter((p) => /\\.(js|mjs|wasm)$/.test(p) &&
+        !/\\.[0-9a-f]{16}\\.\\w+$/.test(p)))`),
+  );
+  if (unhashed.length > 0) {
+    fail(`${name}: loaded under names without a hash: ${unhashed.join(", ")}`);
+  } else
+    console.log(`ok   ${name}: scripts and wasm have hashes in their names`);
   // 2. no subpixel antialiasing in the map's font, at 1:1 and, the page laid
   // out again at device pixel ratio 2, at 2:1: of the self-play's HUD rows,
   // every lit pixel a palette colour or a blend of one with the background,

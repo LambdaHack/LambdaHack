@@ -399,7 +399,8 @@ test-reactor: build-wasm $(NPM_CI)
 	test $$S -eq 0 -a $$Q -eq 0
 
 # deployPage puts the page into the directory given: its own files, the bundle,
-# the glue and the binary, build-wasm-tailcall's, under $(TAILCALL_ENV).
+# the glue and the binary, build-wasm-tailcall's, under $(TAILCALL_ENV), the
+# scripts and the binary then given names with a hash of their contents.
 # build-ts deploys it and page-gate gates it, so the gate loads the files
 # build-ts deploys.
 PAGE_FILES = GameDefinition/index.html GameDefinition/fonts/16x16xw.woff GameDefinition/fonts/*.ttf.woff
@@ -410,7 +411,8 @@ deployPage = cp $(PAGE_FILES) "$(1)" && \
 	W=$$($(TAILCALL_CABAL) list-bin exe:LambdaHack --enable-optimization) && \
 	$(TAILCALL)/wasm32-wasi-ghc/lib/post-link.mjs --input "$$W" \
 	  --output "$(1)/ghc_wasm_jsffi.mjs" && \
-	cp "$$W" "$(1)/LambdaHack.wasm"
+	cp "$$W" "$(1)/LambdaHack.wasm" && \
+	node ts-src/hash-names.mjs "$(1)"
 
 build-ts: build-wasm-tailcall $(NPM_CI)
 	$(TAILCALL_ENV) && \
@@ -442,8 +444,8 @@ nodeBench: nodeBenchBattle nodeBenchCrawl
 
 nodeDeployedBench: $(NPM_CI)
 	. ~/.ghc-wasm/env && \
-	$(nodeGame) ../lambdahack.github.io/LambdaHack.wasm ../lambdahack.github.io/ghc_wasm_jsffi.mjs --dbgMsgSer --logPriority 4 --newGame 3 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 1000 --automateAll --keepAutomated --gameMode battle $(RNGOPTS) && \
-	$(nodeGame) ../lambdahack.github.io/LambdaHack.wasm ../lambdahack.github.io/ghc_wasm_jsffi.mjs --dbgMsgSer --logPriority 4 --newGame 1 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 2000 --automateAll --keepAutomated --gameMode crawl $(RNGOPTS)
+	$(nodeGame) ../lambdahack.github.io/LambdaHack*.wasm ../lambdahack.github.io/ghc_wasm_jsffi*.mjs --dbgMsgSer --logPriority 4 --newGame 3 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 1000 --automateAll --keepAutomated --gameMode battle $(RNGOPTS) && \
+	$(nodeGame) ../lambdahack.github.io/LambdaHack*.wasm ../lambdahack.github.io/ghc_wasm_jsffi*.mjs --dbgMsgSer --logPriority 4 --newGame 1 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 2000 --automateAll --keepAutomated --gameMode crawl $(RNGOPTS)
 
 test-ts: $(NPM_CI)
 	cd ts-src && \
