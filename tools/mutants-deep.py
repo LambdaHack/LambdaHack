@@ -756,4 +756,10 @@ MUTANTS = [
      '../ts-src/src/terminal-core.ts',
      'Math.max(1, Math.floor(height / 2))', 'Math.floor(height / 2)',
      vitest('ts-src/src/terminal-core.test.ts', 'is never less than two')),
+    # The paint not asking again whether its frame waits for fonts, a frame
+    # with overlays having replaced the one it was scheduled for.
+    ('terminal: a frame painted before its fonts load',
+     '../ts-src/src/terminal.ts',
+     '      if (awaitsFaces()) return;\n', '',
+     vitest('ts-src/src/terminal-paint.test.ts', 'waits for them also where')),
 ]

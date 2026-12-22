@@ -2,11 +2,11 @@
 // buffer and its overlays through the pure draw-op cores (terminal-core's
 // cellRunOps, overlay-core's overlayOps) and a thin interpreter of their
 // ops below. Per-cell diffing skips unchanged cells (the engine sends full
-// frames) but those the last frame's overlays covered. Given a frame timer, it
-// times each painted frame from its submission (frame-timing-core). Its input
-// forwarding is tested under jsdom (terminal-input.test.ts); the rendering
-// decisions live in terminal-core and overlay-core, and the key ones in
-// Haskell.
+// frames) but those the last frame's overlays covered. Given a frame timer,
+// it times each painted frame from its submission (frame-timing-core). Its
+// input forwarding is tested under jsdom (terminal-input.test.ts), and so is
+// when it paints (terminal-paint.test.ts); the rendering decisions live in
+// terminal-core and overlay-core, and the key ones in Haskell.
 
 import {
   XHAIR_CURSOR_HOTSPOT_X,
@@ -310,19 +310,22 @@ export function mountTerminal(
   // Screenshots asked for while a frame was pending, taken after its paint.
   let pendingPrints: string[] = [];
 
-  // Paints wait for the map font, and a frame with proportional or mono
-  // overlays for the faces it draws them in: measureText and fillText before a
-  // face loads would use a fallback.
+  // Whether the pending frame has proportional or mono overlays and any of the
+  // faces, be it one it draws them in or not, is still loading: measureText and
+  // fillText would use a fallback before a face loads.
+  function awaitsFaces(): boolean {
+    if (facesLoading === 0 || !pendingFrame) return false;
+    const { prop, mono } = pendingFrame.layout;
+    return prop.length + mono.length > 0;
+  }
+
+  // Paints wait for the map font, and a frame for the faces of its overlays,
+  // also where it is submitted after the paint is scheduled.
   function schedulePaint(): void {
-    if (rafHandle !== null || !fontLoaded) return;
-    if (
-      facesLoading > 0 &&
-      pendingFrame &&
-      pendingFrame.layout.prop.length + pendingFrame.layout.mono.length > 0
-    )
-      return;
+    if (rafHandle !== null || !fontLoaded || awaitsFaces()) return;
     rafHandle = requestAnimationFrame(() => {
       rafHandle = null;
+      if (awaitsFaces()) return;
       const frame = pendingFrame;
       pendingFrame = null;
       if (frame) {

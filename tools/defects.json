@@ -1813,6 +1813,20 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
+  },
+  {
+   "id": "terminal-05",
+   "program": "ts-src/src/terminal.ts",
+   "name": "whether a frame waits for its overlays' fonts was asked when its paint was scheduled and not when it ran, so that a frame with overlays that took the place of one without, scheduled already, was drawn in a fallback font until the next frame",
+   "family": "unverified-state",
+   "fix_rev": "self",
+   "trigger": "the overlay fonts delayed by 6s, the first animation frame held until a frame with overlays had come",
+   "ok": "the paint asks again when it runs: its case in terminal-paint.test.ts passes, and no overlay text is drawn before the fonts load",
+   "bug": "overlay text was drawn before its face had loaded",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
   }
  ]
 }
