@@ -1883,6 +1883,48 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. In headless Chromium a WebDriver wheel event counts as a notch whatever its movement, so the numbers are of Firefox. Whether a touchpad now moves the menus well is for Mikolaj to try. A tier-1 record: the corpus root is tools/, and the case is vitest's."
+  },
+  {
+   "id": "bench-sdl-02",
+   "program": "bench-sdl.py",
+   "name": "a compiler given by its path took the cached binary's directory out of the work area, so the bench built BASE in full and then ended in a traceback at exit 1, which reads as a regression",
+   "family": "domain-unchecked",
+   "fix_rev": "self",
+   "trigger": "python3 tools/bench-sdl.py --ghc /home/mikolaj/slop/ghc/_build/stage1/bin/ghc",
+   "ok": "the path, its slashes replaced, is a part of one directory's name under bins/ and under build/",
+   "bug": "`work / \"bins\" / ghc / h[:12]` was a path under the compiler's binary, no file, so the whole build ran and then the mkdir raised FileExistsError, which main does not catch",
+   "proved": "ran",
+   "harm": "latent",
+   "notes": "Found by the code review of 2026-12-22, which ran those lines in a scratch directory. A tier-1 record: the case is the self-test's naming of builds, and the mutant `bench-sdl a compiler given as a path leads out of the work area` in tools/mutants.py replays the bug direction.",
+   "discovery": "review"
+  },
+  {
+   "id": "bench-sdl-03",
+   "program": "bench-sdl.py",
+   "name": "the two sides shared one build directory whatever their cabal files, so where X only added a flag that takes a value, the bench ran BASE's code twice, passed, and kept it as X's binary",
+   "family": "unverified-state",
+   "fix_rev": "self",
+   "trigger": "bench-sdl.py BASE X, X adding -funfolding-use-threshold=1000 to LambdaHack.cabal, or a font to those the game embeds",
+   "ok": "the build directory is named by the cabal files' texts as well, so another cabal file is built from scratch",
+   "bug": "ghc-9.12.4 compiled no module for X, and its objects were BASE's",
+   "proved": "ran",
+   "harm": "latent",
+   "notes": "Found by the code review of 2026-12-22, which ran the script's steps on a toy package: X's objects had BASE's md5 and a build of X from scratch another. A tier-1 record: the case is the self-test's naming of builds, and the mutant `bench-sdl a build shared by all cabal files` replays the bug direction. The gap in GHC's check for recompilation is https://gitlab.haskell.org/ghc/ghc/-/work_items/27667.",
+   "discovery": "review"
+  },
+  {
+   "id": "bench-sdl-04",
+   "program": "bench-sdl.py",
+   "name": "binaries were cached by commit and compiler alone, so after a cabal update BASE was run with the dependencies of its day and X with the new ones, and the difference was judged as X's",
+   "family": "unverified-state",
+   "fix_rev": "self",
+   "trigger": "a bench of commit A, a cabal update that brings a new release of a dependency, then a bench of B against A",
+   "ok": "the ids of the dependencies cabal picks are a part of the directory's name for the binaries, so A is built again with the versions B gets",
+   "bug": "A's binary was taken from the cache",
+   "proved": "asserted",
+   "harm": "unknown",
+   "notes": "Found by the code review of 2026-12-22, which read the code and saw the solver pick another sdl2 and another enummapset between index states of that autumn. A tier-1 record: the case is the self-test's naming of builds, and the mutant `bench-sdl a binary cached whatever its dependencies` replays the bug direction.",
+   "discovery": "review"
   }
  ]
 }

@@ -277,6 +277,13 @@ MUTANTS = [
      '    base = commit(root, x + "^")\n', ST),
     ("bench-sdl the game's Client/UI not searched", 'bench-sdl.py',
      '           "GameDefinition/game-src/Client/UI/")\n', ')\n', ST),
+    ('bench-sdl a compiler given as a path leads out of the work area',
+     'bench-sdl.py', '    return ghc.replace("/", "_") + "-" + key[:12]\n',
+     '    return ghc + "-" + key[:12]\n', ST),
+    ('bench-sdl a build shared by all cabal files', 'bench-sdl.py',
+     'json.dumps([cabals, deps])', 'json.dumps([deps])', ST),
+    ('bench-sdl a binary cached whatever its dependencies', 'bench-sdl.py',
+     'json.dumps([cabals, deps])', 'json.dumps([cabals])', ST),
     # The explicit-widths step of checks.py, judged by that step: the decode by
     # the Enum instance it exists to catch, put back into Sdl.hs.
     ('explicit widths toEnum decode restored',

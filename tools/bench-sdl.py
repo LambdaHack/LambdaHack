@@ -11,13 +11,14 @@ is measured against the previous one that did, whatever was committed after
 it. Run it unsandboxed, from inside the repository: Xvfb needs to write
 /tmp/.X11-unix.
 
-Each side is built optimized with GHC (ghc-9.12.4 unless --ghc) and without
-cabal.project.local, and its binary is cached by commit hash. Then the
-Makefile's benchFrontendBattle and benchFrontendCrawl, which draw through
-Sdl.hs, and benchBattle, a null-frontend control that never runs it, are run
-with the flags `make -n` prints from X's committed Makefile, each run under
-xvfb-run with EGL pinned to Mesa, pinned to one CPU, and in a fresh HOME,
-where the game writes its report.
+Each side is built optimized with GHC (ghc-9.12.5 unless --ghc) and without
+cabal.project.local, and its binary is cached by commit hash, compiler, cabal
+files and the versions of the dependencies cabal picks. Then the Makefile's
+benchFrontendBattle and benchFrontendCrawl, which draw through Sdl.hs, and
+benchBattle, a null-frontend control that never runs it, are run with the flags
+`make -n` prints from X's committed Makefile, each run under xvfb-run with EGL
+pinned to Mesa, pinned to one CPU, and in a fresh HOME, where the game writes
+its report.
 
 The judged counts are user-space instructions (perf stat, which under
 llvmpipe counts the renderer's threads too) and bytes allocated (+RTS -t).
@@ -42,19 +43,27 @@ alone.
 
 The working area is dist-newstyle/bench-sdl/, which git ignores. A build
 extracts its commit to src/ there with git archive, so nothing tracked
-changes and no worktree is registered, and builds into build/, kept across
-runs so that a rebuild is incremental. bins/ holds the cached binaries,
-named by hash with no hyphen, since the game names its report directory
-after its executable's name up to the first hyphen; last/ holds the latest
-run's raw files.
+changes and no worktree is registered, and builds into a directory under
+build/, kept across runs so that a rebuild is incremental, but only for as
+long as the compiler, the cabal files and the dependencies stay the same:
+GHC recompiles nothing for a changed flag that takes a value nor for a font
+added to those the game embeds. A compiler is identified by its name or path
+alone, so after one is rebuilt in place delete build/ and bins/, whose objects
+and binaries would be taken for those of the new one. bins/ holds the cached
+binaries, named by hash with no hyphen, since the game names its report
+directory after its executable's name up to the first hyphen; last/ holds the
+latest run's raw files.
 
 Non-vacuity: --self-test puts synthetic rows through the judging, a scratch
-repository through the commit picking, sample output through the parsers
+repository through the commit picking, sample cabal files, plans and
+compilers through the naming of builds, sample output through the parsers
 and a sample Makefile through the recipe reader; that it bites is
 tools/mutants.py's to show.
 """
 
 import argparse
+import hashlib
+import json
 import os
 import re
 import shlex
@@ -265,12 +274,18 @@ def wait_idle(tries):
           f" FPS is unreliable", flush=True)
 
 
+def build_name(ghc, cabals, plan):
+    """A directory's name for the builds by GHC, a name on PATH or a path, of
+    commits with the texts CABALS of the cabal files and PLAN, cabal's
+    plan.json, whose entries but the local ones are the dependencies."""
+    deps = sorted(u["id"] for u in plan["install-plan"]
+                  if u.get("style") != "local")
+    key = hashlib.sha256(json.dumps([cabals, deps]).encode()).hexdigest()
+    return ghc.replace("/", "_") + "-" + key[:12]
+
+
 def build(root, work, h, ghc):
     """The binary of commit H, built unless cached."""
-    binp = work / "bins" / ghc / h[:12]
-    if binp.is_file():
-        print(f"cached {binp.relative_to(root)}")
-        return binp
     src = work / "src"
     if src.exists():
         shutil.rmtree(src)
@@ -281,10 +296,29 @@ def build(root, work, h, ghc):
                              stdin=arch.stdout)
     if arch.returncode or tar.returncode:
         raise NotRun(f"cannot extract {h[:12]} to {src}")
-    flags = ["exe:LambdaHack", "--enable-optimization", "-w", ghc,
-             "--builddir", str(work / "build")]
     (work / "logs").mkdir(exist_ok=True)
     log = work / "logs" / f"build-{h[:12]}.log"
+    flags = ["exe:LambdaHack", "--enable-optimization", "-w", ghc,
+             "--builddir"]
+    with open(log, "w") as f:
+        p = subprocess.run(["cabal", "build", "--dry-run", *flags,
+                            str(work / "plan")], cwd=src, stdout=f,
+                           stderr=subprocess.STDOUT)
+    if p.returncode:
+        raise NotRun(f"cabal has no plan for {h[:12]}, see {log}")
+    name = build_name(ghc, [git(root, "show", f"{h}:{f}")
+                            for f in ("LambdaHack.cabal", "cabal.project")],
+                      json.loads((work / "plan/cache/plan.json").read_text()))
+    binp = work / "bins" / name / h[:12]
+    if binp.is_file():
+        print(f"cached {binp.relative_to(root)}")
+        return binp
+    builddir = work / "build" / name
+    builddir.mkdir(parents=True, exist_ok=True)
+    for d in builddir.parent.iterdir():
+        if d != builddir:
+            shutil.rmtree(d) if d.is_dir() else d.unlink()
+    flags.append(str(builddir))
     print(f"build {h[:12]} start {time.strftime('%T')}", flush=True)
     with open(log, "w") as f:
         p = subprocess.run(["cabal", "build", *flags], cwd=src, stdout=f,
@@ -572,8 +606,40 @@ def pick_test():
     return bad
 
 
+def name_test():
+    """build_name on samples: what has to change the name, and has not to."""
+    def plan(dep, local="g-1-inplace"):
+        return {"install-plan": [
+            {"type": "pre-existing", "id": "base-4.21.2.0-60b9"},
+            {"type": "configured", "style": "global", "id": dep},
+            {"type": "configured", "style": "local", "id": local}]}
+    cabal, project = "ghc-options: -O1", "packages: ."
+    name = build_name("ghc-9.12.5", [cabal, project], plan("vector-1-aa"))
+    bad = []
+    for what, ghc, cabals, p, same in (
+            ("the local package's id", "ghc-9.12.5", [cabal, project],
+             plan("vector-1-aa", "g-2-inplace"), True),
+            ("the compiler", "ghc-9.10.3", [cabal, project],
+             plan("vector-1-aa"), False),
+            ("the cabal file", "ghc-9.12.5",
+             [cabal + " -fmax-worker-args=0", project], plan("vector-1-aa"),
+             False),
+            ("cabal.project", "ghc-9.12.5", [cabal, project + " x"],
+             plan("vector-1-aa"), False),
+            ("a dependency", "ghc-9.12.5", [cabal, project],
+             plan("vector-2-bb"), False)):
+        if (build_name(ghc, cabals, p) == name) != same:
+            bad.append(f"build_name: another value of {what}"
+                       f" {'changes' if same else 'leaves'} the name")
+    for ghc in ("/opt/ghc/bin/ghc", "../bin/ghc"):
+        d = Path("/w/build") / build_name(ghc, [], plan("vector-1-aa"))
+        if d.parent != Path("/w/build"):
+            bad.append(f"build_name: --ghc {ghc} leads to {d}")
+    return bad
+
+
 def self_test():
-    bad = pick_test()
+    bad = pick_test() + name_test()
     for name, rows, rounds_mode, perf_ok, want, text in CASES:
         status, lines, findings = judge(rows, rounds_mode, perf_ok)
         if status != want:
@@ -627,7 +693,8 @@ def self_test():
             print("  " + b)
         return 1
     print(f"self-test passed: {len(CASES)} judged row sets, the commits"
-          f" picked, the parsers and the recipe reader as wanted")
+          f" picked, the builds named, the parsers and the recipe reader as"
+          f" wanted")
     return 0
 
 
@@ -639,7 +706,7 @@ def main():
                     " changing the UI and BASE to the one before X")
     ap.add_argument("--rounds", type=int, metavar="N",
                     help="N interleaved rounds, FPS judged too")
-    ap.add_argument("--ghc", default="ghc-9.12.4")
+    ap.add_argument("--ghc", default="ghc-9.12.5")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
     if args.self_test:
