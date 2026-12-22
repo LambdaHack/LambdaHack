@@ -73,7 +73,8 @@ fontsUnitTests = testGroup "fontsUnitTests"
                   ++ " one pixel.")
   , testCase "a scale rounding an auxiliary font below 1 is refused too" $
       resolveFonts options {sallFontsScale = Just 0.04}
-        @?= Left "Font \"mono\" at allFontsScale 0.04 is smaller than one pixel."
+        @?= Left ("Font \"mono\" at allFontsScale 0.04 is smaller than"
+                  ++ " one pixel.")
   , testCase "no fontset chosen is refused" $
       isLeft (resolveFonts defClientOptions) @? "resolved"
   , testCase "hasAuxiliaryFonts says what resolveFonts resolves" $

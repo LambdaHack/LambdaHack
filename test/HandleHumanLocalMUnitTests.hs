@@ -151,8 +151,9 @@ handleHumanLocalMUnitTests = testGroup "handleHumanLocalMUnitTests"
     testCase "psuitReq: xhair on a remote level" $ do
       let testFn = do
             modifySession $ \sess ->
-              sess {saimMode = Just AimMode { aimLevelId = toEnum 222
-                                            , detailLevel = defaultDetailLevel }}
+              sess {saimMode =
+                      Just AimMode { aimLevelId = toEnum 222
+                                   , detailLevel = defaultDetailLevel }}
             psuitReq testActorId
       (result, _) <- executorCli testFn testCliStateWithItem
       fmap ($ testItemFull) result @?= Left "can't fling on remote level"

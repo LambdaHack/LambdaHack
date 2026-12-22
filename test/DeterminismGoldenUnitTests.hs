@@ -66,7 +66,8 @@ determinismGoldenUnitTests = testGroup "determinismGoldenUnitTests" $ concat
   , frameGolden mainMenuScript 0xa32e124d169cae09 0x4bcf461cd770978a
   , frameGolden itemScript 0xf9cb38ca86a7f36c 0xf76941846095dcda
   , [ stateGolden "crawl" 1 "SMGen 123 123" "SMGen 123 125" 0x6e31649e74658d4a
-    , stateGolden "battle" 3 "SMGen 127 123" "SMGen 127 125" 0x2b62e6d39badeee9 ]
+    , stateGolden "battle" 3 "SMGen 127 123" "SMGen 127 125"
+                  0x2b62e6d39badeee9 ]
   ]
 
 -- | What a scripted player does: the keys the frontend answers with,

@@ -319,7 +319,8 @@ testLevel = Level
   , lembed = EM.empty
   , lbig = EM.empty
   , lproj = EM.empty
-  , ltile = unknownTileMap (fromJust (toArea (0,0,0,0))) TK.unknownId 10 10  --PointArray.empty
+  , ltile = unknownTileMap (fromJust (toArea (0,0,0,0))) TK.unknownId
+                           10 10  --PointArray.empty
   , lentry = EM.empty
   , larea = trivialArea (Point 0 0)
   , lsmell = EM.empty
@@ -376,7 +377,8 @@ stubLevel = Level
   , lembed = EM.empty
   , lbig = EM.empty
   , lproj = EM.empty
-  , ltile = unknownTileMap testArea TK.unknownId testLevelDimension testLevelDimension
+  , ltile = unknownTileMap testArea TK.unknownId testLevelDimension
+                           testLevelDimension
   , lentry = EM.empty
   , larea = trivialArea (Point 0 0)
   , lsmell = EM.empty

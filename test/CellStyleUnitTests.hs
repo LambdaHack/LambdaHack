@@ -54,7 +54,8 @@ cellStyleUnitTests = testGroup "cellStyleUnitTests" $
         when (fg /= Color.White) $
           assertEqual (show fg) fg (rowColor 0 fg)
   , testCase "styleCell recolours by row" $ do
-      csFg (styleCell scalableGlyphs 0 $ cell Color.White '@') @?= Color.AltWhite
+      csFg (styleCell scalableGlyphs 0 $ cell Color.White '@')
+        @?= Color.AltWhite
       csFg (styleCell scalableGlyphs 1 $ cell Color.White '@') @?= Color.White
   , testCase "styleCell draws a space as the frontend's space" $ do
       csGlyph (styleCell scalableGlyphs 1 $ cell Color.White ' ') @?= ' '
