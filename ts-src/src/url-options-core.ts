@@ -2,9 +2,9 @@
 // lhStart's options parser reads, so that an address-bar parameter sets in the
 // browser what a command-line option sets natively. Only the allowlisted keys
 // pass, each as its option's --key=value word, so no value can become an option
-// of its own; values are not checked here, the engine's parser rejecting what
-// it cannot read. One more key, ?benchmark, takes no value and passes a whole
-// game's options. No DOM; the wiring is loader.ts.
+// of its own; a value is checked here only to be ASCII, the engine's parser
+// rejecting what it cannot read. One more key, ?benchmark, takes no value and
+// passes a whole game's options. No DOM; the wiring is loader.ts.
 
 /**
  * The query keys taken, each with the engine option it sets. A pasted link
@@ -63,8 +63,11 @@ export interface UrlOptions {
 
 /**
  * Translate a query string, `location.search`, with or without its `?`. An
- * unknown key is ignored with a warning, as is a value given to ?benchmark, and
- * a key given more than once takes its last value, with a warning too.
+ * unknown key is ignored with a warning, as is a value given to ?benchmark,
+ * and a key given more than once takes its last value, with a warning too. A
+ * value outside ASCII is ignored as an unknown key is: the WASI shim tells the
+ * reactor the length of its argv in UTF-16 units and then writes UTF-8, past
+ * the end of the buffer.
  */
 export function urlOptions(search: string): UrlOptions {
   const values = new Map<string, string>();
@@ -73,6 +76,13 @@ export function urlOptions(search: string): UrlOptions {
   for (const [key, value] of new URLSearchParams(search)) {
     if (!URL_OPTIONS.has(key) && key !== BENCHMARK_KEY) {
       warnings.push(`ignoring the unknown URL parameter ?${key}`);
+      continue;
+    }
+    if (URL_OPTIONS.has(key) && /[^\0-\x7f]/.test(value)) {
+      warnings.push(
+        `ignoring the URL parameter ?${key}, since its value ${value}` +
+          " is not all ASCII",
+      );
       continue;
     }
     values.set(key, value);

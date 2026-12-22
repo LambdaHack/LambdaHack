@@ -61,6 +61,21 @@ describe("urlOptions (query string to the argv lhStart parses)", () => {
       "--allFontsScale=big",
     ]);
   });
+  it("ignores a value outside ASCII, which the WASI shim miscounts", () => {
+    const r = urlOptions(
+      "?fontset=" + encodeURIComponent("fu\u00dfgr\u00f6\u00dfe"),
+    );
+    expect(r).toEqual({
+      ...NONE,
+      warnings: [
+        "ignoring the URL parameter ?fontset, since its value" +
+          " fu\u00dfgr\u00f6\u00dfe is not all ASCII",
+      ],
+    });
+    expect(urlOptions("?fontset=dejavu&fontset=%C3%9F").args).toEqual([
+      "--fontset=dejavu",
+    ]);
+  });
   it("keeps a value one word, so it cannot pass an option of its own", () => {
     const r = urlOptions("?fontset=" + encodeURIComponent("x --benchmark"));
     expect(r.args).toEqual(["--fontset=x --benchmark"]);

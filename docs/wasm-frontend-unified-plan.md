@@ -3187,6 +3187,10 @@ with `--fontset nonesuch` --- which 1.6's lifecycle shows as a crash rather
 than a message naming the parameter, so a `?fontset=` value aborts legibly only
 where the allowlist holds no name the configuration does not define.*
 
+*Ruled 2026-12-22 by Mikolaj: the loader ignores a value outside ASCII
+with a warning, the one check it makes of a value, since the WASI shim sizes
+the argv in UTF-16 units and writes it as UTF-8, past the end of the buffer.*
+
 **R5 --- Performance pass (exploratory, after Phases 2 and 3).** The banner says
 the game "runs rather slowly in the browser". Phase 3's `nodeBench*` targets
 supply the game-logic half of the measurement (headless wasm vs `nativeBench`

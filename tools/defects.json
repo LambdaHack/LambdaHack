@@ -1701,6 +1701,20 @@
    "discovery": "review",
    "no_audit": "other:introduced-and-fixed-in-one-commit",
    "notes": "Found by a second review, of the fixes of 2026-12-22. Introduced with the answer to uncaught errors itself and fixed in the same commit before it was pushed, at first by keeping the lock until the page went. Watched so on 2026-12-23 in headless Firefox and Chromium, the reactor ran on under the lock and kept a processor core busy, for the 12 minutes of the longest watch, so now it is stopped. The deep mutant `page gate: a crashed game running on` replays the bug direction. A tier-1 record: the corpus root is tools/, and the case is the page gate's step 9."
+  },
+  {
+   "id": "url-options-core-01",
+   "program": "ts-src/src/url-options-core.ts",
+   "name": "a URL parameter's value was passed on whatever its characters, while the WASI shim tells the reactor the length of its argv in UTF-16 units and writes UTF-8, so that a value outside ASCII ran past the end of a buffer in the reactor's heap",
+   "family": "two-spellings",
+   "fix_rev": "self",
+   "trigger": "?fontset= with 14 CJK characters, for which 36 bytes are reserved and 64 written",
+   "ok": "such a value is ignored with a warning on the console: its case in url-options-core.test.ts passes, and the game starts",
+   "bug": "the banner said `LambdaHack failed to start: memory access out of bounds.` in Chromium and `index out of bounds` in Firefox",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
   }
  ]
 }

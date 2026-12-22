@@ -707,4 +707,10 @@ MUTANTS = [
      '../ts-src/src/url-options-core.ts',
      '  "7000",\n', '  "2000",\n',
      vitest('ts-src/src/url-options-core.test.ts', 'flag for flag')),
+    # A value outside ASCII passed on, for the shim to write past the buffer.
+    ("url-options-core: a value outside ASCII passed on",
+     '../ts-src/src/url-options-core.ts',
+     '    if (URL_OPTIONS.has(key) && /[^\\0-\\x7f]/.test(value)) {\n',
+     '    if (URL_OPTIONS.has(key) && /[^\\0-\\uffff]/.test(value)) {\n',
+     vitest('ts-src/src/url-options-core.test.ts', 'a value outside ASCII')),
 ]
