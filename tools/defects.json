@@ -1530,6 +1530,20 @@
    "notes": "Found by a second review, of the fixes of 2026-12-22. That clients move the saves is older than that day. The failure was not watched: in 24 games resumed before the fix from a save whose three client parts were emptied, its checksum right, every client said that it had moved the files, and both were there. No mutant: restorePart is given no path now. A tier-1 record: the corpus root is tools/, and the run plays the game."
   },
   {
+   "id": "Save-04",
+   "program": "engine-src/Game/LambdaHack/Common/Save.hs",
+   "name": "readSave took apart what the file holds before it compared the versions, so that a save of a version with another layout failed to decode and was reported by that error, not as one of an incompatible version",
+   "family": "other:check-after-use",
+   "fix_rev": "self",
+   "trigger": "readSave on a file of version 1.3.0 holding a Bool, read as 1.2.3",
+   "ok": "the versions are compared first: the case `a save from another version is refused by its version` passes natively and under make test-wasm",
+   "bug": "the error is `Data.Binary.Get.runGet at position 0: not enough bytes`",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Either way the save is moved aside and the previous one restored, if it can be read, so only the reason shown was wrong. Both directions were watched that day; the deep mutant `save: the version checked after the decoding` replays the bug direction. A tier-1 record: the corpus root is tools/, and the case is the test suite's."
+  },
+  {
    "id": "TieKnot-01",
    "program": "GameDefinition/game-src/TieKnot.hs",
    "name": "the lock on the saves was taken for the prefix of the command line, which overrideCmdline of the config file then replaced, so that a game refused by the lock and started again with another --savePrefix, as its message advises, locked that prefix and played on the savefile of the running one",

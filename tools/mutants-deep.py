@@ -549,6 +549,14 @@ MUTANTS = [
      'Just Save.SaveNotWritten{} ->'
      ' Save.bkpAllSaves corule clientOptions\n',
      SAVE_LOCK),
+    # What the file holds taken apart before the versions are compared: a save
+    # of another layout is reported as damaged.
+    ('save: the version checked after the decoding',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '    (vExe2, parts) <- strictDecodeEOF path\n',
+     '    (vExe2, parts@(_, _)) <- strictDecodeEOF path\n',
+     tasty('test', '$NF == "a save from another version is refused by its'
+                   ' version"')),
     # The lock file taken whether or not another process holds it: the second
     # game of testSaveLock plays on the savefile of the first.
     ('save lock: the lock of another process ignored',

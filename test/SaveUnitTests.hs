@@ -209,6 +209,17 @@ saveUnitTests = testGroup "saveUnitTests" $
         -- And none.
         Save.bkpSave file
         bothAside
+  , testCase "a save from another version is refused by its version" $
+      withScratch "version" $ \path -> do
+        let file = path "Game.sav"
+        -- Laid out differently, too, so that its decoding would fail.
+        File.encodeEOF file (makeVersion [1, 3, 0]) True
+        r <- Ex.try $ readParts file
+        case r of
+          Left (e :: Ex.SomeException) ->
+            assertBool ("the error names the versions: " ++ show e) $
+              "from an incompatible version 1.3.0" `isInfixOf` show e
+          Right res -> assertFailure $ "restored: " ++ show res
   ]
   ++ lockTests
 

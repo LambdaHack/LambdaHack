@@ -288,9 +288,12 @@ readSave :: Binary a
 readSave vExe1 path = do
   saveExists <- doesFileExist path
   if not saveExists then return Nothing else do
-    (vExe2, (serPart, cliParts)) <- strictDecodeEOF path
+    -- The parts are left undecoded until the version is checked, since
+    -- another version may lay them out differently.
+    (vExe2, parts) <- strictDecodeEOF path
     if compatibleVersion vExe1 vExe2
     then do
+      let !(serPart, cliParts) = parts
       s <- decodePart serPart
       return $ Just (s, cliParts)
     else do
