@@ -4605,9 +4605,11 @@ four, and the two it leaves are (1) and (2).*
   (`MonadClientUI.hs:{spointer = K.kmpPointer`) --- so in the browser, each
   keystroke clobbers the remembered pointer. Traced every `spointer` consumer
   (three in `HandleHumanGlobalM.hs`, three in `HandleHumanLocalM.hs`, one each
-  in `HandleHelperM.hs` and `SlideshowM.hs`) --- the list is exhaustive,
-  by repo-wide grep for `getsSession spointer`, which the probe
-  under this bullet counts. Every one of them reads `spointer` only
+  in `HandleHelperM.hs` and `SlideshowM.hs`; four of the six in the first two
+  read it through `HandleHelperM.hs:pointerOnMap ::`) --- the list
+  is exhaustive, by repo-wide grep for `getsSession spointer` and for the uses
+  of `pointerOnMap`, which the probe under this bullet counts together, the read
+  in `pointerOnMap` included. Every one of them reads `spointer` only
   on a mouse-button release, and the triggering mouse KMP itself sets `spointer`
   correctly first, so there is no observable difference today. Six reach
   that read from the mouse bindings themselves
@@ -4624,7 +4626,7 @@ four, and the two it leaves are (1) and (2).*
   **any future key binding for a `*WithPointer`/`ByArea` command would behave
   differently on web.** 0.1's `InputDecision` should document the invariant.
 
-<!-- probe: git -C .. grep -h 'getsSession spointer' -- '*.hs' | wc -l :: 8 -->
+<!-- probe: git -C .. grep -hE 'getsSession spointer|[-=>] pointerOnMap' -- '*.hs' | wc -l :: 9 -->
 - **Key auto-repeat.** Neither side filters it:
   `Sdl.hs:handleEvent e = case SDL.eventPayload e of` accepts every `Pressed`
   event without consulting the repeat flag; the browser keydown listener

@@ -1296,14 +1296,10 @@ aimPointerFloorHuman :: MonadClientUI m => m ()
 aimPointerFloorHuman = aimPointerFloorLoud True
 
 aimPointerFloorLoud :: MonadClientUI m => Bool -> m ()
-aimPointerFloorLoud loud = do
-  COps{corule=RuleContent{rWidthMax, rHeightMax}} <- getsState scops
-  lidV <- viewedLevelUI
-  -- Not @ScreenContent@, because not drawing here.
-  pUI <- getsSession spointer
-  let p = squareToMap $ uiToSquare pUI
-  if insideP (0, 0, rWidthMax - 1, rHeightMax - 1) p
-  then do
+aimPointerFloorLoud loud = pointerOnMap >>= \case
+  Nothing -> stopPlayBack
+  Just p -> do
+    lidV <- viewedLevelUI
     oldXhair <- getsSession sxhair
     let sxhair = Just $ TPoint TUnknown lidV p
         sxhairMoused = sxhair /= oldXhair
@@ -1318,19 +1314,14 @@ aimPointerFloorLoud loud = do
            , sxhairMoused }
     setXHairFromGUI sxhair
     when loud doLook
-  else stopPlayBack
 
 -- * AimPointerEnemy
 
 aimPointerEnemyHuman :: MonadClientUI m => m ()
-aimPointerEnemyHuman = do
-  COps{corule=RuleContent{rWidthMax, rHeightMax}} <- getsState scops
-  lidV <- viewedLevelUI
-  -- Not @ScreenContent@, because not drawing here.
-  pUI <- getsSession spointer
-  let p = squareToMap $ uiToSquare pUI
-  if insideP (0, 0, rWidthMax - 1, rHeightMax - 1) p
-  then do
+aimPointerEnemyHuman = pointerOnMap >>= \case
+  Nothing -> stopPlayBack
+  Just p -> do
+    lidV <- viewedLevelUI
     bsAll <- getsState $ actorAssocs (const True) lidV
     oldXhair <- getsSession sxhair
     side <- getsClient sside
@@ -1357,4 +1348,3 @@ aimPointerEnemyHuman = do
            , sxhairMoused }
     setXHairFromGUI sxhair
     doLook
-  else stopPlayBack

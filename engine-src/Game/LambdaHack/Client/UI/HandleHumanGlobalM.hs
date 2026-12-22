@@ -1266,13 +1266,9 @@ verifyToolEffect lid store itemFull = do
 -- | Try to alter a tile using a feature under the pointer.
 alterWithPointerHuman :: MonadClientUI m
                       => ActorId -> m (FailOrCmd RequestTimed)
-alterWithPointerHuman leader = do
-  COps{corule=RuleContent{rWidthMax, rHeightMax}} <- getsState scops
-  pUI <- getsSession spointer
-  let p = squareToMap $ uiToSquare pUI
-  if insideP (0, 0, rWidthMax - 1, rHeightMax - 1) p
-  then alterTileAtPos leader p
-  else failWith "never mind"
+alterWithPointerHuman leader = pointerOnMap >>= \case
+  Nothing -> failWith "never mind"
+  Just p -> alterTileAtPos leader p
 
 -- * CloseDir
 
@@ -1355,10 +1351,7 @@ pickPoint leader verb = do
   slides <- reportToSlideshow [K.escKM]
   km <- getConfirms ColorFull keys slides
   case K.key km of
-    K.LeftButtonRelease -> do
-      pUI <- getsSession spointer
-      let p = squareToMap $ uiToSquare pUI
-      return $ Just p
+    K.LeftButtonRelease -> pointerOnMap
     _ -> return $ shift (bpos b) <$> K.handleDir dirKeys km
 
 -- * Help

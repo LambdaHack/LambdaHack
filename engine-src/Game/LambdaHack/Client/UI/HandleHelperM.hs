@@ -3,7 +3,7 @@ module Game.LambdaHack.Client.UI.HandleHelperM
   ( FailError, showFailError, MError, mergeMError, FailOrCmd, failWith
   , failSer, failMsg, weaveJust
   , pointmanCycle, pointmanCycleLevel, partyAfterLeader
-  , pickLeader, doLook, pickLeaderWithPointer
+  , pickLeader, doLook, pickLeaderWithPointer, pointerOnMap
   , itemOverlay, skillsOverlay, placesFromState, placesOverlay
   , factionsFromState, factionsOverlay
   , describeMode, modesOverlay
@@ -67,6 +67,7 @@ import qualified Game.LambdaHack.Content.FactionKind as FK
 import qualified Game.LambdaHack.Content.ItemKind as IK
 import qualified Game.LambdaHack.Content.ModeKind as MK
 import qualified Game.LambdaHack.Content.PlaceKind as PK
+import           Game.LambdaHack.Content.RuleKind
 import qualified Game.LambdaHack.Content.TileKind as TK
 import qualified Game.LambdaHack.Definition.Ability as Ability
 import qualified Game.LambdaHack.Definition.Color as Color
@@ -254,6 +255,17 @@ pickLeaderWithPointer leader = do
          case find (\(_, b, _) -> bpos b == p) oursUI of
            Nothing -> failMsg "not pointing at an actor"
            Just (aid, b, _) -> pick (aid, b)
+
+-- | The map position under the pointer, if the pointer is on the map.
+pointerOnMap :: MonadClientUI m => m (Maybe Point)
+pointerOnMap = do
+  -- Not @ScreenContent@, because not drawing here.
+  COps{corule=RuleContent{rWidthMax, rHeightMax}} <- getsState scops
+  pUI <- getsSession spointer
+  let p = squareToMap $ uiToSquare pUI
+  return $! if insideP (0, 0, rWidthMax - 1, rHeightMax - 1) p
+            then Just p
+            else Nothing
 
 itemOverlayFromState :: LevelId -> [(ItemId, ItemQuant)] -> Bool
                      -> CCUI -> FactionId -> DiscoveryBenefit -> FontSetup

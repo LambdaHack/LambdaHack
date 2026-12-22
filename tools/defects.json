@@ -2085,6 +2085,20 @@
    "harm": "unknown",
    "notes": "Found by the code review of 2026-12-22; older than the year it covered. Watched that day in both directions under Xvfb with a preloaded SDL_GetWindowSize, no high-DPI display being at hand. A tier-1 record: no suite creates a window.",
    "discovery": "review"
+  },
+  {
+   "id": "HandleHumanGlobalM-01",
+   "program": "engine-src/Game/LambdaHack/Client/UI/HandleHumanGlobalM.hs",
+   "name": "a click on the message line, in answer to where to modify or close, crashed the game",
+   "family": "domain-unchecked",
+   "fix_rev": "self",
+   "trigger": "the modify command, then a click above the map",
+   "ok": "the command ends with `never mind`",
+   "bug": "the case `alterDir: a click outside the map picks no square` failed on the assertion `invalid point coordinates`, for (0,-1)",
+   "proved": "ran",
+   "harm": "unknown",
+   "notes": "Found by the code review of 2026-12-22. A tier-1 record: the corpus root is tools/, and the case is the test suite's.",
+   "discovery": "review"
   }
  ]
 }

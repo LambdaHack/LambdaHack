@@ -408,6 +408,12 @@ MUTANTS = [
      '../test/Spec.hs', '  setSpeedupHackXSize stubWidth\n', '',
      tasty('test', '$NF == "contract AS7: promptGetKey draws a HUD frame on'
            ' the stub board"')),
+    # A click on the message line taken for one on the map: the point is in row
+    # -1, which Point's assertion refuses.
+    ('pickPoint: a click outside the map picking a square',
+     '../engine-src/Game/LambdaHack/Client/UI/HandleHelperM.hs',
+     '  return $! if insideP (0, 0, rWidthMax - 1, rHeightMax - 1) p\n',
+     '  return $! if True\n', tasty('test', 'picks no square')),
     # MonadClientUI-01 put back: getFontSetup resolving the fonts at every
     # call, which without the font table fails with "Font not defined".
     ('fonts: getFontSetup resolving the fonts at every call',

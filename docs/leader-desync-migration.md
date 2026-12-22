@@ -1697,7 +1697,7 @@ then re-derived independently; the last column is the part no tool checks.
 | `chooseItemMenuHuman` | `HandleHumanGlobalM` | mint | --- | --- | nowhere; witness only |
 | `projectHuman` | `HandleHumanGlobalM` | mint | --- | --- | at the top; `projectItem` keeps its pinned id |
 | `applyHuman` | `HandleHumanGlobalM` | mint | --- | --- | at the top |
-| `alterDirHuman` | `HandleHumanGlobalM` | mint | in `pickPoint`, called at `HandleHumanGlobalM.hs:alterDirHuman leader = pickPoint leader "modify"` | `HandleHumanGlobalM.hs:Just p -> alterTileAtPos leader p` | after the wait; no pre-wait use to keep |
+| `alterDirHuman` | `HandleHumanGlobalM` | mint | in `pickPoint`, called at `HandleHumanGlobalM.hs:alterDirHuman leader = pickPoint leader "modify"` | `alterTileAtPos`, in the `case` on that result | after the wait; no pre-wait use to keep |
 | `closeDirHuman` | `HandleHumanGlobalM` | mint | in `pickPoint`, called at `HandleHumanGlobalM.hs:pickPoint leader "close"` | `HandleHumanGlobalM.hs:Just p -> closeTileAtPos leader p` | after the wait; the top of `HandleHumanGlobalM.hs:closeDirHuman leader = do` keeps its read |
 | `pickPoint` | `HandleHumanGlobalM` | inherit | `HandleHumanGlobalM.hs:km <- getConfirms ColorFull keys slides` | `HandleHumanGlobalM.hs:return $ shift (bpos b)` | after the wait; move the body read under `HandleHumanGlobalM.hs:pickPoint leader verb = do` down |
 | `moveItemHuman` | `HandleHumanGlobalM` | mint | --- | --- | at the top |

@@ -112,4 +112,14 @@ handleHumanGlobalMUnitTests = testGroup "handleHumanGlobalMUnitTests"
               , Just testActorId)
             , ("*there is no way to activate or modify a wall*"
               , Just testActorId) )
+  , testCase "alterDir: a click outside the map picks no square" $ do
+      -- The stub's pointer is at the origin of the screen, in the message
+      -- line, which is above the map.
+      let testFn = do
+            modifySession enlargeScreen
+            either showFailError (const "a request")
+              <$> alterDirHuman testActorId
+      cli <- scriptedCliState partyCliStateWalkable [K.leftButtonReleaseKM]
+      (result, _) <- executorCli testFn cli
+      result @?= "*never mind*"
   ]
