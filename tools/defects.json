@@ -2043,6 +2043,20 @@
    "harm": "unknown",
    "notes": "Found by the code review of 2026-12-22.",
    "discovery": "review"
+  },
+  {
+   "id": "lint-and-test-suites-04",
+   "program": ".github/workflows/lint-and-test-suites.yml",
+   "name": "the playtest job fell back to a build tree made under another cabal file, so CI's only optimized native build could be of objects compiled with other flags or embedding other fonts",
+   "family": "unverified-state",
+   "fix_rev": "self",
+   "trigger": "a push that adds a font to those the game embeds, or changes a flag that takes a value, in LambdaHack.cabal",
+   "ok": "the build tree is restored only under the same LambdaHack.cabal and cabal.project, and the store also under another",
+   "bug": "the newest build tree under the same GHC was restored, and GHC recompiled no module for either change",
+   "proved": "ran",
+   "harm": "unknown",
+   "notes": "Found by the code review of 2026-12-22, which watched GHC 9.12.4 recompile nothing in toys of both shapes; no run of the workflow was read.",
+   "discovery": "review"
   }
  ]
 }

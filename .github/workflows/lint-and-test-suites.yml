@@ -73,17 +73,24 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           echo "$HOME/.cabal/bin" >> "$GITHUB_PATH"
       # A key per commit, since a cache is saved under a key once and never
-      # overwritten, so a fixed key would serve the first run's build for good;
-      # a run restores the newest under its cabal file, else under its GHC.
+      # overwritten, so a fixed key would serve the first run's build for good.
+      # A run restores the newest store under its cabal file, else under its
+      # GHC, but a build tree only under its cabal files: GHC recompiles nothing
+      # for a changed flag that takes a value, nor for a font added to those the
+      # game embeds.
       - uses: actions/cache@v4
         with:
-          path: |
-            ${{ steps.setup.outputs.cabal-store }}
-            dist-newstyle
-          key: playtest-${{ runner.os }}-ghc-${{ steps.setup.outputs.ghc-version }}-${{ hashFiles('LambdaHack.cabal') }}-${{ github.sha }}
+          path: ${{ steps.setup.outputs.cabal-store }}
+          key: playtest-store-${{ runner.os }}-ghc-${{ steps.setup.outputs.ghc-version }}-${{ hashFiles('LambdaHack.cabal') }}-${{ github.sha }}
           restore-keys: |
-            playtest-${{ runner.os }}-ghc-${{ steps.setup.outputs.ghc-version }}-${{ hashFiles('LambdaHack.cabal') }}-
-            playtest-${{ runner.os }}-ghc-${{ steps.setup.outputs.ghc-version }}-
+            playtest-store-${{ runner.os }}-ghc-${{ steps.setup.outputs.ghc-version }}-${{ hashFiles('LambdaHack.cabal') }}-
+            playtest-store-${{ runner.os }}-ghc-${{ steps.setup.outputs.ghc-version }}-
+      - uses: actions/cache@v4
+        with:
+          path: dist-newstyle
+          key: playtest-dist-${{ runner.os }}-ghc-${{ steps.setup.outputs.ghc-version }}-${{ hashFiles('LambdaHack.cabal', 'cabal.project') }}-${{ github.sha }}
+          restore-keys: |
+            playtest-dist-${{ runner.os }}-ghc-${{ steps.setup.outputs.ghc-version }}-${{ hashFiles('LambdaHack.cabal', 'cabal.project') }}-
       # --enable-optimization is stated rather than inherited from cabal's
       # default, which a checkout without cabal.project.local supplies
       # anyway: this build is the whole of the repo's optimized coverage --
