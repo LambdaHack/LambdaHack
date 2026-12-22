@@ -789,4 +789,11 @@ MUTANTS = [
      '../ts-src/src/terminal.ts',
      '    cols = 0;\n', '',
      vitest('ts-src/src/terminal-paint.test.ts', 'gets the last frame whole')),
+    # The movements of the wheel not added up: one too small for a notch is
+    # lost.
+    ('terminal-core: the small movements of the wheel dropped',
+     '../ts-src/src/terminal-core.ts',
+     '  const sum = rest * moved > 0 ? rest + moved : moved;\n',
+     '  const sum = moved;\n',
+     vitest('ts-src/src/terminal-core.test.ts', 'adds small movements up')),
 ]

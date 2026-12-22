@@ -20,9 +20,11 @@ import {
   cellRunOps,
   faceBaseline,
   pointerPoint,
+  wheelTurn,
   type CellMetrics,
   type DrawOp,
   type Face,
+  type WheelState,
 } from "./terminal-core.js";
 import {
   NO_OVERLAYS,
@@ -64,7 +66,8 @@ const OVERLAY_FACES: readonly OverlayFace[] = [
 export type KeyHandler = (e: KeyboardEvent) => void;
 
 // x is the 0-based PointUI column, in half-cells as Sdl.hs's pointTranslate
-// gives it, and y the 0-based screen row.
+// gives it, and y the 0-based screen row; deltaY is 1 for a turn downwards and
+// -1 for one upwards.
 export type WheelHandler = (
   x: number,
   y: number,
@@ -459,13 +462,19 @@ export function mountTerminal(
   // Control wheel turn is the browser's zoom and is left to it, as
   // InputDecision.hs's browserKeys leaves it the Control zoom keys; a menu,
   // which takes a wheel turn whatever its modifiers, gets none with Control
-  // here.
+  // here. A notch of the wheel is 120 in wheelDeltaY in Chromium and Firefox
+  // alike, but in deltaY 120 pixels in the one and 6 lines in the other, as
+  // measured on Linux.
+  let wheel: WheelState = { rest: 0, time: -Infinity };
   canvas.addEventListener(
     "wheel",
     (e) => {
       if (e.ctrlKey) return;
+      const { wheelDeltaY } = e as WheelEvent & { wheelDeltaY: number };
+      const { turn, state } = wheelTurn(wheel, -wheelDeltaY / 120, e.timeStamp);
+      wheel = state;
       const p = pointUnder(e);
-      if (p) onWheel(p.x, p.y, e.deltaY, ...mods(e));
+      if (turn !== 0 && p) onWheel(p.x, p.y, turn, ...mods(e));
       e.preventDefault();
       e.stopPropagation();
     },

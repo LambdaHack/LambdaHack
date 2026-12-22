@@ -115,19 +115,24 @@ describe("mouse forwarding", () => {
     clientX: 100 + halfCol * 16 + 3,
     clientY: 50 + row * 32 + 3,
   });
-  it("forwards a wheel turn with its point and delta, and stops the page scrolling", async () => {
+  // A wheel event as a browser reports a movement of so many notches down,
+  // jsdom lacking wheelDeltaY.
+  const moved = (notches: number, init: WheelEventInit = {}) =>
+    Object.assign(new WheelEvent("wheel", { ...LIVE, ...at(5, 1), ...init }), {
+      wheelDeltaY: -120 * notches,
+    });
+  it("forwards a wheel turn with its point and direction, and stops the page scrolling", async () => {
     const { canvas, onWheel } = await mount();
-    const e = fire(
-      canvas,
-      new WheelEvent("wheel", {
-        ...LIVE,
-        deltaY: -3,
-        shiftKey: true,
-        ...at(5, 1),
-      }),
-    );
-    expect(onWheel.mock.calls).toEqual([[5, 1, -3, false, true, false, false]]);
+    const e = fire(canvas, moved(-1, { shiftKey: true }));
+    expect(onWheel.mock.calls).toEqual([[5, 1, -1, false, true, false, false]]);
     expect(e.defaultPrevented).toBe(true);
+  });
+  it("forwards small movements of the wheel once they make a notch, and none scrolls the page", async () => {
+    const { canvas, onWheel } = await mount();
+    fire(canvas, moved(1));
+    const parts = [0.4, 0.4, 0.4].map((n) => fire(canvas, moved(n)));
+    expect(onWheel.mock.calls.map((c) => c[2])).toEqual([1, 1]);
+    expect(parts.map((e) => e.defaultPrevented)).toEqual([true, true, true]);
   });
   it("leaves a Control wheel turn, the browser's zoom, to the browser", async () => {
     const { canvas, onWheel } = await mount();

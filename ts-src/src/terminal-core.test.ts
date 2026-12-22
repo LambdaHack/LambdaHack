@@ -5,6 +5,7 @@ import {
   resolveFg,
   glyph,
   styledCell,
+  wheelTurn,
   altModifier,
   cellPosition,
   cellMetrics,
@@ -255,5 +256,42 @@ describe("altModifier (AltGr counts as Alt, as in Sdl.hs and Dom.hs)", () => {
   });
   it("is false with neither held", () => {
     expect(altModifier(ev(false, false))).toBe(false);
+  });
+});
+
+describe("wheelTurn (the wheel's movements into the engine's turns)", () => {
+  // The turns of movements given in notches, each 10 ms after the one before,
+  // or after the time given.
+  const turns = (...moves: (number | [number, number])[]) => {
+    let state = { rest: 0, time: -Infinity };
+    let now = 0;
+    return moves.map((m) => {
+      const [moved, after] = typeof m === "number" ? [m, 10] : m;
+      now += after;
+      const r = wheelTurn(state, moved, now);
+      state = r.state;
+      return r.turn || 0; // for a -0
+    });
+  };
+  it("makes a turn of each whole notch, however fast they come", () => {
+    expect(turns(1, 1, 1, -1, -1)).toEqual([1, 1, 1, -1, -1]);
+  });
+  it("adds small movements up to a turn a notch", () => {
+    expect(turns(1, 0.25, 0.25, 0.25, 0.25, 0.25)).toEqual([1, 0, 0, 0, 1, 0]);
+    expect(turns(-1, -0.6, -0.6, -0.9)).toEqual([-1, 0, -1, -1]);
+  });
+  it("starts from nothing where the direction changes", () => {
+    expect(turns(1, 0.9, -0.2, 0.9, 0.2)).toEqual([1, 0, 0, 0, 1]);
+  });
+  it("makes one turn of a movement of several notches, as Sdl.hs one key", () => {
+    expect(turns(1, 3, 0.5, 0.5)).toEqual([1, 1, 0, 1]);
+  });
+  it("makes a turn of any movement after a pause, and no part of the next", () => {
+    expect(turns(0.1, [0.1, 201], [0.1, 200], [-0.1, 300], 0.95)).toEqual([
+      1, 1, 0, -1, 0,
+    ]);
+  });
+  it("makes nothing of a movement to the side", () => {
+    expect(turns(1, 0.9, 0, 0.1)).toEqual([1, 0, 0, 1]);
   });
 });

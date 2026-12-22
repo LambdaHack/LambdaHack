@@ -2,8 +2,9 @@
 // AttrCharW32 cell words into glyphs + colors and runs of them into draw ops,
 // each text in a face, a face's ascent and descent into its baseline in a cell,
 // frame indices into screen cells, pointer pixels into the engine's points,
-// and a pointer event's modifiers into the engine's Alt. No DOM, no wasm: the
-// loader and the actual drawing are thin wiring around these functions.
+// the wheel's movements into turns and a pointer event's modifiers into the
+// engine's Alt. No DOM, no wasm: the loader and the actual drawing are thin
+// wiring around these functions.
 //
 // Encoding (see LambdaHack's Definition/Color.hs attrCharToW32):
 //   char codepoint = w >>> 16 ; fg = (w >>> 8) & 0xFF ; bg = w & 0xFF
@@ -269,4 +270,36 @@ export function pointerPoint(
       canvasHeight / m.boxSize,
     ),
   };
+}
+
+/** What the wheel moved since its last turn, in notches, and when it moved. */
+export interface WheelState {
+  rest: number;
+  time: number;
+}
+
+// How long the wheel stands still, in milliseconds, before its next movement
+// counts as a new one.
+const WHEEL_PAUSE_MS = 200;
+
+/**
+ * The turn a movement of the wheel makes, 1 downwards, -1 upwards and 0 where
+ * it makes none, and the state it leaves. `moved` is in notches, positive
+ * downwards, and `time` in milliseconds. A touchpad's movement comes in many
+ * small parts, which are added up to whole notches, one direction at a time, as
+ * SDL adds them. After a pause any part is a turn: OS X reports a slow notch of
+ * a mouse as a fraction of one.
+ */
+export function wheelTurn(
+  { rest, time: last }: WheelState,
+  moved: number,
+  time: number,
+): { turn: number; state: WheelState } {
+  if (moved === 0) return { turn: 0, state: { rest, time: last } };
+  if (time - last > WHEEL_PAUSE_MS) {
+    return { turn: Math.sign(moved), state: { rest: 0, time } };
+  }
+  const sum = rest * moved > 0 ? rest + moved : moved;
+  const notches = Math.trunc(sum);
+  return { turn: Math.sign(notches), state: { rest: sum - notches, time } };
 }

@@ -56,8 +56,9 @@ decideKey modifier key = KeyDecision
 browserKeys :: String
 browserKeys = "+-0"
 
--- | Decide a wheel turn, given the DOM @WheelEvent.deltaY@. Only a delta
--- beyond a small epsilon counts, to filter out zero-delta glitches.
+-- | Decide a wheel turn, given a delta of the sign of the DOM
+-- @WheelEvent.deltaY@. Only a delta beyond a small epsilon counts, to filter
+-- out zero-delta glitches.
 decideWheel :: Double -> Maybe K.Key
 decideWheel deltaY
   | deltaY < -0.01 = Just K.WheelNorth

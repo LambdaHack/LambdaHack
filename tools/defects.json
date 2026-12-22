@@ -1869,6 +1869,20 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the code review of 2026-12-22 over the year's diff. No browser was run with a mixed cache. The wasm page was not public by then, so no player met it. A tier-1 record: the corpus root is tools/, and the case is vitest's."
+  },
+  {
+   "id": "terminal-07",
+   "program": "ts-src/src/terminal.ts",
+   "name": "each wheel event was given to the game as a whole turn, however small its movement, so that a touchpad, which sends a movement in many small events, raced through the menus",
+   "family": "scan-for-parse",
+   "fix_rev": "self",
+   "trigger": "40 wheel events of 5 pixels each in Firefox",
+   "ok": "the movements add up to whole notches: the cases of wheelTurn in terminal-core.test.ts pass, and the game gets 5 turns",
+   "bug": "the game got 40 turns",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. In headless Chromium a WebDriver wheel event counts as a notch whatever its movement, so the numbers are of Firefox. Whether a touchpad now moves the menus well is for Mikolaj to try. A tier-1 record: the corpus root is tools/, and the case is vitest's."
   }
  ]
 }

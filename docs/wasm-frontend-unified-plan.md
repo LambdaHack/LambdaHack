@@ -4633,7 +4633,9 @@ four, and the two it leaves are (1) and (2).*
   on `mouseWheelEventDirection`/`ScrollFlipped`
   (`Sdl.hs:= SDL.mouseWheelEventPos`); browsers normalize direction
   into `deltaY` before the event reaches script. Handled at different layers,
-  same result.
+  same result. *Noted 2026-12-22: nor does a browser add small movements up
+  into notches, as SDL does, so the page does
+  it (`terminal-core.ts:export function wheelTurn(`).*
 - **Window-close semantics.** SDL's close/quit path deliberately exits without
   a fresh save (`forceShutdown`; the `display` comment
   at `Sdl.hs:a forced shutdown,` spells out why) --- so a closed browser tab
