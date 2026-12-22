@@ -50,13 +50,9 @@ make build-ts           # build the TS harness in ts-src/; deploy it, the
 make serve-wasm         # serve ../lambdahack.github.io locally on :8080
 make run-wasm           # open in firefox
 make page-gate          # the page as deployed, loaded in headless firefox
-                        # and chromium: boots, its WASI shim logging no
-                        # debug line, paints without subpixel antialiasing,
-                        # repaints on a key and submits overlays, refuses to
-                        # play in a second tab and where it is denied its
-                        # storage; loaded again without its overlay fonts'
-                        # files, warns of a failed font and still draws
-                        # overlay text
+                        # and chromium: boots, paints, takes keys and says
+                        # why no game starts or how it ended; the header of
+                        # ts-src/page-gate.mjs lists what it asserts
 make test-reactor       # ts-src/run-wasm-game.mjs under node: a game run
                         # to its end under --frontendNull, then the
                         # reactor's exports, called as the page calls them

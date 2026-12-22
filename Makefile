@@ -450,13 +450,9 @@ test-ts: $(NPM_CI)
 	npm run typecheck && npm run format:check && npm test
 
 # The deployed-page gate: the page as build-ts would deploy it, in a scratch
-# directory, loaded in headless Firefox and headless Chromium and required
-# to boot, its WASI shim logging no debug line, paint without subpixel
-# antialiasing, repaint on a key, submit overlays and refuse to play in a second
-# tab and where it is denied its storage in each, and, loaded again without
-# its overlay fonts' files, to warn of a failed font and still draw overlay
-# text (ts-src/page-gate.mjs says how). Local only, by ruling; run before every
-# browser landing.
+# directory, loaded in headless Firefox and headless Chromium and required to do
+# in each what the header of ts-src/page-gate.mjs lists. Local only, by ruling;
+# run before every browser landing.
 page-gate: build-wasm-tailcall $(NPM_CI)
 	$(TAILCALL_ENV) && \
 	T=$$(mktemp -d) && \

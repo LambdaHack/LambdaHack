@@ -257,6 +257,24 @@ MUTANTS = [
      '../ts-src/src/loader.ts',
      '    : !options.benchmark && !hasStorage(() => localStorage)\n',
      '    : false\n', PAGE_GATE),
+    # The game given its keys after its end, too: lhKey keeps F5 from the
+    # browser.
+    ('page gate: an ended game still taking the keys',
+     '../ts-src/src/loader.ts',
+     '      if (playing) lh.lhKey(e);\n',
+     '      lh.lhKey(e);\n', PAGE_GATE),
+    # No listener for the errors that nothing on the page catches: the planted
+    # throw leaves the banner as it was.
+    ('page gate: a fault on a later tick not told',
+     '../ts-src/src/loader.ts',
+     '  const fault = uncaughtError(window).catch((e: unknown) =>\n',
+     '  const fault = uncaughtError(new EventTarget()).catch((e: unknown) =>\n',
+     PAGE_GATE),
+    # The glue left able to enter the reactor of a game that has ended: after the
+    # planted throw its scheduler goes on.
+    ('page gate: a crashed game running on', '../ts-src/src/loader.ts',
+     '    for (const name in importExports) importExports[name] = () => {};\n',
+     '', PAGE_GATE),
     # Every child in the gate's own process group: the exit handler's kill of
     # each child's group finds none, so every variant leaves the server and the
     # browsers running.

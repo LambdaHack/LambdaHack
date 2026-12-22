@@ -31,6 +31,7 @@ import {
   hasTailCalls,
 } from "./wasm-features-core.js";
 import { ALREADY_RUNNING, whenShown, withSaveLock } from "./save-lock-core.js";
+import { uncaughtError } from "./uncaught-core.js";
 
 interface LhExports {
   memory: WebAssembly.Memory;
@@ -121,12 +122,21 @@ async function main(): Promise<void> {
 
   const lh = inst.exports as unknown as LhExports;
   const timer = options.benchmark ? frameTimer() : undefined;
+  // Until the game ends, input is the game's. After that lhKey would still keep
+  // from the browser the very keys that reload the page.
+  let playing = true;
   const term = mountTerminal(
     screen,
     () => lh.memory,
-    (e) => lh.lhKey(e),
-    (...a) => void lh.lhWheel(...a),
-    (...a) => void lh.lhMouseUp(...a),
+    (e) => {
+      if (playing) lh.lhKey(e);
+    },
+    (...a) => {
+      if (playing) void lh.lhWheel(...a);
+    },
+    (...a) => {
+      if (playing) void lh.lhMouseUp(...a);
+    },
     timer,
   );
   globalThis.lhSubmitOverlays = (addr, len, w) =>
@@ -160,32 +170,51 @@ async function main(): Promise<void> {
   // before, so it stays visible for the whole duration of a slow load.
   document.getElementById("status")?.remove();
   // lhStart's promise settles when the game ends: resolved is a finished game,
-  // Main.hs's lhStart catching a clean exit's ExitSuccess, and rejected is
-  // a crash. The page says which, since its screen goes on showing the last
-  // frame. A rejection before the page is configured, with allowlisted URL
-  // parameters given, is taken for the game refusing them: its options parser
-  // rejecting a value, or a fontset it parsed failing to resolve; the page
-  // names them, the engine's own message going to the console. In the benchmark
-  // mode the frame timings are reported however the game ended.
-  const report = () => {
+  // Main.hs's lhStart catching a clean exit's ExitSuccess, and rejected is a
+  // crash. A fault that escapes the promise is a crash, too, and the promise
+  // may never settle then. The page says which, since its screen goes on
+  // showing the last frame. A rejection before the page is configured, with
+  // allowlisted URL parameters given, is taken for the game refusing them:
+  // its options parser rejecting a value, or a fontset it parsed failing
+  // to resolve; the page names them, the engine's own message going to the
+  // console. In the benchmark mode the frame timings are reported however the
+  // game ended.
+  const end = (say: () => void) => {
+    // What follows the first end follows from it.
+    if (!playing) return;
+    playing = false;
     if (timer)
       console.log("LambdaHack:", timingReport(summarize(timer.samples)));
+    say();
   };
-  await lh.lhStart().then(
-    () => {
-      report();
-      showEnd(FINISHED);
-    },
-    (e: unknown) => {
-      report();
-      if (configured || options.params.length === 0) {
-        showFailure("The game crashed", e, " Reload the page to play again.");
-      } else {
-        console.error(e);
-        showEnd(rejectionMessage(options.params), RED);
-      }
-    },
+  const crashed = (e: unknown) =>
+    showFailure("The game crashed", e, " Reload the page to play again.");
+  const fault = uncaughtError(window).catch((e: unknown) =>
+    end(() => crashed(e)),
   );
+  try {
+    await Promise.race([
+      fault,
+      lh.lhStart().then(
+        () => end(() => showEnd(FINISHED)),
+        (e: unknown) =>
+          end(() => {
+            if (configured || options.params.length === 0) crashed(e);
+            else {
+              console.error(e);
+              showEnd(rejectionMessage(options.params), RED);
+            }
+          }),
+      ),
+    ]);
+  } finally {
+    playing = false;
+    // The glue enters the reactor by these, and after an error that escapes the
+    // promise it would go on: the reactor would keep a processor core busy
+    // until the page goes and could write a save beside the game of another
+    // tab, the save lock being let go here.
+    for (const name in importExports) importExports[name] = () => {};
+  }
 }
 
 const FINISHED = "The game has ended. Reload the page to play again.";

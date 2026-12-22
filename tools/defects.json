@@ -1658,6 +1658,49 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the console review of the browser build on 2026-12-03, whose params scenario loaded ?fontset=nosuch and captured the three lines in the console of both browsers. The fix sorts the font errors by Mikolaj's rulings of 2026-12-03: what the config file alone gets wrong is found at its load by validateFonts, asserted absent from the shipped config and reported through configError for the player's file; what only a launch option brings is a plain line from resolveFonts; what neither can reach keeps its blame. Watched failing before the fix on an unoptimized build. A tier-1 record: the corpus root is tools/, the cases are the test suite's."
+  },
+  {
+   "id": "loader-03",
+   "program": "ts-src/src/loader.ts",
+   "name": "once the game had ended the page went on giving each key to lhKey, which keeps nearly every key from the browser, so that F5 and Control-R did nothing under a banner that asks for a reload",
+   "family": "unverified-state",
+   "fix_rev": "self",
+   "trigger": "the page loaded with ?fontset=nosuch, which the game refuses, and F5 pressed on its screen",
+   "ok": "the loader gives the game no input after its end, and the page gate's step on an ended game passes in both browsers",
+   "bug": "F5 arrived with its default prevented in both browsers",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is the page gate's step 8."
+  },
+  {
+   "id": "loader-04",
+   "program": "ts-src/src/loader.ts",
+   "name": "the loader watched lhStart's promise alone, which a wasm trap or a throw out of an import in a later task of the RTS scheduler never settles, so that the screen froze and the page said nothing",
+   "family": "quiet-failure",
+   "fix_rev": "self",
+   "trigger": "a throw out of the import that submits the fifth frame, and the wasm memory overwritten while the game plays, which traps",
+   "ok": "the banner says that the game crashed, with the error's message, on the first error or rejection that nothing on the page catches: the page gate's step on a planted fault and the cases of uncaught-core.test.ts pass",
+   "bug": "the banner kept its welcome text, the error only in the console, as an unhandledrejection event in both browsers",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. An event that carries no error, as the notice of a ResizeObserver's loop, and an error of a browser extension's script end no game. A tier-1 record: the corpus root is tools/, and the case is the page gate's step 9."
+  },
+  {
+   "id": "loader-06",
+   "program": "ts-src/src/loader.ts",
+   "name": "the first uncaught error ended the loader's wait for the game and with it the lock on the saves, while the reactor runs on after such an error and could write a save beside the game of a second tab",
+   "family": "other:released-too-early",
+   "fix_rev": "self",
+   "trigger": "a throw out of the import that submits the fifth frame, then the tasks by which the glue enters the reactor counted",
+   "ok": "the glue enters the reactor no more once the game has ended, however it ended: the page gate's step on a planted fault passes in both browsers",
+   "bug": "no lock was held, a save under way at the throw was written 72 to 168 ms after it, and a second tab played on the same saves",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "no_audit": "other:introduced-and-fixed-in-one-commit",
+   "notes": "Found by a second review, of the fixes of 2026-12-22. Introduced with the answer to uncaught errors itself and fixed in the same commit before it was pushed, at first by keeping the lock until the page went. Watched so on 2026-12-23 in headless Firefox and Chromium, the reactor ran on under the lock and kept a processor core busy, for the 12 minutes of the longest watch, so now it is stopped. The deep mutant `page gate: a crashed game running on` replays the bug direction. A tier-1 record: the corpus root is tools/, and the case is the page gate's step 9."
   }
  ]
 }

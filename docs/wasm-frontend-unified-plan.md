@@ -1583,6 +1583,13 @@ rather than rejecting it with `ExitSuccess`, so the ruling's premise holds.*
 propagation now has it, so the loader marks the page finished where the promise
 resolves and crashed wherever it rejects.*
 
+*Noted 2026-12-22: the loader now takes for a crash also an error that nothing
+on the page catches, which is what a wasm trap, a lack of memory or a throw out
+of an import is on a later tick
+(`uncaught-core.ts:export function uncaughtError(`), and a game that has ended
+gets no more input, so that F5 and `C-r` are the browser's again,
+and its reactor, which would run on after such an error, is not entered again.*
+
 **Rulings** --- ruled 2026-10-20 by Mikolaj: the loader signals the end,
 on `lhStart`'s settlement, and not `shutdown` through a new import in SDL's
 shape. Taken for showing a crash as well as a clean end, for needing no FFI

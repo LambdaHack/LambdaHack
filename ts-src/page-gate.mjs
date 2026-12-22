@@ -4,18 +4,20 @@
 // line, paint, draw the map's font without subpixel antialiasing at 1:1 and
 // 2:1, stop its self-play on a key, repaint on a key on a quiet screen and
 // submit overlays, refuse to play in a second tab meanwhile and in one denied
-// its storage, saying why in each, and, loaded again without the overlay
-// fonts' files, warn of a font that failed and still draw overlay text, in
-// each browser. The two run side by side, so their lines interleave, each
-// naming its browser. It is the one check in the repository that asks whether
-// the page players load works, and it runs locally, before every browser
-// landing, by ruling (docs/wasm-frontend-work-list.md, the page gate under
-// Handing an item); CI stays blind to the page by that same ruling. Exit 0
-// when every assertion holds in both browsers, 1 when one fails, 2 when the
-// run did not happen: no browser named or an unknown one, no Firefox, Chromium
-// or chromedriver, no BiDi endpoint or one that closes or stops answering, no
-// server, no bundle of the generated palette, a throw outside the assertions, a
-// SIGINT or SIGTERM; a FAIL already printed keeps 1.
+// its storage, saying why in each, say that a game has ended or crashed and
+// leave the keys to the browser from then on, run nothing of the game
+// after a crash, and, loaded again without the overlay fonts' files, warn of
+// a font that failed and still draw overlay text, in each browser. The two
+// run side by side, so their lines interleave, each naming its browser. It
+// is the one check in the repository that asks whether the page players
+// load works, and it runs locally, before every browser landing, by ruling
+// (docs/wasm-frontend-work-list.md, the page gate under Handing an item); CI
+// stays blind to the page by that same ruling. Exit 0 when every assertion
+// holds in both browsers, 1 when one fails, 2 when the run did not happen: no
+// browser named or an unknown one, no Firefox, Chromium or chromedriver, no
+// BiDi endpoint or one that closes or stops answering, no server, no bundle of
+// the generated palette, a throw outside the assertions, a SIGINT or SIGTERM; a
+// FAIL already printed keeps 1.
 //
 // Usage: node page-gate.mjs <site-dir> (Node 22+, for the global WebSocket)
 //   PAGE_GATE_BROWSERS=firefox or =chromium runs one browser alone; BROWSER,
@@ -24,14 +26,15 @@
 // What is observed, and how: a preload script wraps the globalThis hooks the
 // loader installs -- lhSubmitFrame and lhSubmitOverlays -- by defining them as
 // accessor properties before loader.ts assigns them, so every call is counted,
-// the first with its size, and the page's own code runs unchanged; it replaces
-// console.warn, console.log and the 2D context's fillText with wrappers that
-// keep the warnings, count the log calls carrying the WASI shim's `wasi:`
-// prefix and count the fillText calls made while the context's font names an
-// overlay family. The screen is read back as a hash of the canvas's data URL,
-// so a key's effect is a stopped frame count or a changed hash rather than a
-// claim about what it drew; the HUD rows' pixels are read back too, against the
-// generated palette.
+// the first with its size, or thrown out of where a step plants a fault, and
+// the page's own code runs unchanged; it replaces console.warn, console.log,
+// scheduler.postTask and the 2D context's fillText with wrappers that keep the
+// warnings, count the log calls carrying the WASI shim's `wasi:` prefix, count
+// the tasks by which the glue enters the reactor and count the fillText calls
+// made while the context's font names an overlay family. The screen is read
+// back as a hash of the canvas's data URL, so a key's effect is a stopped frame
+// count or a changed hash rather than a claim about what it drew; the HUD rows'
+// pixels are read back too, against the generated palette.
 //
 // Non-vacuity: the gate's controls are mutants in tools/mutants-deep.py,
 // each judged by `make page-gate`, or those of its exit handling by
@@ -344,8 +347,12 @@ async function gate(name, send) {
   await send("script.addPreloadScript", {
     functionDeclaration: `() => {
     const g = { frames: 0, first: null, overlays: 0, warnings: [], texts: 0,
-                shim: 0 };
+                shim: 0, tasks: 0, fault: Infinity };
     globalThis.__lhGate = g;
+    const { scheduler } = globalThis;
+    const { postTask } = scheduler;
+    scheduler.postTask = (...xs) => { g.tasks++;
+                                      return postTask.apply(scheduler, xs); };
     const warn = console.warn;
     console.warn = (...xs) => { g.warnings.push(String(xs[0]));
                                 return warn.apply(console, xs); };
@@ -365,6 +372,8 @@ async function gate(name, send) {
       get() { return frame; },
       set(f) {
         frame = (a, w, h) => { g.frames++; g.first ??= [w, h];
+                               if (g.frames >= g.fault)
+                                 throw new Error("planted");
                                return f(a, w, h); };
       } });
     Object.defineProperty(globalThis, "lhSubmitOverlays", {
@@ -400,11 +409,14 @@ async function gate(name, send) {
         },
       ],
     });
-  await send("browsingContext.navigate", {
-    context,
-    url: `http://localhost:${PORT}/`,
-    wait: "complete",
-  });
+  // Load a page of the site, named by its path and query, in a tab.
+  const load = (page, tab = context) =>
+    send("browsingContext.navigate", {
+      context: tab,
+      url: `http://localhost:${PORT}/${page}`,
+      wait: "complete",
+    });
+  await load("");
   // 1. frames arrive after lhStart, and the WASI shim, whose debug logger
   // prefixes its lines with `wasi:`, logged none on the way.
   let frames = 0;
@@ -543,13 +555,11 @@ async function gate(name, send) {
     fail(`${name}: no overlay submission after the key`);
   } else console.log(`ok   ${name}: overlays submitted: ${overlays}`);
   // 6. a second tab of the page, opened while the first one plays: it says so
-  // and starts no game, and is closed again.
-  const refusedIn = async (tabContext, reason) => {
-    await send("browsingContext.navigate", {
-      context: tabContext,
-      url: `http://localhost:${PORT}/`,
-      wait: "complete",
-    });
+  // and starts no game, and is closed again. bannerIn loads the page named
+  // and waits for its banner to say the reason or for the frames that tell it
+  // won't.
+  const bannerIn = async (tabContext, reason, page = "", frames = 1) => {
+    await load(page, tabContext);
     let tab = { frames: 0, banner: "" };
     await waitFor(
       async () => {
@@ -560,18 +570,18 @@ async function gate(name, send) {
             tabContext,
           ),
         );
-        return tab.frames > 0 || tab.banner.includes(reason);
+        return tab.frames >= frames || tab.banner.includes(reason);
       },
       30000,
       250,
     );
-    return tab;
+    return { ...tab, said: tab.banner.includes(reason) };
   };
   const second = await send("browsingContext.create", { type: "tab" });
-  const tab = await refusedIn(second.context, "already running");
+  const tab = await bannerIn(second.context, "already running");
   if (tab.frames > 0) {
     fail(`${name}: a second tab started a game on the saves of the first`);
-  } else if (!tab.banner.includes("already running")) {
+  } else if (!tab.said) {
     fail(`${name}: a second tab neither played nor said why within 30s`);
   } else {
     console.log(`ok   ${name}: a second tab refuses to play: ${tab.banner}`);
@@ -589,10 +599,10 @@ async function gate(name, send) {
       LockManager.prototype.request = () => Promise.reject(e);
     }`,
   });
-  const stop = await refusedIn(denied.context, "store data");
+  const stop = await bannerIn(denied.context, "store data");
   if (stop.frames > 0) {
     fail(`${name}: a page denied its storage started a game`);
-  } else if (!stop.banner.includes("store data")) {
+  } else if (!stop.said) {
     fail(`${name}: a page denied its storage did not say so within 30s`);
   } else {
     console.log(
@@ -600,14 +610,50 @@ async function gate(name, send) {
     );
   }
   await send("browsingContext.close", { context: denied.context });
-  // 8. fonts that fail to load: loaded again without the overlay fonts' files,
+  // 8. a game that has ended, here by refusing a URL parameter, leaves the keys
+  // to the browser, F5 among them, which the banner's text asks for.
+  const takesF5 = () =>
+    evaluate(`(() => {
+      const e = new KeyboardEvent("keydown", {
+        key: "F5", bubbles: true, cancelable: true });
+      document.getElementById("screen").dispatchEvent(e);
+      return e.defaultPrevented; })()`);
+  const ended = await bannerIn(context, "does not accept", "?fontset=none");
+  if (!ended.said) {
+    fail(`${name}: a refused URL parameter was not named within 30s`);
+  } else if (await takesF5()) {
+    fail(`${name}: a game that has ended keeps F5 from the browser`);
+  } else {
+    console.log(`ok   ${name}: a game that has ended leaves F5 to the browser`);
+  }
+  // 9. a fault that no promise of the game's carries, a throw out of the import
+  // that submits the fifth frame, in a later task of the RTS than lhStart's
+  // own: the page says that the game crashed, leaves the keys to the browser
+  // and enters the reactor no more, which would run on and could write a save.
+  const { script } = await send("script.addPreloadScript", {
+    contexts: [context],
+    functionDeclaration: "() => { globalThis.__lhGate.fault = 5; }",
+  });
+  const fault = await bannerIn(context, "crashed: planted", "", Infinity);
+  const tasks = () => evaluate("globalThis.__lhGate.tasks");
+  if (!fault.said) {
+    fail(`${name}: the page did not say within 30s that the game crashed`);
+  } else if (await takesF5()) {
+    fail(`${name}: a game that has crashed keeps F5 from the browser`);
+  } else if ((await tasks()) === 0) {
+    fail(`${name}: no task that enters the reactor was seen before the fault`);
+  } else if (!(await waitQuiet(tasks, 1000, 10000, 250))) {
+    fail(`${name}: a game that has crashed goes on running`);
+  } else {
+    console.log(
+      `ok   ${name}: a fault on a later tick is told: ${fault.banner}`,
+    );
+  }
+  await send("script.removePreloadScript", { script });
+  // 10. fonts that fail to load: loaded again without the overlay fonts' files,
   // the page warns of a face that failed and still draws overlay text, the
   // frames held for those faces released as their loads fail.
-  await send("browsingContext.navigate", {
-    context,
-    url: `http://localhost:${PORT}/${MISSING}/index.html`,
-    wait: "complete",
-  });
+  await load(`${MISSING}/index.html`);
   let after = { warnings: [], texts: 0 };
   await waitFor(
     async () => {
