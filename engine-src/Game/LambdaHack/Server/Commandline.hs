@@ -78,7 +78,7 @@ serverOptionsP = do
   smaxFps           <- maxFpsP
   sdisableAutoYes   <- disableAutoYesP
   snoAnim           <- noAnimP
-  ssavePrefixSer    <- savePrefixP
+  ssavePrefix       <- savePrefixP
   sfrontendANSI     <- frontendANSIP
   sfrontendTeletype <- frontendTeletypeP
   sfrontendNull     <- frontendNullP
@@ -91,7 +91,6 @@ serverOptionsP = do
         , sfontsets      = []  -- comes only from config file
         , stitle         = Nothing
         , snewGameCli    = snewGameSer
-        , ssavePrefixCli = ssavePrefixSer
         , ..
         }
     , sknowMap = knowMap || knowEvents || knowItems

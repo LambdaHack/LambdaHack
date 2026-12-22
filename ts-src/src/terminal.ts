@@ -475,8 +475,8 @@ export function mountTerminal(
   // instead of window.
   container.addEventListener("mousedown", focusTerminal);
 
-  // Covers back/forward navigation restored from bfcache -- e.g. clicking a
-  // banner link then going back -- which the layOut focus call above can't
+  // Covers back/forward navigation restored from bfcache -- e.g. entering
+  // another address then going back -- which the layOut focus call above can't
   // catch, since bfcache restoration reuses this module's existing state
   // without rerunning any setup code. In principle pageshow also fires on a
   // fresh load, but relying on that turned out unreliable in practice (main()

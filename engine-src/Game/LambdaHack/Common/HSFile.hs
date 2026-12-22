@@ -2,6 +2,7 @@
 module Game.LambdaHack.Common.HSFile
   ( encodeEOF, strictDecodeEOF
   , tryCreateDir, doesFileExist, tryWriteFile, readFile, renameFile, removeFile
+  , withLockFile
 #ifdef EXPOSE_INTERNAL
     -- * Internal operations
   , encodeData, replaceFile, syncToDisk
@@ -23,6 +24,8 @@ import           Foreign.C.Error (throwErrnoIfMinus1Retry_)
 import           Foreign.C.Types (CInt (..))
 import           GHC.IO.FD (FD (..))
 import           GHC.IO.Handle.FD (handleToFd)
+import           GHC.IO.Handle.Lock
+  (FileLockingNotSupported (..), LockMode (..), hTryLock)
 import           GHC.IO.SubSystem (isWindowsNativeIO)
 import           System.Directory
 import           System.FilePath
@@ -38,6 +41,11 @@ import           System.IO
   , withBinaryFile
   , withFile
   )
+import           System.IO.Error (isAlreadyInUseError)
+
+#ifndef mingw32_HOST_OS
+import System.Posix.Internals (setCloseOnExec)
+#endif
 
 -- | Serialize and save data.
 -- Note that LBS.writeFile opens the file in binary mode.
@@ -143,3 +151,37 @@ readFile path =
                            hSetEncoding h utf8
                            T.hGetContents h)
                         (\(_ :: Ex.IOException) -> T.readFile path)
+
+-- | Run an action while holding a lock on the file of the path given, creating
+-- the file if needed, or, if the lock is already held, by another process
+-- or by this one, return @Nothing@ without running the action. The operating
+-- system releases the lock when the process ends, however it ends,
+-- so the file left behind locks nothing. Where files can't be locked,
+-- as on some network drives, the action is run without a lock.
+withLockFile :: FilePath -> IO a -> IO (Maybe a)
+withLockFile path action =
+  Ex.bracket lock (mapM_ hClose) $ \case
+    Nothing -> return Nothing
+    Just _ -> Just <$> action
+ where
+  lock = do
+    opened <- Ex.try $ openBinaryFile path ReadWriteMode
+    case opened of
+      -- The runtime refuses to open twice a file this process writes to.
+      Left e | isAlreadyInUseError e -> return Nothing
+             | otherwise -> Ex.throwIO e
+      Right h -> do
+#ifndef mingw32_HOST_OS
+        -- Otherwise a program the game starts, such as a browser opened
+        -- for a link, inherits the file and holds the lock for as long
+        -- as it runs, even once the game has ended.
+        setCloseOnExec . fdFD =<< handleToFd h
+#endif
+        locked <- hTryLock h ExclusiveLock
+                  `Ex.catches` [ Ex.Handler $ \FileLockingNotSupported ->
+                                   return True
+                               , Ex.Handler $ \(_ :: Ex.IOException) ->
+                                   return True ]
+        if locked then return $ Just h else do
+          hClose h
+          return Nothing

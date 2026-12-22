@@ -1,7 +1,7 @@
 """The controls of the slow make targets -- the page gate, the doctest count,
-the ANSI, SDL and nodeBench smokes and the reactor driver -- and of the test
-suites' cases, whose mutants want a rebuild or ts-src's packages, as mutants
-their own runs must catch.
+the ANSI, SDL and nodeBench smokes, the save lock's playtest and the reactor
+driver -- and of the test suites' cases, whose mutants want a rebuild or
+ts-src's packages, as mutants their own runs must catch.
 
 Read by `selftest-mutants.py tools/mutants-deep.py`, on demand rather than by
 `check-all tools`, which tests only that each mutant still applies: each judge
@@ -113,6 +113,7 @@ REACTOR_HELP = driver('--help', 0)
 # target's own Error 1, and smokeANSI and smokeSdl run the binary they find
 # and build nothing: the judge of each builds first.
 DOCTEST = judge(NATIVE, 'doctest', built('cabal build'))
+SAVE_LOCK = judge(NATIVE, 'testSaveLock', built('cabal build exe:LambdaHack'))
 SMOKE_ANSI = judge(NATIVE, 'smokeANSI', built('cabal build exe:LambdaHack'))
 SMOKE_SDL = judge(NATIVE, 'smokeSdl', built('cabal build exe:LambdaHack'))
 # smokeNodeBench builds the reactor through its prerequisite build-wasm, so
@@ -250,6 +251,12 @@ MUTANTS = [
      '../ts-src/src/terminal.ts',
      '          console.warn(`[lh] font ${spec.file} failed to load`, e),\n',
      '          e,\n', PAGE_GATE),
+    # The page loading a game that cannot save, its storage denied, the player
+    # left with the banner over an empty screen.
+    ('page gate: a page denied its storage not saying so',
+     '../ts-src/src/loader.ts',
+     '    : !options.benchmark && !hasStorage(() => localStorage)\n',
+     '    : false\n', PAGE_GATE),
     # Every child in the gate's own process group: the exit handler's kill of
     # each child's group finds none, so every variant leaves the server and the
     # browsers running.
@@ -534,6 +541,73 @@ MUTANTS = [
      '        putMVar chanToSave Nothing\n',
      tasty('test', '$NF == "a write that is refused is reported with another'
                    ' save waiting"')),
+    # The sound previous save moved aside after a failed write: testSaveLock
+    # finds none on the disk that was full.
+    ('save: a failed write taken for a crash',
+     '../GameDefinition/game-src/Implementation/MonadServerImplementation.hs',
+     'Just Save.SaveNotWritten{} -> return False\n',
+     'Just Save.SaveNotWritten{} ->'
+     ' Save.bkpAllSaves corule clientOptions\n',
+     SAVE_LOCK),
+    # The lock file taken whether or not another process holds it: the second
+    # game of testSaveLock plays on the savefile of the first.
+    ('save lock: the lock of another process ignored',
+     '../engine-src/Game/LambdaHack/Common/HSFile.hs',
+     '        if locked then return $ Just h else do\n',
+     '        if locked || True then return $ Just h else do\n', SAVE_LOCK),
+    # The lock file inherited by the programs the game starts: one that outlives
+    # the game keeps the lock.
+    ('save lock: the lock file left open in child processes',
+     '../engine-src/Game/LambdaHack/Common/HSFile.hs',
+     '        setCloseOnExec . fdFD =<< handleToFd h\n',
+     '        return ()\n',
+     tasty('test', '$NF == "a program started while the lock is held does not'
+                   ' keep it"')),
+    # The savefile that overrideCmdline of the config file chooses not locked:
+    # the last second game of testSaveLock plays on it.
+    ('save lock: the savefile chosen by the config file not locked',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '    && ssavePrefix clientOptions == ssavePrefix cmdlineOptions = id\n',
+     '    || True = id\n', SAVE_LOCK),
+    # A benchmark, which locks nothing, taken for a holder of the lock.
+    ('save lock: no lock after a command line that asks for a benchmark',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '  | not (sbenchmark cmdlineOptions)\n',
+     '  | True\n',
+     tasty('test', '$NF == "the savefile in use is locked, whatever the command'
+                   ' line named"')),
+    # A copy of a save saved under the prefix of the original, whose lock the
+    # game doesn't hold.
+    ('save lock: a copy of a save saved over the original',
+     '../engine-src/Game/LambdaHack/Server/StartM.hs',
+     '                                   , sclientOptions }}\n',
+     '                                   }}\n', SAVE_LOCK),
+    # The logs emptied at once, as those of the running game are then.
+    ("save lock: a refused start emptying the running game's logs",
+     '../GameDefinition/Main.hs',
+     '          fh <- SIO.openFile (dataDir </> file) SIO.AppendMode\n',
+     '          fh <- SIO.openFile (dataDir </> file) SIO.WriteMode\n',
+     SAVE_LOCK),
+    # The page playing without the lock: the page gate's second tab starts
+    # a game on the savefile of the first.
+    ('page gate: a second tab playing on the same savefile',
+     '../ts-src/src/loader.ts',
+     '    navigator.locks,\n', '    undefined,\n', PAGE_GATE),
+    # A page restored from the browser's cache playing on over the saves another
+    # tab made meanwhile.
+    ('page lock: a restored page not comparing the saves',
+     '../ts-src/src/save-lock-core.ts',
+     '      if (page.saves() === saves) return game;\n',
+     '      if (page.saves() !== "") return game;\n',
+     vitest('ts-src/src/save-lock-core.test.ts',
+            'reloads where another tab changed the saves')),
+    # The lock asked for by a page not shown yet, which waits for it in vain.
+    ('page lock: a prerendered page not waiting to be shown',
+     '../ts-src/src/save-lock-core.ts',
+     '    if (!doc.prerendering) ok();\n',
+     '    if (doc) ok();\n',
+     vitest('ts-src/src/save-lock-core.test.ts',
+            'ends when a prerendered page is shown')),
     # The breaks of propCutoff and propFit that placementTests' rows catch, each
     # judged by the rows it fails. The cutoff weakened fails the fifth, the
     # seventh and the eighth by propFit's assertion that a cut chunk ends its

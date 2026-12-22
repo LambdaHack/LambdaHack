@@ -31,7 +31,6 @@ data ServerOptions = ServerOptions
   , snewGameSer        :: Bool
   , scurChalSer        :: Challenge
   , sdumpInitRngs      :: Bool
-  , ssavePrefixSer     :: String
   , sdbgMsgSer         :: Bool
   , sassertExplored    :: Maybe Int
   , sshowItemSamples   :: Bool
@@ -67,7 +66,6 @@ instance Binary ServerOptions where
     put sautomateAll
     put skeepAutomated
     put scurChalSer
-    put ssavePrefixSer
     put sdbgMsgSer
     put sassertExplored
     put sshowItemSamples
@@ -83,7 +81,6 @@ instance Binary ServerOptions where
     sautomateAll <- get
     skeepAutomated <- get
     scurChalSer <- get
-    ssavePrefixSer <- get
     sdbgMsgSer <- get
     sassertExplored <- get
     sshowItemSamples <- get
@@ -123,7 +120,6 @@ defServerOptions = ServerOptions
   , snewGameSer = False
   , scurChalSer = defaultChallenge
   , sdumpInitRngs = False
-  , ssavePrefixSer = ""
   , sdbgMsgSer = False
   , sassertExplored = Nothing
   , sshowItemSamples = False

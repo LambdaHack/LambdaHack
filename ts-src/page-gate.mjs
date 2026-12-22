@@ -3,18 +3,19 @@
 // through chromedriver, must boot the reactor, its WASI shim logging no debug
 // line, paint, draw the map's font without subpixel antialiasing at 1:1 and
 // 2:1, stop its self-play on a key, repaint on a key on a quiet screen and
-// submit overlays, and, loaded again without the overlay fonts' files, warn
-// of a font that failed and still draw overlay text, in each browser. The two
-// run side by side, so their lines interleave, each naming its browser. It
-// is the one check in the repository that asks whether the page players
-// load works, and it runs locally, before every browser landing, by ruling
-// (docs/wasm-frontend-work-list.md, the page gate under Handing an item); CI
-// stays blind to the page by that same ruling. Exit 0 when every assertion
-// holds in both browsers, 1 when one fails, 2 when the run did not happen: no
-// browser named or an unknown one, no Firefox, Chromium or chromedriver, no
-// BiDi endpoint or one that closes or stops answering, no server, no bundle of
-// the generated palette, a throw outside the assertions, a SIGINT or SIGTERM; a
-// FAIL already printed keeps 1.
+// submit overlays, refuse to play in a second tab meanwhile and in one denied
+// its storage, saying why in each, and, loaded again without the overlay
+// fonts' files, warn of a font that failed and still draw overlay text, in
+// each browser. The two run side by side, so their lines interleave, each
+// naming its browser. It is the one check in the repository that asks whether
+// the page players load works, and it runs locally, before every browser
+// landing, by ruling (docs/wasm-frontend-work-list.md, the page gate under
+// Handing an item); CI stays blind to the page by that same ruling. Exit 0
+// when every assertion holds in both browsers, 1 when one fails, 2 when the
+// run did not happen: no browser named or an unknown one, no Firefox, Chromium
+// or chromedriver, no BiDi endpoint or one that closes or stops answering, no
+// server, no bundle of the generated palette, a throw outside the assertions, a
+// SIGINT or SIGTERM; a FAIL already printed keeps 1.
 //
 // Usage: node page-gate.mjs <site-dir> (Node 22+, for the global WebSocket)
 //   PAGE_GATE_BROWSERS=firefox or =chromium runs one browser alone; BROWSER,
@@ -372,10 +373,10 @@ async function gate(name, send) {
       set(f) { overlay = (...xs) => { g.overlays++; return f(...xs); }; } });
   }`,
   });
-  async function evaluate(expression) {
+  async function evaluate(expression, tab = context) {
     const r = await send("script.evaluate", {
       expression,
-      target: { context },
+      target: { context: tab },
       awaitPromise: true,
       resultOwnership: "none",
     });
@@ -541,7 +542,65 @@ async function gate(name, send) {
   if (overlays < 1) {
     fail(`${name}: no overlay submission after the key`);
   } else console.log(`ok   ${name}: overlays submitted: ${overlays}`);
-  // 6. fonts that fail to load: loaded again without the overlay fonts' files,
+  // 6. a second tab of the page, opened while the first one plays: it says so
+  // and starts no game, and is closed again.
+  const refusedIn = async (tabContext, reason) => {
+    await send("browsingContext.navigate", {
+      context: tabContext,
+      url: `http://localhost:${PORT}/`,
+      wait: "complete",
+    });
+    let tab = { frames: 0, banner: "" };
+    await waitFor(
+      async () => {
+        tab = JSON.parse(
+          await evaluate(
+            "JSON.stringify({ frames: globalThis.__lhGate.frames, banner:" +
+              ' document.getElementById("bannerText")?.textContent ?? "" })',
+            tabContext,
+          ),
+        );
+        return tab.frames > 0 || tab.banner.includes(reason);
+      },
+      30000,
+      250,
+    );
+    return tab;
+  };
+  const second = await send("browsingContext.create", { type: "tab" });
+  const tab = await refusedIn(second.context, "already running");
+  if (tab.frames > 0) {
+    fail(`${name}: a second tab started a game on the saves of the first`);
+  } else if (!tab.banner.includes("already running")) {
+    fail(`${name}: a second tab neither played nor said why within 30s`);
+  } else {
+    console.log(`ok   ${name}: a second tab refuses to play: ${tab.banner}`);
+  }
+  await send("browsingContext.close", { context: second.context });
+  // 7. a tab the browser denies its storage and, with it, any lock, as Firefox
+  // and Chromium do: the page says so and starts no game.
+  const denied = await send("browsingContext.create", { type: "tab" });
+  await send("script.addPreloadScript", {
+    contexts: [denied.context],
+    functionDeclaration: `() => {
+      const e = new DOMException("The operation is insecure.", "SecurityError");
+      Object.defineProperty(globalThis, "localStorage", {
+        get() { throw e; } });
+      LockManager.prototype.request = () => Promise.reject(e);
+    }`,
+  });
+  const stop = await refusedIn(denied.context, "store data");
+  if (stop.frames > 0) {
+    fail(`${name}: a page denied its storage started a game`);
+  } else if (!stop.banner.includes("store data")) {
+    fail(`${name}: a page denied its storage did not say so within 30s`);
+  } else {
+    console.log(
+      `ok   ${name}: a page denied its storage says so: ${stop.banner}`,
+    );
+  }
+  await send("browsingContext.close", { context: denied.context });
+  // 8. fonts that fail to load: loaded again without the overlay fonts' files,
   // the page warns of a face that failed and still draws overlay text, the
   // frames held for those faces released as their loads fail.
   await send("browsingContext.navigate", {

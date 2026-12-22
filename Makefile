@@ -134,9 +134,51 @@ test-gha: test testCrawl-short testCrawl-stopAfterGameOver testDefense-short tes
 
 test-local: test testCrawl-medium testCrawl-stopAfterGameOver testDefense-medium test-sniff
 
-test-short: test-short-new test-short-load
+test-short: test-short-new test-short-load testSaveLock
 
 test-medium: testRaid-medium testBrawl-medium testShootout-medium testHunt-medium testFlight-medium testZoo-medium testAmbush-medium testCrawlEmpty-medium testCrawl-medium-know testSafari-medium testSafariSurvival-medium testBattle-medium testBattleDefense-medium testBattleSurvival-medium testDig-medium testDefenseEmpty-medium testMany-teletype
+
+# A second game on the savefile of a running one has to exit, saying why and
+# leaving the logs of the running one alone, and a game started once the first
+# one ended has to run. A copy of a save has to be saved under the prefix it is
+# resumed under, the one whose lock the game holds. A save that fails on a full
+# disk has to leave the one before it in place, and the next start to run. Last,
+# a second game has to be refused also where overrideCmdline of the config file
+# chooses the savefile, not the command line. The games run under a HOME of
+# their own, for the sake of that config file.
+LOCKOPTS=--dumpInitRngs --noAnim --maxFps 100000 --frontendNull --automateAll --keepAutomated
+LOCKRAID=--newGame 5 --gameMode raid --stopAfterSeconds
+testSaveLock:
+	B=$$(cabal list-bin exe:LambdaHack); \
+	T=$$(mktemp -d) || exit 1; \
+	trap 'rm -rf "$$T"' EXIT; \
+	D=$$T/.LambdaHack; \
+	play() { HOME="$$T" "$$B" $(LOCKOPTS) --savePrefix "$$@" > /dev/null 2>&1; }; \
+	refused() { \
+	  play $$1 $(LOCKRAID) 8 & P=$$!; \
+	  sleep 3; \
+	  ! play $$2 $(LOCKRAID) 1 && \
+	  grep -q "already running.*$$3" $$D/stderr.txt && \
+	  grep -q setDungeonRng $$D/stdout.txt; S=$$?; \
+	  wait $$P && test $$S -eq 0; \
+	}; \
+	refused lock lock "different --savePrefix" && \
+	play lock --newGame 1 --gameMode crawl --stopAfterSeconds 1 && \
+	cp $$D/saves/lockLambdaHack.sav $$D/saves/copyLambdaHack.sav && \
+	cp $$D/saves/lockLambdaHack.sav $$T/original && \
+	play copy --stopAfterSeconds 1 && \
+	cmp $$T/original $$D/saves/lockLambdaHack.sav && \
+	test -f $$D/saves/copyLambdaHack.sav.old && \
+	play "" --newGame 1 --gameMode crawl --stopAfterSeconds 1 && \
+	cp $$D/saves/LambdaHack.sav $$T/original && \
+	ln -s /dev/full $$D/saves/LambdaHack.sav.tmp && \
+	! play "" --stopAfterSeconds 1 && \
+	grep -q "No space left" $$D/stderr.txt && \
+	test -f $$D/saves/LambdaHack.sav.old && \
+	cmp $$T/original $$D/saves/LambdaHack.sav.old && \
+	play "" --stopAfterSeconds 1 && \
+	sed -i 's/^overrideCmdline = .*/overrideCmdline = "$(LOCKOPTS) --savePrefix own $(LOCKRAID) 8"/' $$D/config.ui.ini && \
+	refused one two overrideCmdline
 
 test-sniff:
 	$$(cabal list-bin exe:LambdaHack) --dbgMsgSer --logPriority 4 --newGame 5 --noAnim --maxFps 100000 --frontendTeletype --benchmark --stopAfterFrames 1  --dumpInitRngs --automateAll --keepAutomated --gameMode raid --sniff > /tmp/teletypetest.log 2>&1
@@ -410,10 +452,11 @@ test-ts: $(NPM_CI)
 # The deployed-page gate: the page as build-ts would deploy it, in a scratch
 # directory, loaded in headless Firefox and headless Chromium and required
 # to boot, its WASI shim logging no debug line, paint without subpixel
-# antialiasing, repaint on a key and submit overlays in each, and, loaded again
-# without its overlay fonts' files, to warn of a failed font and still draw
-# overlay text (ts-src/page-gate.mjs says how). Local only, by ruling; run
-# before every browser landing.
+# antialiasing, repaint on a key, submit overlays and refuse to play in a second
+# tab and where it is denied its storage in each, and, loaded again without
+# its overlay fonts' files, to warn of a failed font and still draw overlay
+# text (ts-src/page-gate.mjs says how). Local only, by ruling; run before every
+# browser landing.
 page-gate: build-wasm-tailcall $(NPM_CI)
 	$(TAILCALL_ENV) && \
 	T=$$(mktemp -d) && \

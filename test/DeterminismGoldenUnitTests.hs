@@ -188,7 +188,7 @@ stateGolden mode difficulty dungeonRng mainRng golden =
 playGame :: [String] -> IO State
 playGame args =
   handleParseResult (execParserPure defaultPrefs serverOptionsPI args)
-  >>= tieKnot
+  >>= tieKnot (return ())
 
 -- | 64-bit FNV-1a, the digest fold both golden families share.
 fnv1a :: BL.ByteString -> Word64

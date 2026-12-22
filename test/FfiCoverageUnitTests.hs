@@ -6,14 +6,14 @@
 -- so they run over @WasmFile.hs@ under wasm, against the @localStorage@
 -- stub and the real lz-string that @ts-src/run-wasm-test.mjs@ installs, and
 -- natively over @HSFile.hs@ in a scratch directory, so that a drift between
--- the backends fails @cabal test@ or @make test-wasm@. The text-encoding cases
--- are native-only, @localStorage@ holding strings rather than bytes, and so
--- are those on the checksum and a full disk. The frame and overlay cases are
--- wasm-only: they drive @Wasm.hs@'s @js_submitFrame@ and @js_submitOverlays@
--- through @Wasm.startup@ and 'fdisplay' and read back what the driver's
--- @lhSubmitFrame@ and @lhSubmitOverlays@ stubs recorded. The reactor's exports,
--- which this command binary cannot exercise, are @ts-src/run-wasm-game.mjs@'s
--- to cover.
+-- the backends fails @cabal test@ or @make test-wasm@. The text-encoding
+-- cases are native-only, @localStorage@ holding strings rather than bytes,
+-- and so are those on the checksum, a full disk and the lock file. The frame
+-- and overlay cases are wasm-only: they drive @Wasm.hs@'s @js_submitFrame@
+-- and @js_submitOverlays@ through @Wasm.startup@ and 'fdisplay' and read
+-- back what the driver's @lhSubmitFrame@ and @lhSubmitOverlays@ stubs
+-- recorded. The reactor's exports, which this command binary cannot exercise,
+-- are @ts-src/run-wasm-game.mjs@'s to cover.
 module FfiCoverageUnitTests (ffiCoverageUnitTests) where
 
 import Prelude ()
@@ -46,6 +46,7 @@ import           System.Directory
 import           System.FilePath ((</>))
 import           System.IO (mkTextEncoding)
 import           System.IO.Error (isAlreadyExistsError)
+import           System.Process (spawnProcess, terminateProcess, waitForProcess)
 #endif
 
 #ifdef USE_WASM
@@ -149,10 +150,10 @@ wasmFileTests =
 wasmFileTests = []
 #endif
 
--- | The text encoding of native files, the checksum in native saves and
--- the temporary file left on a full disk, and none under wasm, where
--- @localStorage@ holds strings rather than bytes, lz-string adds no checksum
--- and an item is written at once.
+-- | The text encoding of native files, the checksum in native saves, the
+-- temporary file left on a full disk and the lock on the saves, and none under
+-- wasm, where @localStorage@ holds strings rather than bytes, lz-string adds no
+-- checksum, an item is written at once and the page takes the lock.
 nativeFileTests :: [TestTree]
 #ifdef USE_WASMFILE
 nativeFileTests = []
@@ -194,6 +195,28 @@ nativeFileTests =
         let noise = take 100000 $ iterate (\n -> n * 75 `mod` 65537) 1 :: [Int]
         failsWithIO $ File.encodeEOF (path "full") version noise
         listDirectory (path "") >>= (@?= [])
+  , testCase "withLockFile runs nothing while the lock is held, then runs" $
+      withScratch $ \path -> do
+        let lock :: IO a -> IO (Maybe a)
+            lock = File.withLockFile (path "lock")
+        lock (lock $ return ()) >>= (@?= Just Nothing)
+        -- Released when the action ends and when it fails.
+        lock (return ()) >>= (@?= Just ())
+        r <- Ex.try $ lock $ Ex.throwIO $ userError "failed"
+        either (\(_ :: Ex.IOException) -> return ())
+               (\(_ :: Maybe ()) -> assertFailure "the failure was lost") r
+        lock (return ()) >>= (@?= Just ())
+  , testCase "a program started while the lock is held does not keep it" $
+      withScratch $ \path -> do
+        -- As the browser the game opens for a link may outlive the game.
+        let lock :: IO a -> IO (Maybe a)
+            lock = File.withLockFile (path "lockChild")
+        mchild <- lock $ spawnProcess "sleep" ["60"]
+        relocked <- lock $ return ()
+        forM_ mchild $ \child -> do
+          terminateProcess child
+          void $ waitForProcess child
+        relocked @?= Just ()
   ]
 
 -- | A line of the default UI config before issue #302's fix: code page

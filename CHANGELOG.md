@@ -9,6 +9,7 @@
 - Extend CI with hlint, stylish-haskell, doctests, playtests and the WASM and TypeScript suites
 - Draw the map in the 16x16 bitmap font by default again, the FreeType regression worked around in v0.10.3.0 being long fixed
 - Keep the previous save and restore it if the newest can't be read
+- Refuse to start a second instance of the game on the same saves
 
 ## [v0.11.0.1](https://github.com/LambdaHack/LambdaHack/compare/v0.11.0.0...v0.11.0.1)
 

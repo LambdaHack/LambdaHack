@@ -57,7 +57,7 @@ data ClientOptions = ClientOptions
   , sbenchMessages    :: Bool
       -- ^ Display messages in realistic was under AI control (e.g., for benchmarking).
   , stitle            :: Maybe String
-  , ssavePrefixCli    :: String
+  , ssavePrefix       :: String
       -- ^ Prefix of the save game file name.
   , sfrontendANSI     :: Bool
       -- ^ Whether to use the ANSI frontend.
@@ -96,7 +96,7 @@ defClientOptions = ClientOptions
   , sbenchmark = False
   , sbenchMessages = False
   , stitle = Nothing
-  , ssavePrefixCli = ""
+  , ssavePrefix = ""
   , sfrontendANSI = False
   , sfrontendTeletype = False
   , sfrontendNull = False

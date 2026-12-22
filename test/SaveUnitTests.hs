@@ -3,7 +3,8 @@
 -- back the files it writes, natively over @HSFile.hs@ in a scratch directory
 -- and under wasm over @WasmFile.hs@, against the @localStorage@ stub that
 -- @ts-src/run-wasm-test.mjs@ installs, so that @cabal test@ and @make
--- test-wasm@ each check one backend.
+-- test-wasm@ each check one backend. Natively also which savefiles a game
+-- locks.
 module SaveUnitTests (saveUnitTests) where
 
 import Prelude ()
@@ -29,12 +30,16 @@ import System.Directory
   , listDirectory
   , removeDirectoryRecursive
   )
+import System.Environment (lookupEnv, setEnv, unsetEnv)
 import System.FilePath (takeDirectory, takeFileName, (</>))
 import System.IO.Error (isAlreadyExistsError)
+
+import Game.LambdaHack.Common.ClientOptions
+import Game.LambdaHack.Content.RuleKind (emptyRuleContent)
 #endif
 
 saveUnitTests :: TestTree
-saveUnitTests = testGroup "saveUnitTests"
+saveUnitTests = testGroup "saveUnitTests" $
   [ testCase "a complete cycle writes one file, and its parts restore" $
       withScratch "complete" $ \path -> do
         let file = path "Game.sav"
@@ -205,6 +210,42 @@ saveUnitTests = testGroup "saveUnitTests"
         Save.bkpSave file
         bothAside
   ]
+  ++ lockTests
+
+-- | The locks on the savefiles, and none under wasm, where the page takes the
+-- lock.
+lockTests :: [TestTree]
+#ifdef USE_WASMFILE
+lockTests = []
+#else
+lockTests =
+  [ testCase "the savefile in use is locked, whatever the command line named" $
+      withScratch "locked" $ \path -> withHome (path "") $ do
+        let plain = defClientOptions
+            other = defClientOptions {ssavePrefix = "other"}
+            benchmark = defClientOptions {sbenchmark = True}
+            -- Whether a second game is refused the savefile of the options in
+            -- use, those of the command line being given first.
+            locked cmdline inUse =
+              Save.withSavesLocked emptyRuleContent cmdline
+              $ Save.withOverrideLocked emptyRuleContent cmdline inUse $ do
+                r <- Ex.try $ Save.withSavesLocked emptyRuleContent inUse
+                            $ return ()
+                case r of
+                  Left Save.SavesInUse{} -> return True
+                  Right () -> return False
+        locked plain plain >>= (@?= True)
+        locked other plain >>= (@?= True)
+        locked benchmark plain >>= (@?= True)
+        locked plain benchmark >>= (@?= False)
+  ]
+
+-- | Run an action with the directory given as the home directory.
+withHome :: FilePath -> IO a -> IO a
+withHome dir act =
+  Ex.bracket (lookupEnv "HOME" <* setEnv "HOME" dir)
+             (maybe (unsetEnv "HOME") (setEnv "HOME")) (const act)
+#endif
 
 version :: Version
 version = makeVersion [1, 2, 3]

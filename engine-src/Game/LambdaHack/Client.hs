@@ -14,7 +14,7 @@ module Game.LambdaHack.Client
   , Response (..)
     -- * Re-exported from "Game.LambdaHack.Client.UI"
   , CCUI
-  , UIOptions, applyUIOptions, uOverrideCmdline, mkUIOptions
+  , UIOptions, applyUIOptions, uOverrideCmdline, mkUIOptions, showMessageBox
   ) where
 
 import Prelude ()

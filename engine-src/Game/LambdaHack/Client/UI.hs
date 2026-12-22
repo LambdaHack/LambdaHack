@@ -18,7 +18,7 @@ module Game.LambdaHack.Client.UI
   , watchRespUpdAtomicUI, watchRespSfxAtomicUI
     -- * Startup and initialization
   , CCUI(..)
-  , UIOptions, applyUIOptions, uOverrideCmdline, mkUIOptions
+  , UIOptions, applyUIOptions, uOverrideCmdline, mkUIOptions, showMessageBox
     -- * Assorted operations and types
   , ChanFrontend, chanFrontend, tryRestore, clientPrintUI
   , pushReportFrame, msgAdd, MsgClassShow(..)

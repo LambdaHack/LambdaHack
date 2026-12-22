@@ -754,6 +754,9 @@ only that the plan was written is one the next reader has to skip.
   which the protocol does not have yet.
 - 2026-12-22 -- ruled by Mikolaj (R1's Rulings): the save a cycle replaces kept
   as the previous one and restored where the newest is missing or can't be read.
+- 2026-12-22 -- ruled by Mikolaj (R1's Rulings): a second instance of the game
+  on the same saves refused, natively by a locked file and in the browser
+  by a lock of the Web Locks API.
 
 ## Repo facts the plan builds on
 
@@ -2975,6 +2978,31 @@ on and nothing is moved. The cost taken with it: the saves take twice
 the storage, in the browser about 409 thousand characters of the quota
 for the run B.23 measures.*
 
+*Ruled 2026-12-22 by Mikolaj: a second instance of the game on the same saves
+is refused, since two instances replace the saves of each other. Natively
+the game holds a lock on a file beside the saves of its prefix from before
+it parses the config file, which may move the saves aside, until it ends, and,
+where `overrideCmdline` of that file sets another prefix, a lock on the saves
+of that one, too. A game refused either lock exits, saying why on stderr and,
+where it has no terminal, in a message box, and naming `--savePrefix`. The line
+goes to the end of `~/.LambdaHack/stderr.txt`, and neither that log
+of the running game nor `~/.LambdaHack/stdout.txt` is emptied. The page holds
+a lock of the browser's Web Locks API, one for the origin as localStorage is,
+from before it loads the reactor until the game ends, and a second tab says
+in the banner that the game is already running. It first waits up to 2s
+for the lock, which a page being reloaded may not have released yet. It asks
+for no lock while the browser prerenders it, and it holds none while it
+is in the browser's back/forward cache: restored from there, it asks
+for the lock again while its game goes on, for up to 2s without the lock, as he
+accepts, and it reloads where another tab has the lock or where the saves
+changed meanwhile, also by a save of its own that was under way. The operating
+system and the browser release the lock of a killed game. Where there
+are no locks to take, on some network drives and on a page served over plain
+HTTP from another machine, the game plays without one. A native benchmark takes
+no lock, since it doesn't save by itself, so benchmarks can run side by side;
+a save the player asks for in one is written all the same, as he ruled the same
+day.*
+
 **R2 --- Browser-and-frontend CI.** None of Phase 0's drift protection fires
 unless CI runs it. Partly landed,
 in `.github/workflows/lint-and-test-suites.yml` (the hand-written workflow ---
@@ -3382,9 +3410,11 @@ independent `Bool`s (`ClientOptions.hs:, sfrontendANSI ::`) whose simultaneous
 truth is resolved by guard order in the guard chains of `Frontend.hs`
 (`Frontend.hs:sfrontendNull soptions =`,
 `Frontend.hs:frontendName :: ClientOptions`
-and `Frontend.hs:supportsMultiFont :: ClientOptions`). One sum-typed field,
-with the constructors `FrontendDefault`, `FrontendANSI`, `FrontendTeletype`,
-`FrontendNull` and `FrontendLazy`, makes the guard chains total cases and turns
+and `Frontend.hs:supportsMultiFont :: ClientOptions`). A fourth place,
+`showMessageBox` (`Frontend.hs:showMessageBox :: ClientOptions`), tests
+that none of the four is set. One sum-typed field, with the constructors
+`FrontendDefault`, `FrontendANSI`, `FrontendTeletype`, `FrontendNull`
+and `FrontendLazy`, makes the guard chains and that test total cases and turns
 conflicting flags into a parse error. Mechanical, moderate churn (options
 parser, UnitTestHelpers' stub options, the MonadClientUIUnitTests capability
 case).
@@ -3562,7 +3592,7 @@ status *and* a frame-count assertion against the benchmark report, each reading
 its own source --- the repo fact that makes one source wrong per smoke:
 the executable redirects its own stdout and stderr to `~/.LambdaHack/stdout.txt`
 and `~/.LambdaHack/stderr.txt` whenever stdout is not a terminal
-(`GameDefinition/Main.hs:unless isTerminal $ do`), so under `script` the pty
+(`GameDefinition/Main.hs:startLogs <- if isTerminal`), so under `script` the pty
 *is* a terminal and the ANSI smoke greps its pty capture, while under `xvfb-run`
 it is not and the SDL smoke greps the harvested `~/.LambdaHack/stdout.txt`,
 freshly overwritten each launch. The grep that must find the report line

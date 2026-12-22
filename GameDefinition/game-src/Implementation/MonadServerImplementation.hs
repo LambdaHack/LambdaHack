@@ -20,8 +20,6 @@ import qualified Control.Monad.IO.Class as IO
 import           Control.Monad.Trans.State.Strict hiding (State)
 import qualified Data.EnumMap.Strict as EM
 import qualified Data.Text.IO as T
-import           Options.Applicative
-  (defaultPrefs, execParserPure, handleParseResult)
 import           System.Exit (ExitCode)
 import           System.IO (hFlush, stdout)
 
@@ -138,10 +136,7 @@ instance MonadServerAtomic SerImplementation where
 -- initial states, in the @IO@ monad, and return the global state
 -- the game ended in.
 executorSer :: COps -> CCUI -> ServerOptions -> UIOptions -> IO State
-executorSer cops@COps{corule} ccui soptionsNxtCmdline sUIOptions = do
-  soptionsNxtRaw <- case uOverrideCmdline sUIOptions of
-    []   -> return soptionsNxtCmdline
-    args -> handleParseResult $ execParserPure defaultPrefs serverOptionsPI args
+executorSer cops@COps{corule} ccui soptionsNxtRaw sUIOptions = do
   -- Options for the clients modified with the configuration file.
   let clientOptions = applyUIOptions cops sUIOptions
                       $ sclientOptions soptionsNxtRaw

@@ -10,6 +10,8 @@ import Game.LambdaHack.Core.Prelude
 
 import           Control.Concurrent.Async
 import           GHC.Compact
+import           Options.Applicative
+  (defaultPrefs, execParserPure, handleParseResult)
 import qualified System.Random.SplitMix32 as SM
 
 import           Game.LambdaHack.Client
@@ -18,6 +20,7 @@ import qualified Game.LambdaHack.Client.UI.Content.Screen as SC
 import           Game.LambdaHack.Client.UI.ContentClientUI
 import           Game.LambdaHack.Common.Kind
 import           Game.LambdaHack.Common.Point (setSpeedupHackXSize)
+import qualified Game.LambdaHack.Common.Save as Save
 import           Game.LambdaHack.Common.State (State)
 import qualified Game.LambdaHack.Common.Tile as Tile
 import qualified Game.LambdaHack.Content.CaveKind as CK
@@ -57,10 +60,13 @@ import Game.LambdaHack.Common.Misc
 -- of computation differs. Which of the frontends is run inside the UI client
 -- depends on the flags supplied when compiling the engine library.
 -- Similarly for the choice of native vs JS builds.
-tieKnotForAsync :: ServerOptions -> IO State
-tieKnotForAsync options@ServerOptions{ sallClear
-                                     , sboostRandomItem
-                                     , sdungeonRng } = do
+--
+-- The action given is run once the locks on the saves are held, if any
+-- are to be taken, before the game starts.
+tieKnotForAsync :: IO () -> ServerOptions -> IO State
+tieKnotForAsync onLocked options@ServerOptions{ sallClear
+                                              , sboostRandomItem
+                                              , sdungeonRng } = do
   -- Set the X size of the dungeon from content ASAP, before it's used.
   setSpeedupHackXSize $ RK.rWidthMax Content.RuleKind.standardRules
   -- This setup ensures the boosting option doesn't affect generating initial
@@ -114,36 +120,47 @@ tieKnotForAsync options@ServerOptions{ sallClear
   -- Not using @compactWithSharing@, because it helps with residency,
   -- but nothing else and costs a bit at startup.
   cops <- getCompact <$> compact copsRaw
-  -- Parse UI client configuration file.
-  -- It is reparsed at each start of the game executable.
-  -- Fail here, not inside client code, so that savefiles are not removed,
-  -- because they are not the source of the failure.
-  sUIOptions <- mkUIOptions corule (sclientOptions soptionsNxt)
-  -- Client content operations containing default keypresses
-  -- and command descriptions.
-  let !ccui = CCUI
-        { coinput = IC.makeData (Just sUIOptions)
-                                Content.Input.standardKeysAndMouse
-        , coscreen = SC.makeData corule Content.Screen.standardLayoutAndFeatures
-        }
-  -- Wire together game content, the main loops of game clients
-  -- and the game server loop.
-  executorSer cops ccui soptionsNxt sUIOptions
+  -- The lock is taken before the configuration file is parsed, since parsing
+  -- it may move the savefiles aside.
+  Save.withSavesLocked corule (sclientOptions soptionsNxt) $ do
+    -- Parse UI client configuration file.
+    -- It is reparsed at each start of the game executable.
+    -- Fail here, not inside client code, so that savefiles are not removed,
+    -- because they are not the source of the failure.
+    sUIOptions <- mkUIOptions corule (sclientOptions soptionsNxt)
+    soptionsUsed <- case uOverrideCmdline sUIOptions of
+      []   -> return soptionsNxt
+      args -> handleParseResult
+              $ execParserPure defaultPrefs serverOptionsPI args
+    -- Client content operations containing default keypresses
+    -- and command descriptions.
+    let !ccui = CCUI
+          { coinput = IC.makeData (Just sUIOptions)
+                                  Content.Input.standardKeysAndMouse
+          , coscreen =
+              SC.makeData corule Content.Screen.standardLayoutAndFeatures
+          }
+    Save.withOverrideLocked corule (sclientOptions soptionsNxt)
+                                   (sclientOptions soptionsUsed) $ do
+      onLocked
+      -- Wire together game content, the main loops of game clients
+      -- and the game server loop.
+      executorSer cops ccui soptionsUsed sUIOptions
 
 -- | Runs tieKnotForAsync in an async and applies the main thread workaround.
-tieKnot :: ServerOptions -> IO State
-tieKnot serverOptions = do
+tieKnot :: IO () -> ServerOptions -> IO State
+tieKnot onLocked serverOptions = do
 #ifdef USE_BROWSER
   -- Hard to tweak the config file when in the browser, so hardwire.
   let serverOptionsJS = serverOptions {sdumpInitRngs = True}
-  a <- async $ tieKnotForAsync serverOptionsJS
+  a <- async $ tieKnotForAsync onLocked serverOptionsJS
   wait a
 #else
   let fillWorkaround =
         -- Set up void workaround if nothing specific required.
         void $ tryPutMVar workaroundOnMainThreadMVar $ return ()
   -- Avoid the bound thread that would slow down the communication.
-  a <- async $ tieKnotForAsync serverOptions
+  a <- async $ tieKnotForAsync onLocked serverOptions
                `Ex.finally` fillWorkaround
   -- Exit on an exception without waiting for frontend to spawn.
   link a

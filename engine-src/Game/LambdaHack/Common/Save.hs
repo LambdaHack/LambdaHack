@@ -22,13 +22,15 @@ module Game.LambdaHack.Common.Save
   ( ChanSave, chanCollector, saveToChan, wrapInSaves
   , SaveCollector, SaveParty(..), SavePart, newSaveCollector, startSaveCycle
   , restoreGame, restorePart, compatibleVersion, delayPrint
-  , SaveNotWritten(..), savePath, bkpAllSaves
+  , SaveNotWritten(..), savePath, SavesInUse(..), withSavesLocked
+  , withOverrideLocked, bkpAllSaves
     -- * Operations both internal and used in unit tests
   , deliverPart, encodePart, decodePart, readSave, readNewestSave
   , previousPath, bkpSave
 #ifdef EXPOSE_INTERNAL
     -- * Internal operations
   , loopSave, SaveCycle(..), tellRestoreFailed, saveName, gameShortName
+  , lockSaves
   , bkpPath, unreadablePath
 #endif
   ) where
@@ -348,6 +350,54 @@ savePath corule prefix = do
   dataDir <- appDataDir
   return $! dataDir </> "saves" </> prefix <> saveName corule
 
+-- | The refusal to play on saves that another instance of the game holds
+-- the lock on, with the options of the game refused and what to tell
+-- the player.
+data SavesInUse = SavesInUse ClientOptions Text
+
+instance Show SavesInUse where
+  show (SavesInUse _ t) = T.unpack t
+
+instance Ex.Exception SavesInUse
+
+-- | Run a game while holding the lock on the saves of its prefix, or, where
+-- another instance of the game holds it, fail with 'SavesInUse', since each
+-- instance would replace the saves of the other. A benchmark neither restores
+-- a save nor saves by itself, so that many can run at once. A save
+-- that the player asks for in one is written all the same, although no lock
+-- is held, as intended.
+withSavesLocked :: RuleContent -> ClientOptions -> IO a -> IO a
+withSavesLocked corule =
+  lockSaves corule " start this one with a different --savePrefix."
+
+-- | Where the configuration file replaced the command line, whose options
+-- are the first given, run a game while holding also the lock on the saves
+-- of the prefix that the options in use, the second ones, name, unless
+-- it is the lock held already.
+withOverrideLocked :: RuleContent -> ClientOptions -> ClientOptions
+                   -> IO a -> IO a
+withOverrideLocked corule cmdlineOptions clientOptions
+  | not (sbenchmark cmdlineOptions)
+    && ssavePrefix clientOptions == ssavePrefix cmdlineOptions = id
+  | otherwise = lockSaves corule
+      (", since overrideCmdline in" <+> T.pack (rcfgUIName corule)
+       <+> "replaces the command line, set a different --savePrefix there.")
+      clientOptions
+
+lockSaves :: RuleContent -> Text -> ClientOptions -> IO a -> IO a
+lockSaves corule remedy clientOptions game
+  | sbenchmark clientOptions = game
+  | otherwise = do
+    tryCreateDir =<< appDataDir
+    path <- savePath corule $ ssavePrefix clientOptions
+    tryCreateDir $ takeDirectory path
+    maybe (Ex.throwIO $ SavesInUse clientOptions $
+             T.pack (gameShortName corule)
+             <+> "is already running and using the same savefile."
+             <+> "Close the running game first or" <> remedy)
+          return
+      =<< withLockFile (path <.> "lock") game
+
 -- | The file that keeps the save which the save file given replaced.
 previousPath :: FilePath -> FilePath
 previousPath path = path <.> "old"
@@ -355,8 +405,8 @@ previousPath path = path <.> "old"
 bkpAllSaves :: RuleContent -> ClientOptions -> IO Bool
 bkpAllSaves corule clientOptions = do
   let benchmark = sbenchmark clientOptions
-      defPrefix = ssavePrefixCli defClientOptions
-      moveAside = not benchmark && ssavePrefixCli clientOptions == defPrefix
+      defPrefix = ssavePrefix defClientOptions
+      moveAside = not benchmark && ssavePrefix clientOptions == defPrefix
   when moveAside $
     bkpSave =<< savePath corule defPrefix
   return moveAside

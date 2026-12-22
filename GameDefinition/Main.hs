@@ -12,14 +12,18 @@ import           Control.Concurrent.Async
 import qualified Control.Exception as Ex
 import qualified GHC.IO.Encoding as SIO
 import qualified Options.Applicative as OA
+import           System.Environment (getArgs)
 import qualified System.IO as SIO
 
 #ifndef USE_BROWSER
 import qualified GHC.IO.Handle
+import           System.Exit (exitFailure)
 import           System.FilePath
 
+import Game.LambdaHack.Client (showMessageBox)
 import Game.LambdaHack.Common.File (tryCreateDir)
 import Game.LambdaHack.Common.Misc
+import Game.LambdaHack.Common.Save (SavesInUse (..))
 #endif
 
 #ifdef USE_WASM
@@ -50,28 +54,55 @@ main = do
   -- the output of @--help@ through a unix pipe. However, this should be
   -- effective on all Windows version, without the need to test all.
   isTerminal <- SIO.hIsTerminalDevice SIO.stdout
-  unless isTerminal $ do
+  -- Until this start is known not to be refused, the files may be those of a
+  -- running game, so they are emptied only then, and not if anything was added
+  -- to them meanwhile, as when an old config file is moved aside. A start that
+  -- takes no lock, a benchmark, @--help@, @--version@ or a mistyped option, is
+  -- never refused, so it empties them at once, also those of a running game.
+  startLogs <- if isTerminal then return $ return () else do
     dataDir <- appDataDir
     tryCreateDir dataDir
-    fstdout <- SIO.openFile (dataDir </> "stdout.txt") SIO.WriteMode
-    fstderr <- SIO.openFile (dataDir </> "stderr.txt") SIO.WriteMode
-    GHC.IO.Handle.hDuplicateTo fstdout SIO.stdout
-    GHC.IO.Handle.hDuplicateTo fstderr SIO.stderr
+    let redirect file h = do
+          fh <- SIO.openFile (dataDir </> file) SIO.AppendMode
+          GHC.IO.Handle.hDuplicateTo fh h
+          size <- SIO.hFileSize h
+          return $ do
+            sizeNow <- SIO.hFileSize h
+            when (sizeNow == size) $ SIO.hSetFileSize h 0
+    startStdout <- redirect "stdout.txt" SIO.stdout
+    startStderr <- redirect "stderr.txt" SIO.stderr
+    return $ startStdout >> startStderr
 #else
   -- Work around display of one character per line in the JS console.
   SIO.hSetBuffering SIO.stderr SIO.LineBuffering
+  let startLogs = return ()
 #endif
+  parsed <- OA.execParserPure OA.defaultPrefs serverOptionsPI <$> getArgs
   -- Bang to fail here, not inside server code, so that savefiles are
   -- not removed, because they are not the source of the failure.
-  !serverOptions <- OA.execParser serverOptionsPI
-  resOrEx :: Either Ex.SomeException () <- Ex.try $ void $ tieKnot serverOptions
+  !serverOptions <- case parsed of
+    OA.Success options -> return options
+    _ -> startLogs >> OA.handleParseResult parsed  -- exits
   let unwrapEx e = case Ex.fromException e of
         Just (ExceptionInLinkedThread _ ex) -> unwrapEx ex
         _ -> e
-  case resOrEx of
-    Right () -> return ()
-    Left ex -> Ex.throwIO $ unwrapEx ex
-                 -- we are in the main thread, so now really exit
+  -- Masked, since an exception that ends the game is thrown here twice,
+  -- by the wait for the game's thread and by the link to it.
+  Ex.mask $ \restore -> do
+    resOrEx :: Either Ex.SomeException () <-
+      Ex.try $ restore $ void $ tieKnot startLogs serverOptions
+    case resOrEx of
+      Right () -> return ()
+#ifndef USE_BROWSER
+      Left ex | Just e@(SavesInUse options msg)
+                  <- Ex.fromException $ unwrapEx ex -> do
+        SIO.hPrint SIO.stderr e
+        SIO.hFlush SIO.stderr
+        unless isTerminal $ showMessageBox options "LambdaHack" msg
+        exitFailure
+#endif
+      Left ex -> Ex.throwIO $ unwrapEx ex
+                   -- we are in the main thread, so now really exit
 
 #ifdef USE_WASM
 -- | Reactor entry point for the wasm32-wasi (browser) build, exported to JS as

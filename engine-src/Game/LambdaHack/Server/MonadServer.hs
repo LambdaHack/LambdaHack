@@ -36,7 +36,7 @@ import qualified System.Random.SplitMix32 as SM
 
 import           Game.LambdaHack.Atomic
 import           Game.LambdaHack.Common.ActorState
-import           Game.LambdaHack.Common.ClientOptions (sbenchmark)
+import           Game.LambdaHack.Common.ClientOptions
 import           Game.LambdaHack.Common.Faction
 import           Game.LambdaHack.Common.File
 import qualified Game.LambdaHack.Common.HighScore as HighScore
@@ -117,7 +117,7 @@ saveCollector = Save.chanCollector <$> chanSaveServer
 startSaveCycle :: MonadServer m => m Int
 startSaveCycle = do
   COps{corule} <- getsState scops
-  prefix <- getsServer $ ssavePrefixSer . soptions
+  prefix <- getsServer $ ssavePrefix . sclientOptions . soptions
   factionD <- getsState sfactionD
   collector <- saveCollector
   liftIO $ do
@@ -158,8 +158,8 @@ restoreScore COps{corule} = do
                 "High score file from incompatible version of game detected."
           fail msg
       else return Nothing
-    savePrefix <- getsServer $ ssavePrefixSer . soptions
-    let defPrefix = ssavePrefixSer defServerOptions
+    savePrefix <- getsServer $ ssavePrefix . sclientOptions . soptions
+    let defPrefix = ssavePrefix defClientOptions
         moveAside = savePrefix == defPrefix
         handler :: Ex.SomeException -> m (Maybe a)
         handler e = do

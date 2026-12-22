@@ -1,11 +1,12 @@
-// Browser loader wiring: refuse to play in a browser without WebAssembly's tail
-// calls and in one that denies the page its storage, instantiate the LambdaHack
-// wasm reactor with an in-memory WASI shim and the generated JSFFI glue, hook
-// up frame and overlay submission, screenshots, the startup payload + keyboard,
-// then start the game with the options the URL parameters set and say on the
-// page how it ended, and in the benchmark mode report its frame timings on the
-// console. Mirrors ../run-wasm-game.mjs (the Node driver for the reactor), but
-// paints a canvas instead of recording frames. Not unit-tested.
+// Browser loader wiring: refuse to play while another tab does, in a browser
+// without WebAssembly's tail calls and in one that denies the page its storage,
+// instantiate the LambdaHack wasm reactor with an in-memory WASI shim and the
+// generated JSFFI glue, hook up frame and overlay submission, screenshots,
+// the startup payload + keyboard, then start the game with the options the
+// URL parameters set and say on the page how it ended, and in the benchmark
+// mode report its frame timings on the console. Mirrors ../run-wasm-game.mjs
+// (the Node driver for the reactor), but paints a canvas instead of recording
+// frames. Not unit-tested.
 
 import {
   WASI,
@@ -29,6 +30,7 @@ import {
   hasStorage,
   hasTailCalls,
 } from "./wasm-features-core.js";
+import { ALREADY_RUNNING, whenShown, withSaveLock } from "./save-lock-core.js";
 
 interface LhExports {
   memory: WebAssembly.Memory;
@@ -63,10 +65,11 @@ declare global {
   var lhConfigure: ((json: string) => void) | undefined;
 }
 
+// Its promise settles when the game ends, since the save lock is held until
+// then.
 async function main(): Promise<void> {
   const screen = document.getElementById("screen");
   if (!screen) throw new Error("missing #screen element");
-  const status = document.getElementById("status");
   const options = urlOptions(location.search);
   // A benchmark game needs no storage, saving only when the player asks.
   const missing = !hasTailCalls((bytes) => WebAssembly.validate(bytes))
@@ -75,7 +78,6 @@ async function main(): Promise<void> {
       ? NO_STORAGE
       : undefined;
   if (missing) {
-    status?.remove();
     showEnd(missing, RED);
     return;
   }
@@ -156,7 +158,7 @@ async function main(): Promise<void> {
   // Mirrors Dom.hs's replaceChild_ of the "pleaseWait" placeholder: drop the
   // loading message only once everything is wired and about to start, not
   // before, so it stays visible for the whole duration of a slow load.
-  status?.remove();
+  document.getElementById("status")?.remove();
   // lhStart's promise settles when the game ends: resolved is a finished game,
   // Main.hs's lhStart catching a clean exit's ExitSuccess, and rejected is
   // a crash. The page says which, since its screen goes on showing the last
@@ -169,7 +171,7 @@ async function main(): Promise<void> {
     if (timer)
       console.log("LambdaHack:", timingReport(summarize(timer.samples)));
   };
-  lh.lhStart().then(
+  await lh.lhStart().then(
     () => {
       report();
       showEnd(FINISHED);
@@ -189,10 +191,11 @@ async function main(): Promise<void> {
 const FINISHED = "The game has ended. Reload the page to play again.";
 const RED = "#d50505"; // From the game's own palette
 
-// Says how the game ended in place of the banner's text, leaving fullscreen
-// first, since fullscreen hides the banner.
+// Says how the game ended in place of the banner's text and of the loading
+// message, leaving fullscreen first, since fullscreen hides the banner.
 function showEnd(text: string, color?: string): void {
   leaveFullscreen();
+  document.getElementById("status")?.remove();
   const bannerText = document.getElementById("bannerText");
   if (!bannerText) return;
   bannerText.textContent = text;
@@ -206,9 +209,21 @@ function showFailure(what: string, e: unknown, after = ""): void {
   showEnd(`${what}: ${message}. See console for details.${after}`, RED);
 }
 
-// A failure before lhStart's promise exists, the loading message removed or
-// not, is said in the banner too.
-main().catch((e: unknown) => {
-  showFailure("LambdaHack failed to start", e);
-  document.getElementById("status")?.remove();
-});
+void whenShown(document).then(() =>
+  withSaveLock(
+    navigator.locks,
+    // A failure before lhStart's promise exists, the loading message removed or
+    // not, is said in the banner too.
+    () =>
+      main().catch((e: unknown) => {
+        showFailure("LambdaHack failed to start", e);
+      }),
+    () => showEnd(ALREADY_RUNNING, RED),
+    {
+      events: window,
+      // In an order that does not depend on the browser's.
+      saves: () => JSON.stringify(Object.entries(localStorage).sort()),
+      reload: () => location.reload(),
+    },
+  ),
+);

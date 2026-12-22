@@ -32,7 +32,7 @@ import           System.IO.Unsafe (unsafePerformIO)
 
 import           Game.LambdaHack.Atomic
 import           Game.LambdaHack.Client (RequestAI, RequestUI, Response (..))
-import           Game.LambdaHack.Common.ClientOptions (sbenchmark)
+import           Game.LambdaHack.Common.ClientOptions
 import           Game.LambdaHack.Common.Faction
 import           Game.LambdaHack.Common.File
 import           Game.LambdaHack.Common.Kind
@@ -241,11 +241,11 @@ tryRestore :: MonadServerComm m
                        , EM.EnumMap FactionId Save.SavePart ))
 tryRestore = do
   COps{corule} <- getsState scops
-  soptions <- getsServer soptions
-  if sbenchmark $ sclientOptions soptions then return Nothing
+  clientOptions <- getsServer $ sclientOptions . soptions
+  if sbenchmark clientOptions then return Nothing
   else do
-    let prefix = ssavePrefixSer soptions
-    res <- liftIO $ Save.restoreGame corule (sclientOptions soptions) prefix
+    let prefix = ssavePrefix clientOptions
+    res <- liftIO $ Save.restoreGame corule clientOptions prefix
     let cfgUIName = rcfgUIName corule
         (configText, _) = rcfgUIDefault corule
     dataDir <- liftIO appDataDir

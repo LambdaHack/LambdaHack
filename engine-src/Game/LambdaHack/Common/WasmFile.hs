@@ -18,6 +18,7 @@
 module Game.LambdaHack.Common.WasmFile
   ( encodeEOF, strictDecodeEOF
   , tryCreateDir, doesFileExist, tryWriteFile, readFile, renameFile, removeFile
+  , withLockFile
     -- * Operations both internal and used in unit tests
   , compressToUTF16, decompressFromUTF16
   ) where
@@ -163,6 +164,12 @@ renameFile path path2 = do
 
 removeFile :: FilePath -> IO ()
 removeFile path = void $ failOnError path =<< js_removeItem (toJSString path)
+
+-- | Run an action, with no lock taken here: a browser grants its locks
+-- by promises, so the page takes the lock on the saves, which all its tabs
+-- share, before it starts the game (@ts-src/src/save-lock-core.ts@).
+withLockFile :: FilePath -> IO a -> IO (Maybe a)
+withLockFile _path action = Just <$> action
 
 -- | The stored item, if any.
 getItem :: FilePath -> IO (Maybe JSString)

@@ -5,7 +5,7 @@ module Game.LambdaHack.Client.UI.Frontend
   ( -- * Connection and initialization
     FrontReq(..), ChanFrontend(..), chanFrontendIO
     -- * Re-exported part of the raw frontend
-  , frontendName, supportsMultiFont
+  , frontendName, supportsMultiFont, showMessageBox
     -- * Input decisions shared by the frontends
   , KeyDecision(..), decideKey, decideWheel, decideMouseButton
     -- * Fonts shared by the frontends
@@ -225,6 +225,18 @@ supportsMultiFont soptions =
      | sfrontendANSI soptions -> ANSI.supportsMultiFont
 #endif
      | otherwise -> Chosen.supportsMultiFont
+
+-- | Show a message in a box, as @Sdl.hs@'s @messageBox@ does, where the chosen
+-- frontend would open a window: for a player whom no text on stderr reaches.
+showMessageBox :: ClientOptions -> Text -> Text -> IO ()
+#ifdef USE_BROWSER
+showMessageBox _ _ _ = return ()
+#else
+showMessageBox soptions title text =
+  unless (sfrontendNull soptions || sfrontendLazy soptions
+          || sfrontendTeletype soptions || sfrontendANSI soptions) $
+    Chosen.messageBox title text
+#endif
 
 lazyStartup :: ScreenContent -> IO RawFrontend
 lazyStartup coscreen = createRawFrontend coscreen (\_ -> return ()) (return ())

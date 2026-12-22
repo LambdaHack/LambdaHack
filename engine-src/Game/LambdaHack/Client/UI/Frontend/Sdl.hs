@@ -1,6 +1,6 @@
 -- | Text frontend based on SDL2.
 module Game.LambdaHack.Client.UI.Frontend.Sdl
-  ( startup, frontendName, supportsMultiFont
+  ( startup, frontendName, supportsMultiFont, messageBox
 #ifdef EXPOSE_INTERNAL
     -- * Internal operations
   , FontAtlas, FrontendSession(..), startupFun, shutdown, forceShutdown
@@ -13,6 +13,7 @@ import Prelude ()
 import Game.LambdaHack.Core.Prelude
 
 import           Control.Concurrent
+import qualified Control.Exception as Ex
 import qualified Data.Char as Char
 import qualified Data.EnumMap.Strict as EM
 import           Data.IORef
@@ -99,6 +100,14 @@ frontendName = "sdl"
 -- as in the map font.
 supportsMultiFont :: Bool
 supportsMultiFont = True
+
+-- | Show a message, under a title, in a box of its own, until the player closes
+-- it, or do nothing where there is no display. SDL needs no initialization
+-- for that, but on OS X the main thread.
+messageBox :: Text -> Text -> IO ()
+messageBox title text =
+  SDL.showSimpleMessageBox Nothing SDL.Error title text
+  `Ex.catch` \(_ :: SDL.SDLException) -> return ()
 
 -- | Set up and start the main loop providing input and output.
 --

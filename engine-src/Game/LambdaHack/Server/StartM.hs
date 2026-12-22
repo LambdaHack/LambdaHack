@@ -443,7 +443,9 @@ findEntryPoss COps{cocave, coTileSpeedup}
   found <- tryFind (middlePoint larea : onEscapes ++ onStairs) nk
   return $! skipIndexes lskip $ onEscapes ++ onStairs ++ found
 
--- | Apply options that don't need a new game.
+-- | Apply options that don't need a new game. The save prefix, one
+-- of the client options, is among them, since the game restored may be
+-- a copy of a save of another prefix, on whose files no lock is held.
 applyDebug :: MonadServer m => m ()
 applyDebug = do
   ServerOptions{..} <- getsServer soptionsNxt
