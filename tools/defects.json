@@ -2001,6 +2001,20 @@
    "harm": "latent",
    "notes": "Found by the code review of 2026-12-22 and watched that day with a TAILCALL directory holding an empty env and nothing else: the old check let the recipe go on to cabal, the new one ended it at 2.",
    "discovery": "review"
+  },
+  {
+   "id": "Makefile-07",
+   "program": "Makefile",
+   "name": "the page was built with the expensive assertions of a development checkout, so the deployed game could crash on one a release does not have",
+   "family": "environment-decides",
+   "fix_rev": "self",
+   "trigger": "make build-ts where cabal.project.local is the copy of cabal.project.local.development that the build recipe of CLAUDE.md makes",
+   "ok": "the plan of build-wasm-tailcall has with_expensive_assertions False",
+   "bug": "the plan has it True",
+   "proved": "ran",
+   "harm": "latent",
+   "notes": "Found by the code review of 2026-12-22; both plans were read that day off the plan.json of a dry run, with the target's flag and without it. The page deployed until then has the assertions; one of them is the `possible, but unexpected; alarm!` of DungeonGen.hs, for a staircase that finds no place.",
+   "discovery": "review"
   }
  ]
 }

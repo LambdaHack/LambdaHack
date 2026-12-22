@@ -41,8 +41,8 @@ The WASM (browser) build requires `~/.ghc-wasm/env` (ghc-wasm-meta toolchain), a
 
 ```
 make build-wasm         # wasm32-wasi-cabal build exe:LambdaHack
-make build-wasm-tailcall # the same by the tail-call toolchain, into
-                        # dist-newstyle/tailcall
+make build-wasm-tailcall # the same by the tail-call toolchain, without the
+                        # expensive assertions, into dist-newstyle/tailcall
 make build-ts           # build the TS harness in ts-src/; deploy it, the
                         # wasm binary, the JSFFI glue, GameDefinition/index.html
                         # and fonts/*.woff, and lz-string.min.js, into

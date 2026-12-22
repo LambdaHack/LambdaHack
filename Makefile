@@ -350,9 +350,12 @@ TAILCALL_ENV = { grep -qs -- -mtail-call $(TAILCALL)/wasm32-wasi-ghc/lib/setting
 	  exit 2; }; } && \
 	. $(TAILCALL)/env
 TAILCALL_CABAL = wasm32-wasi-cabal --builddir=dist-newstyle/tailcall
+# The expensive assertions, which a development checkout's cabal.project.local
+# turns on, are off: some fail in a dungeon a player's game can go on in.
 build-wasm-tailcall:
 	$(TAILCALL_ENV) && \
-	$(TAILCALL_CABAL) build exe:LambdaHack --enable-optimization --no-semaphore
+	$(TAILCALL_CABAL) build exe:LambdaHack --enable-optimization --no-semaphore \
+	  --flags=-with_expensive_assertions
 
 # ts-src's packages, installed whenever the lock or the manifest is newer than
 # the last install, for every target that runs ts-src's tools or loads lz-string
