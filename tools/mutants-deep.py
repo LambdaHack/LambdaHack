@@ -358,6 +358,9 @@ MUTANTS = [
      '../engine-src/Game/LambdaHack/Client/UI/Frontend/Wasm.hs',
      '    unless (curFrame == prevFrame) $ do\n',
      '    unless False $ do\n', TEST_REACTOR),
+    # A time bound shorter than the first game, which has to end it.
+    ('test-reactor: the first game past the time bound', '../Makefile',
+     'NODEBENCHTIMEOUT=600\n', 'NODEBENCHTIMEOUT=0.1\n', TEST_REACTOR),
     # A rejection of lhStart's promise no longer failing the run under
     # --frontendNull: the run whose argument the game's parse refuses, which
     # ends in ExitFailure 1, passes.

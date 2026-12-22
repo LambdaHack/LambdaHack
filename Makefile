@@ -396,7 +396,7 @@ test-reactor: build-wasm $(NPM_CI)
 	trap 'rm -rf "$$T"' EXIT && \
 	W=$$(wasm32-wasi-cabal list-bin exe:LambdaHack --enable-optimization) && \
 	$(POSTLINK) --input "$$W" --output "$$T/ghc_wasm_jsffi.mjs" && \
-	node ts-src/run-wasm-game.mjs "$$W" "$$T/ghc_wasm_jsffi.mjs" --newGame 1 --gameMode crawl --noAnim --maxFps 100000 --frontendNull --benchmark --stopAfterFrames 200 --automateAll --keepAutomated || exit 1; \
+	$(nodeGame) "$$W" "$$T/ghc_wasm_jsffi.mjs" --newGame 1 --gameMode crawl --noAnim --maxFps 100000 --frontendNull --benchmark --stopAfterFrames 200 --automateAll --keepAutomated || exit 1; \
 	node ts-src/run-wasm-game.mjs "$$W" "$$T/ghc_wasm_jsffi.mjs" > "$$T/plain.log" 2>&1 & P=$$!; \
 	node ts-src/run-wasm-game.mjs "$$W" "$$T/ghc_wasm_jsffi.mjs" --printEachScreen; S=$$?; \
 	wait $$P; Q=$$?; \

@@ -2015,6 +2015,20 @@
    "harm": "latent",
    "notes": "Found by the code review of 2026-12-22; both plans were read that day off the plan.json of a dry run, with the target's flag and without it. The page deployed until then has the assertions; one of them is the `possible, but unexpected; alarm!` of DungeonGen.hs, for a staircase that finds no place.",
    "discovery": "review"
+  },
+  {
+   "id": "Makefile-08",
+   "program": "Makefile",
+   "name": "the first game of make test-reactor had no time bound, so a hang in it lasted until the limit of the CI job, or for ever",
+   "family": "guard-on-the-wrong-side",
+   "fix_rev": "self",
+   "trigger": "a game under --frontendNull that does not end, in make test-reactor",
+   "ok": "timeout ends the game after NODEBENCHTIMEOUT seconds and the target fails",
+   "bug": "the recipe ran the driver as it is, and the driver bounds only the runs that need its screen",
+   "proved": "asserted",
+   "harm": "latent",
+   "notes": "Found by the code review of 2026-12-22. nodeBench's games had the bound. The deep mutant is `test-reactor: the first game past the time bound`.",
+   "discovery": "review"
   }
  ]
 }
