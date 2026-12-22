@@ -113,7 +113,8 @@ common options
   ghc-options:        -fprint-explicit-kinds -fsimpl-tick-factor=200
 
   -- * Performance.
-  -- This is supposedly risky, but prevents STG from creating thunks, #23848:
+  -- This is supposedly risky, but prevents STG from creating thunks:
+  -- https://gitlab.haskell.org/ghc/ghc/-/work_items/23848
   ghc-options:        -fworker-wrapper-cbv
   -- These improve performance, but slow down compilation:
   if impl(ghc >= 9.12)
