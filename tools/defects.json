@@ -1130,6 +1130,34 @@
    "notes": "Found by the code review of 2026-10-23 over the year's diff. Its callers are the UI config writes in UIOptionsParse.hs and ProtocolM.hs and dumpTextFile in MonadClient.hs. Both directions were watched that day under make test-wasm; natively the same case passes over HSFile.hs, which prints `withFile: does not exist`. A tier-1 record: the corpus root is tools/, and the case is the test suite's."
   },
   {
+   "id": "WasmFile-02",
+   "program": "engine-src/Game/LambdaHack/Common/WasmFile.hs",
+   "name": "strictDecodeEOF took the length of what lz-string decompresses an item to, which is null for many a damaged item, so such a save threw a TypeError out of an unsafe import and unwound the whole program, where natively a damaged save throws a Haskell exception, which restoreGame catches",
+   "family": "other:uncaught-host-error",
+   "fix_rev": "self",
+   "trigger": "strictDecodeEOF on an item lz-string decompresses to null, the text `damaged`",
+   "ok": "the import returns an empty string for null, whose decoding fails with a Haskell exception; the FfiCoverage case `strictDecodeEOF fails on a file that is no save` passes under make test-wasm",
+   "bug": "the TypeError went uncaught through the wasm stack and killed the test binary, make test-wasm failing with `TypeError: Cannot read properties of null (reading 'length')`",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found on 2026-12-22 while planning the fallback to the previous save, which a thrown JavaScript error would have skipped: the page would have failed at every start, the damaged save neither read nor moved aside. A 3394-character item of lz-string 1.5.0 with one character changed, at 35 places, decompressed to null at 12 of them and to a wrong string at the others; with its tail zeroed, at 35 places, always to null. On some items lz-string throws instead, the smallest found the single character U+6420, and nothing caught that either: the import catches it since the code review of that day, and the same case has that item, too. Both directions were watched that day; natively the same case passes over HSFile.hs. A tier-1 record: the corpus root is tools/, and the case is the test suite's."
+  },
+  {
+   "id": "WasmFile-03",
+   "program": "engine-src/Game/LambdaHack/Common/WasmFile.hs",
+   "name": "reading and writing the browser's storage let the error it throws, where it is full or where the browser denies it to the page, out of an unsafe import, which loses the Haskell thread that made the call, with no exception in it: a full storage ended a save and exit in a page that hangs, a denied one a start in an empty screen",
+   "family": "other:uncaught-host-error",
+   "fix_rev": "self",
+   "trigger": "encodeEOF, renameFile and doesFileExist on a key for which the driver's localStorage stub throws what a full storage or a denied one does; the page loaded in a tab whose localStorage getter throws",
+   "ok": "each import returns the error and the backend fails with an exception naming it, so that the game ends as on a failed native write; the page asks for its storage before it loads the game and, where it is denied, says so in the banner: the FfiCoverage cases `encodeEOF fails where the write is refused`, `renameFile fails where the new name is refused, moving nothing` and `each operation fails where the browser denies the storage` pass under make test-wasm",
+   "bug": "the DOMException killed the test binary, `QuotaExceededError: The quota has been exceeded.` and `SecurityError: The operation is insecure.`",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day under node; that the thread is lost and the promise of lhStart never settles was measured by the review on a small reactor of the toolchain that builds the page. No browser was run with its storage full or its site data really denied. tryWriteFile alone caught its refusal, since WasmFile-01. A tier-1 record: the corpus root is tools/, and the case is the test suite's."
+  },
+  {
    "id": "Wasm-02",
    "program": "engine-src/Game/LambdaHack/Client/UI/Frontend/Wasm.hs",
    "name": "lhKey told keyTranslateWeb that Shift was pressed only where Shift was the one modifier held, while Sdl.hs translates under the raw Shift bit, so a chord of Shift with Ctrl or Alt translated unshifted in the browser and shifted natively",

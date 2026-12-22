@@ -78,6 +78,14 @@ ffiCoverageUnitTests = testGroup "ffiCoverageUnitTests" $
       withScratch $ \path -> do
         File.tryWriteFile (refused path) $ T.pack contents
         File.doesFileExist (refused path) >>= (@?= False)
+  , testCase "encodeEOF fails where the write is refused" $
+      withScratch $ \path ->
+        failsWithIO $ File.encodeEOF (refused path) version payload
+  , testCase "renameFile fails where the new name is refused, moving nothing" $
+      withScratch $ \path -> do
+        File.tryWriteFile (path "renameRefused") $ T.pack contents
+        failsWithIO $ File.renameFile (path "renameRefused") (refused path)
+        File.readFile (path "renameRefused") >>= (@?= contents)
   , testCase "strictDecodeEOF rejects a file whose EOF marker is damaged" $
       withScratch $ \path -> do
         File.encodeEOF (path "damageSource") version payload
@@ -93,6 +101,16 @@ ffiCoverageUnitTests = testGroup "ffiCoverageUnitTests" $
             assertBool ("rejected as corrupted, not otherwise: " ++ show e) $
               "corrupted file" `isInfixOf` show e
           Right _ -> assertFailure "a damaged EOF marker was decoded"
+  , testCase "strictDecodeEOF fails on a file that is no save" $
+      -- Under wasm lz-string decompresses the first item to null and throws on
+      -- the second.
+      withScratch $ \path -> forM_ ["damaged", "\x6420"] $ \text -> do
+        let file = path $ "notSave" ++ show text
+        File.tryWriteFile file $ T.pack text
+        r <- Ex.try (File.strictDecodeEOF file :: IO (Version, Payload))
+        case r of
+          Left (_ :: Ex.SomeException) -> return ()
+          Right _ -> assertFailure "a file that is no save was decoded"
   ]
   ++ wasmFileTests
   ++ encodingTests
@@ -112,6 +130,14 @@ wasmFileTests =
                 $ encode (version, (encode payload, "OK" :: String))
         expected <- File.compressToUTF16 $ toJSString $ T.unpack t
         stored @?= fromJSString expected
+  , testCase "each operation fails where the browser denies the storage" $ do
+      let file = "storageDenied/file"
+      failsWithIO $ File.doesFileExist file
+      failsWithIO $ File.readFile file
+      failsWithIO $ File.tryWriteFile file $ T.pack contents
+      failsWithIO $ File.renameFile file "ffiCoverage/fromDenied"
+      failsWithIO $ File.encodeEOF file version payload
+      failsWithIO (File.strictDecodeEOF file :: IO (Version, Payload))
   ]
 #else
 wasmFileTests = []
@@ -191,6 +217,14 @@ withScratch k = do
       Left e | isAlreadyExistsError e -> fresh tmp (n + 1)
              | otherwise -> Ex.throwIO e
 #endif
+
+-- | Check that a file operation fails with an exception the game catches.
+failsWithIO :: IO a -> IO ()
+failsWithIO act = do
+  r <- Ex.try $ void act
+  case r of
+    Left (_ :: Ex.IOException) -> return ()
+    Right () -> assertFailure "no exception"
 
 -- | A file name the backend refuses to write: natively one in a directory
 -- that does not exist; under wasm a key under the prefix the driver's

@@ -26,6 +26,7 @@ import Prelude ()
 
 import Game.LambdaHack.Core.Prelude
 
+import qualified Control.Exception as Ex
 import           Data.Binary
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Internal as BS (create)
@@ -43,30 +44,46 @@ import           GHC.Wasm.Prim (JSString (..), JSVal, fromJSString, toJSString)
 foreign import javascript unsafe "globalThis.LZString.compressToUTF16($1)"
   compressToUTF16 :: JSString -> IO JSString
 
-foreign import javascript unsafe "globalThis.LZString.decompressFromUTF16($1)"
+-- | Decompress a string, to an empty one where lz-string returns null
+-- or throws, as it does for many a damaged item, so that a damaged save fails
+-- as a Haskell exception when decoded and not as a JavaScript one,
+-- out of this import or the next one given the null, which nothing here
+-- catches. The function is looked up outside of the @try@, so that a page
+-- without lz-string doesn't take sound saves for damaged ones.
+foreign import javascript unsafe
+  "const f = globalThis.LZString.decompressFromUTF16; try { return f($1) ?? ''; } catch { return ''; }"
   decompressFromUTF16 :: JSString -> IO JSString
 
 -- | The stored item, null where there is none: a 'JSVal', since GHC's
 -- wasm JSFFI marshals no nullable string, so that an item is fetched once
 -- and copied nowhere to tell whether it is there.
-foreign import javascript unsafe "globalThis.localStorage.getItem($1)"
+--
+-- This and the two imports below return the error the storage throws,
+-- as where it is full or where the browser denies it to the page, since
+-- a throw out of an unsafe import is no Haskell exception and loses
+-- the thread that made the call; 'failOnError' then throws one.
+foreign import javascript unsafe
+  "try { return globalThis.localStorage.getItem($1); } catch (e) { return e; }"
   js_getItem :: JSString -> IO JSVal
+
+-- | Store an item, returning null where the storage takes it.
+foreign import javascript unsafe
+  "try { globalThis.localStorage.setItem($1, $2); return null; } catch (e) { return e; }"
+  js_setItem :: JSString -> JSString -> IO JSVal
+
+-- | Remove an item, returning null likewise.
+foreign import javascript unsafe
+  "try { globalThis.localStorage.removeItem($1); return null; } catch (e) { return e; }"
+  js_removeItem :: JSString -> IO JSVal
 
 foreign import javascript unsafe "$1 === null"
   js_isNull :: JSVal -> Bool
 
-foreign import javascript unsafe "globalThis.localStorage.setItem($1, $2)"
-  js_setItem :: JSString -> JSString -> IO ()
+foreign import javascript unsafe "$1 instanceof Error"
+  js_isError :: JSVal -> Bool
 
--- | Store an item, returning the error the storage throws where it refuses,
--- a full one among them, and null where it stores the item: a throw out
--- of an unsafe import is no Haskell exception, so it is caught here.
-foreign import javascript unsafe
-  "try { globalThis.localStorage.setItem($1, $2); return null; } catch (e) { return String(e); }"
-  js_trySetItem :: JSString -> JSString -> IO JSVal
-
-foreign import javascript unsafe "globalThis.localStorage.removeItem($1)"
-  js_removeItem :: JSString -> IO ()
+foreign import javascript unsafe "String($1)"
+  js_toString :: JSVal -> IO JSString
 
 -- | The string a run of UTF-8 bytes in the payload of a 'ByteArray#'
 -- encodes, at an offset and of a length in bytes. The payload is read
@@ -104,7 +121,7 @@ encodeEOF :: Binary b => FilePath -> Version -> b -> IO ()
 encodeEOF path v b = do
   let t = decodeLatin1 $ LBS.toStrict $ encode (v, (encode b, "OK" :: String))
   item <- compressToUTF16 =<< textToJSString t
-  js_setItem (toJSString path) item
+  setItem path item
 
 -- | Read and deserialize data with an EOF marker. Identical format/checks to
 -- JSFile.hs's strictDecodeEOF.
@@ -125,13 +142,13 @@ doesFileExist :: FilePath -> IO Bool
 doesFileExist path = isJust <$> getItem path
 
 -- | Takes Text, not String, matching HSFile.hs's real signature, and
--- prints the error of a refused write, as HSFile.hs prints its exception.
+-- prints the exception of a refused write, as HSFile.hs does.
 tryWriteFile :: FilePath -> Text -> IO ()
 tryWriteFile path content = do
   exists <- doesFileExist path
-  unless exists $ do
-    err <- js_trySetItem (toJSString path) =<< textToJSString content
-    unless (js_isNull err) $ print $ fromJSString $ JSString err
+  unless exists $
+    Ex.handle (\(ex :: Ex.IOException) -> print $ show ex) $
+      setItem path =<< textToJSString content
 
 readFile :: FilePath -> IO String
 readFile path = do
@@ -141,14 +158,31 @@ readFile path = do
 renameFile :: FilePath -> FilePath -> IO ()
 renameFile path path2 = do
   item <- getExistingItem path
-  js_setItem (toJSString path2) item  -- overwrites
-  js_removeItem (toJSString path)
+  setItem path2 item  -- overwrites
+  removeFile path
+
+removeFile :: FilePath -> IO ()
+removeFile path = void $ failOnError path =<< js_removeItem (toJSString path)
 
 -- | The stored item, if any.
 getItem :: FilePath -> IO (Maybe JSString)
 getItem path = do
-  v <- js_getItem $ toJSString path
+  v <- failOnError path =<< js_getItem (toJSString path)
   return $! if js_isNull v then Nothing else Just $ JSString v
+
+-- | Store an item, failing if the storage refuses it.
+setItem :: FilePath -> JSString -> IO ()
+setItem path item =
+  void $ failOnError path =<< js_setItem (toJSString path) item
+
+-- | What a storage import returned, failing where that is an error.
+failOnError :: FilePath -> JSVal -> IO JSVal
+failOnError path v
+  | js_isError v = do
+    err <- js_toString v
+    fail $ "Fatal error: the browser refused access to " ++ path
+           ++ " in its storage: " ++ fromJSString err
+  | otherwise = return v
 
 -- | The stored item, failing if there is none.
 getExistingItem :: FilePath -> IO JSString

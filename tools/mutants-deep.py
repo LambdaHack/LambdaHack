@@ -401,6 +401,14 @@ MUTANTS = [
      '                        (\\(e :: Ex.IOException) -> Ex.throwIO e)\n',
      tasty('test', 'readFile reads a file earlier versions wrote in a code'
                    ' page')),
+    # A write the storage refuses taken for one it made: the save is lost and
+    # the game goes on.
+    ("file: the browser storage's error dropped",
+     '../engine-src/Game/LambdaHack/Common/WasmFile.hs',
+     '  | js_isError v = do\n',
+     '  | False && js_isError v = do\n',
+     tasty('test', '$NF == "encodeEOF fails where the write is refused"',
+           wasm=True)),
     # The save cycles' collector, each break judged by the case of
     # test/SaveUnitTests.hs it fails. The file written once the server's part
     # is in, before the clients' parts: an interrupted cycle overwrites
