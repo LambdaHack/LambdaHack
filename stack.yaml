@@ -1,1 +1,3 @@
+# Left at this snapshot on purpose, as ruled by Mikolaj on 2026-12-22, though
+# its GHC predates GHC2024 and so can't build the package.
 resolver: nightly-2021-12-18
