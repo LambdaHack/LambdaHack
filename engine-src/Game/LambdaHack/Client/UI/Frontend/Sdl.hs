@@ -608,6 +608,8 @@ drawFrame coscreen ClientOptions{..} sess@FrontendSession{..} curFrame = do
       setSquareChar !col !row !w = do
         atlas <- readIORef squareAtlas
         let CellStyle{..} = styleCell squareGlyphs row w
+            -- The key of a backlit cell leaves the row out, so its white glyph
+            -- keeps the shade of the row that was drawn first, as intended.
             ac = if csBacklit
                  then w
                  else Color.attrChar2ToW32 csFg (Color.charFromW32 w)

@@ -32,7 +32,7 @@ import Game.LambdaHack.Definition.Defs
 -- via Backpack.
 -- For now, we need to be careful never to modify this array,
 -- except for setting it at program start before it's used for the first time,
--- and in the test harness before each test, every fixture being one width.
+-- in the game as in each test executable.
 -- Which is easy, because @Point@ is never mentioned in content definitions.
 -- The @PrimArray@ has much smaller overhead than @IORef@
 -- and reading from it looks cleaner, hence its use.

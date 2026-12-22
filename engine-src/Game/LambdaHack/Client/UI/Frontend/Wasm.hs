@@ -3,14 +3,16 @@
 -- a thin TypeScript terminal-emulator over the GHC wasm JSFFI.
 --
 -- Display: each frame's raw @Word32@ cell array (the AttrCharW32 encoding:
--- @char = w >> 16@, @fg = (w >> 8) & 0xFF@, @bg = w & 0xFF@) is handed to JS by
--- address into wasm linear memory, and before it, where the frame has any, its
--- overlays, as the words 'encodeFrameLayout' writes; the TS side decodes and
--- paints. Input: JS calls the exported @lhKey@ with each keydown event in the
--- terminal, and @lhKey@ decides the browser's default action and translates and
--- queues the key. Screenshots: a name is handed to JS, which saves the screen
--- under it. Startup: the font scale the page draws by and the fonts it draws
--- the overlays in are handed to JS once, as JSON.
+-- @char = w >> 16@, @fg = (w >> 8) & 0xFF@, @bg = w & 0xFF@) is handed to JS
+-- by address into wasm linear memory, and before it, where the frame has any,
+-- its overlays, as the words 'encodeFrameLayout' writes; the TS side decodes
+-- and paints. Input: JS calls the exported @lhKey@ with each keydown event in
+-- the terminal, and @lhKey@ decides the browser's default action and translates
+-- and queues the key; it calls @lhWheel@ with each turn of the mouse wheel and
+-- @lhMouseUp@ with each release of a mouse button, and they queue it as a key,
+-- with the pointer's position. Screenshots: a name is handed to JS, which saves
+-- the screen under it. Startup: the font scale the page draws by and the fonts
+-- it draws the overlays in are handed to JS once, as JSON.
 module Game.LambdaHack.Client.UI.Frontend.Wasm
   ( startup, frontendName, supportsMultiFont, openBrowser
   ) where
@@ -69,11 +71,12 @@ word32BackingArray :: U.Vector Word32 -> (ByteArray# -> Int -> IO a) -> IO a
 word32BackingArray (VU.V_Word32 (VP.Vector off _len (ByteArray ba#))) k =
   k ba# (off * sizeOf (undefined :: Word32))
 
--- | The active frontend, so the exported 'lhKey' can reach its key queue.
+-- | The active frontend, so the exported 'lhKey', 'lhWheel' and 'lhMouseUp'
+-- can reach its key queue.
 -- Must be global: @foreign export javascript@ functions are static
--- top-level bindings, not closures, so 'lhKey' has no way to directly
+-- top-level bindings, not closures, so they have no way to directly
 -- reference the @rf@ value 'startup' constructs -- there is no shared
--- scope between them, and JS calls 'lhKey' independently, later, with no
+-- scope between them, and JS calls them independently, later, with no
 -- handle to the frontend to pass in. A persistent, module-level reference
 -- is the only way for the two to communicate. Only one frontend exists per
 -- wasm instance, hence 'Maybe' rather than a collection.

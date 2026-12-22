@@ -1,6 +1,7 @@
 -- | The FFI-coverage battery: each @foreign import javascript@ the wasm
--- build reaches is called at least once with a known input and checked
--- against a known output (@docs/wasm-frontend-unified-plan.md@, 0.3).
+-- build reaches, but for those at the end of this comment, is called at least
+-- once with a known input and checked against a known output
+-- (@docs/wasm-frontend-unified-plan.md@, 0.3).
 --
 -- The file-backend cases go through "Game.LambdaHack.Common.File"'s exports,
 -- so they run over @WasmFile.hs@ under wasm, against the @localStorage@
@@ -10,11 +11,13 @@
 -- cases are native-only, @localStorage@ holding strings rather than bytes,
 -- and so are those on the checksum, a full disk and the lock file. The frame
 -- and overlay cases are wasm-only: they drive @Wasm.hs@'s @js_submitFrame@
--- and @js_submitOverlays@ through @Wasm.startup@ and 'fdisplay' and read
--- back what the driver's @lhSubmitFrame@ and @lhSubmitOverlays@ stubs
--- recorded. So is the case of the web link, which reads back what the
--- driver's @open@ stub recorded. The reactor's exports, which this command
--- binary cannot exercise, are @ts-src/run-wasm-game.mjs@'s to cover.
+-- and @js_submitOverlays@ through @Wasm.startup@ and 'fdisplay' and read back
+-- what the driver's @lhSubmitFrame@ and @lhSubmitOverlays@ stubs recorded. So
+-- is the case of the web link, which reads back what the driver's @open@
+-- stub recorded. The reactor's exports and the imports only they call, which
+-- this command binary cannot exercise, and @js_printScreen@ are covered by
+-- @ts-src/run-wasm-game.mjs@, and so is what @js_configure@ sends, which is
+-- called here but not checked.
 module FfiCoverageUnitTests (ffiCoverageUnitTests) where
 
 import Prelude ()
