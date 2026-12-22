@@ -2113,6 +2113,20 @@
    "harm": "latent",
    "notes": "Found by the code review of 2026-12-22, which ran it on a toy package with two such suites. A tier-1 record: the case would be the test suites themselves.",
    "discovery": "review"
+  },
+  {
+   "id": "LambdaHack.cabal-02",
+   "program": "LambdaHack.cabal",
+   "name": "builds by GHC 9.10 exposed only the unfoldings GHC exposes by default, so the game, its renderer aside, took twice the instructions",
+   "family": "other:flag-lost-in-a-conditional",
+   "fix_rev": "self",
+   "trigger": "an optimized build by GHC 9.10.3",
+   "ok": "-fexpose-all-unfoldings there, and -fexpose-overloaded-unfoldings from 9.12 on",
+   "bug": "neither flag: benchBattle took 2.0 times the instructions and 2.6 times the allocation of the flag's build",
+   "proved": "ran",
+   "harm": "unknown",
+   "notes": "Found by the code review of 2026-12-22, on a toy package; the game was measured that day by `tools/bench-sdl.py --ghc ghc-9.10.3`, on this commit against the one before it. No workflow builds optimized by 9.10.",
+   "discovery": "review"
   }
  ]
 }

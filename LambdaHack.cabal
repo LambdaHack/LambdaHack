@@ -118,6 +118,8 @@ common options
   -- These improve performance, but slow down compilation:
   if impl(ghc >= 9.12)
     ghc-options:      -fexpose-overloaded-unfoldings
+  else
+    ghc-options:      -fexpose-all-unfoldings
   ghc-options:        -fspecialise-aggressively
   if impl(ghc >= 9.14)
     ghc-options:      -fpolymorphic-specialisation
