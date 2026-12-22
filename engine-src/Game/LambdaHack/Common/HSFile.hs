@@ -64,8 +64,11 @@ strictDecodeEOF path =
   withBinaryFile path ReadMode $ \h -> do
     c1 <- LBS.hGetContents h
     let (v1, (c2, s)) = decode c1
+        -- Forced to its end, where zlib compares the checksum, since decoding
+        -- stops at the end of the value, short of that.
+        decompressed = let c = Z.decompress c2 in LBS.length c `seq` c
     return $! if s == ("OK" :: String)
-              then (v1, decode $ Z.decompress c2)
+              then (v1, decode decompressed)
               else error $ "Fatal error: corrupted file " ++ path
 
 -- | Try to create a directory, if it doesn't exist. We catch exceptions

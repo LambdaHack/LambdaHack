@@ -2,17 +2,17 @@
 -- build reaches is called at least once with a known input and checked
 -- against a known output (@docs/wasm-frontend-unified-plan.md@, 0.3).
 --
--- The file-backend cases go through "Game.LambdaHack.Common.File"'s
--- exports, so they run over @WasmFile.hs@ under wasm, against the
--- @localStorage@ stub and the real lz-string that @ts-src/run-wasm-test.mjs@
--- installs, and natively over @HSFile.hs@ in a scratch directory, so that
--- a drift between the backends fails @cabal test@ or @make test-wasm@.
--- The text-encoding cases are native-only, @localStorage@ holding strings
--- rather than bytes. The frame and overlay cases are wasm-only: they drive
--- @Wasm.hs@'s @js_submitFrame@ and @js_submitOverlays@ through @Wasm.startup@
--- and 'fdisplay' and read back what the driver's @lhSubmitFrame@ and
--- @lhSubmitOverlays@ stubs recorded. The reactor's exports, which this command
--- binary cannot exercise, are @ts-src/run-wasm-game.mjs@'s to cover.
+-- The file-backend cases go through "Game.LambdaHack.Common.File"'s exports,
+-- so they run over @WasmFile.hs@ under wasm, against the @localStorage@
+-- stub and the real lz-string that @ts-src/run-wasm-test.mjs@ installs, and
+-- natively over @HSFile.hs@ in a scratch directory, so that a drift between
+-- the backends fails @cabal test@ or @make test-wasm@. The text-encoding cases
+-- are native-only, @localStorage@ holding strings rather than bytes, and so
+-- is the one on the checksum. The frame and overlay cases are wasm-only:
+-- they drive @Wasm.hs@'s @js_submitFrame@ and @js_submitOverlays@ through
+-- @Wasm.startup@ and 'fdisplay' and read back what the driver's @lhSubmitFrame@
+-- and @lhSubmitOverlays@ stubs recorded. The reactor's exports, which this
+-- command binary cannot exercise, are @ts-src/run-wasm-game.mjs@'s to cover.
 module FfiCoverageUnitTests (ffiCoverageUnitTests) where
 
 import Prelude ()
@@ -113,7 +113,7 @@ ffiCoverageUnitTests = testGroup "ffiCoverageUnitTests" $
           Right _ -> assertFailure "a file that is no save was decoded"
   ]
   ++ wasmFileTests
-  ++ encodingTests
+  ++ nativeFileTests
   ++ frontendTests
 
 -- | The stored form of a save, and none natively: under wasm a save is
@@ -143,13 +143,14 @@ wasmFileTests =
 wasmFileTests = []
 #endif
 
--- | The native files' text encoding, and none under wasm, whose
--- @localStorage@ holds strings rather than bytes.
-encodingTests :: [TestTree]
+-- | The text encoding of native files and the checksum in native saves,
+-- and none under wasm, where @localStorage@ holds strings rather than bytes
+-- and lz-string adds no checksum.
+nativeFileTests :: [TestTree]
 #ifdef USE_WASMFILE
-encodingTests = []
+nativeFileTests = []
 #else
-encodingTests =
+nativeFileTests =
   [ testCase "tryWriteFile writes whole a text the locale encoding lacks" $
       withScratch $ \path -> withLocaleEncoding "CP1251" $ do
         File.tryWriteFile (path "cp1251") $ T.pack notInCP1251
@@ -158,6 +159,26 @@ encodingTests =
       withScratch $ \path -> withLocaleEncoding "CP1252" $ do
         BS.writeFile (path "cp1252") $ BS.pack "In\xE9s"
         File.readFile (path "cp1252") >>= (@?= "In\xE9s")
+  , testCase "strictDecodeEOF rejects a save with a wrong checksum" $
+      withScratch $ \path -> do
+        File.encodeEOF (path "checksumSource") version payload
+        bytes <- BS.readFile $ path "checksumSource"
+        -- The marker, its length before it, follows zlib's data, which ends
+        -- in the checksum.
+        let marker = BS.pack "\0\0\0\0\0\0\0\2OK"
+        case BS.unsnoc =<< BS.stripSuffix marker bytes of
+          Just (rest, c) ->
+            BS.writeFile (path "checksum")
+            $ BS.concat [ rest
+                        , BS.singleton $ if c == 'X' then 'Y' else 'X'
+                        , marker ]
+          Nothing -> assertFailure "the save does not end in the EOF marker"
+        r <- Ex.try $ do
+          (_, p) <- File.strictDecodeEOF (path "checksum")
+          Ex.evaluate (p :: Payload)
+        case r of
+          Left (_ :: Ex.SomeException) -> return ()
+          Right _ -> assertFailure "a save with a wrong checksum was decoded"
   ]
 
 -- | A line of the default UI config before issue #302's fix: code page

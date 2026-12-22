@@ -1346,6 +1346,20 @@
    "notes": "Reported as issue #302 from Allure v0.11.0.0 on Windows 10, whose reporter's screenshot in the itch.io thread it links shows Russian Notepad and the file ending `HeroName_2 = (\"In`. The switch to UTF-8 in Main.hs and in tryWriteFile named ASCII and ISO-8859-1 and -2, never a Windows code page, which GHC names CP and its number. PR 304's atomic write, merged before the fix, left no file in place of a truncated one. The fix writes UTF-8 always, and readFile reads UTF-8, falling back to the locale encoding for files earlier versions wrote, which the case `readFile reads a file earlier versions wrote in a code page` guards. Both directions watched on 2026-11-22 on an unoptimized build, the bug's on the tree with PR 304 merged. A tier-1 record: the corpus root is tools/, the cases are the test suite's, and the deep mutants `file: tryWriteFile in the locale encoding` and `file: readFile without its fallback` replay the bug and the fallback's loss."
   },
   {
+   "id": "HSFile-02",
+   "program": "engine-src/Game/LambdaHack/Common/HSFile.hs",
+   "name": "strictDecodeEOF decoded the decompressed save lazily and stopped at the end of the value, so that zlib's output was never forced to its end, where the checksum is compared, and a damaged save whose bytes still decoded was restored as a sound one",
+   "family": "other:checksum-never-compared",
+   "fix_rev": "self",
+   "trigger": "strictDecodeEOF on a save with the last byte of the zlib checksum changed",
+   "ok": "the output is forced to its end before it is decoded, so the wrong checksum is an exception; the FfiCoverage case `strictDecodeEOF rejects a save with a wrong checksum` passes",
+   "bug": "the case fails with `a save with a wrong checksum was decoded`",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found on 2026-12-22 while testing the fallback to the previous save, which starts only where the newest fails to load. Of 2488 copies of a 72149-byte save, each with one bit changed, 1233 were read as different values without an error and 1250 failed; with the output forced, 2483 failed and the other 5 were read as the value saved. Both directions were watched that day. In the browser lz-string stores no checksum, so there such damage still goes unnoticed where the marker survives it. A tier-1 record: the corpus root is tools/, and the case is the test suite's."
+  },
+  {
    "id": "Commandline-01",
    "program": "engine-src/Game/LambdaHack/Server/Commandline.hs",
    "name": "the options parser took an --allFontsScale of 0, a negative or NaN as 0 and Infinity as itself, so the browser's ?allFontsScale=0 ran a game on a canvas 0 wide with no message",
