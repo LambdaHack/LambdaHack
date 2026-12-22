@@ -751,4 +751,9 @@ MUTANTS = [
      'return w !== null; })(globalThis.open($1))',
      'return true; })(globalThis.open($1))',
      tasty('test', 'openBrowser opens a page', wasm=True)),
+    # A cell of no pixels under a font of one: a canvas without a width.
+    ('terminal-core: a cell with no lower bound',
+     '../ts-src/src/terminal-core.ts',
+     'Math.max(1, Math.floor(height / 2))', 'Math.floor(height / 2)',
+     vitest('ts-src/src/terminal-core.test.ts', 'is never less than two')),
 ]

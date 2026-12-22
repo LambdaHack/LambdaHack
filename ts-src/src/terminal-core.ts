@@ -136,9 +136,9 @@ export type Face = "map" | "propRegular" | "propBold" | "mono";
 
 /**
  * The map font's cell in device pixels, as Sdl.hs takes it from the loaded
- * font: halfSize is half the font's height rounded down and boxSize twice that.
- * baseline is the font's faceBaseline in that cell, an odd height cropping a
- * row off the top.
+ * font: halfSize is half the font's height rounded down, though never 0, which
+ * would leave no canvas to see, and boxSize twice that. baseline is the font's
+ * faceBaseline in that cell, an odd height cropping a row off the top.
  */
 export interface CellMetrics {
   boxSize: number;
@@ -149,7 +149,7 @@ export interface CellMetrics {
 /** CellMetrics from the loaded font's ascent and descent, in device pixels. */
 export function cellMetrics(ascent: number, descent: number): CellMetrics {
   const height = Math.ceil(ascent + descent);
-  const halfSize = Math.floor(height / 2);
+  const halfSize = Math.max(1, Math.floor(height / 2));
   const boxSize = 2 * halfSize;
   return {
     boxSize,

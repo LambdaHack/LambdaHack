@@ -1799,6 +1799,20 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is the wasm test suite's."
+  },
+  {
+   "id": "terminal-core-01",
+   "program": "ts-src/src/terminal-core.ts",
+   "name": "cellMetrics halved the map font's height with no lower bound, so that a font of one pixel gave a cell of none: a canvas without a width, the game running on unseen",
+   "family": "domain-unchecked",
+   "fix_rev": "self",
+   "trigger": "?allFontsScale=0.05, which the engine accepts, the font being a pixel high",
+   "ok": "a cell has at least two device pixels: its case in terminal-core.test.ts passes, and the canvas is 160 by 48",
+   "bug": "the canvas was 0 by 0, and every paint threw `layoutMetrics: halfSize 0, width 80`",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
   }
  ]
 }

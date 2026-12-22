@@ -134,6 +134,13 @@ describe("cellMetrics (the cell from the loaded font, as Sdl.hs takes it)", () =
       baseline: 13,
     });
   });
+  it("is never less than two device pixels, however small the font", () => {
+    // The map font at a scale of 0.05: a pixel or none.
+    for (const height of [0, 1]) {
+      expect(cellMetrics(height, 0)).toMatchObject({ boxSize: 2, halfSize: 1 });
+    }
+    expect(cellMetrics(2, 0)).toMatchObject({ boxSize: 2, halfSize: 1 });
+  });
 });
 
 describe("faceBaseline (a face's line box centred in the cell, as in Sdl.hs)", () => {
