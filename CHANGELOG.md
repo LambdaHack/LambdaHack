@@ -8,6 +8,7 @@
 - Give the unit-test harness a walkable stub board, party fixtures, real key bindings and scripted keys
 - Extend CI with hlint, stylish-haskell, doctests, playtests and the WASM and TypeScript suites
 - Draw the map in the 16x16 bitmap font by default again, the FreeType regression worked around in v0.10.3.0 being long fixed
+- Require each font of a fontset to be of the kind its slot needs; a game that copied the dejavuBold fontset of v0.11.0.0 has to set its fontMapBitmap to 16x16xwBitmap, or it won't start
 - Keep the previous save and restore it if the newest can't be read
 - Refuse to start a second instance of the game on the same saves
 
