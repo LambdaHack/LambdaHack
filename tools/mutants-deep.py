@@ -6,14 +6,14 @@ their own runs must catch.
 Read by `selftest-mutants.py tools/mutants-deep.py`, on demand rather than by
 `check-all tools`, which tests only that each mutant still applies: each judge
 is one of those targets, a run of the reactor driver or the page gate's orphan
-case, or the cases a tasty or vitest pattern selects in one test executable
-or test file, in a shared clone of the repository, which builds what the
-target needs and runs it, so a replay takes long, and like the targets it runs
-unsandboxed; and without -j, since two page gates at once contend for the gate's
-fixed ports. Replay it when a target, or what it runs, changes in a way these
-could see. The clone carries the working tree's edits to tracked files and no
-untracked file, so a new file is tracked first, and no edit may land while it
-runs.
+case, or the cases a tasty or vitest pattern selects in one test executable or
+test file, for one mutant under strace, in a shared clone of the repository,
+which builds what the target needs and runs it, so a replay takes long, and like
+the targets it runs unsandboxed; and without -j, since two page gates at once
+contend for the gate's fixed ports. Replay it when a target, or what it runs,
+changes in a way these could see. The clone carries the working tree's edits to
+tracked files and no untracked file, so a new file is tracked first, and no edit
+may land while it runs.
 
 Each judge seeds its copy with what it needs of this checkout's: the wasm
 and native ones with the build of their platform, the page gate's with
@@ -144,6 +144,14 @@ def tasty(component, pattern, wasm=False, every=None):
                       else '^%d out of %d tests failed ' % (every, every)))
 
 
+# A save written by the test executable under strace: exit 0 where the file was
+# synced to the disk, 1 where it was not and 2 where the run did not happen.
+SYNCED = (NATIVE + ' || exit 2; ' + built('cabal build test')
+          + 'strace -f -o strace.log -e trace=fsync "$(cabal list-bin test)"'
+          ' -p \'$NF == "encodeEOF then strictDecodeEOF returns the value'
+          ' saved"\' || exit 2; grep fsync strace.log')
+
+
 # The rows of placementTests in test/OverlayLayoutUnitTests.hs, numbered from 1
 # as its haddock numbers them; and the judge of the rows named, 1 only where
 # every one of them failed.
@@ -179,6 +187,9 @@ def vitest(path, pattern):
 # The case of test/SaveUnitTests.hs that the interrupted cycle's mutants fail,
 # natively and under wasm.
 SAVE_INTERRUPTED = 'an interrupted cycle leaves the previous file intact'
+# The case that the mutants of the move aside fail.
+SAVES_ASIDE = ('saves moved aside are restored by dropping the prefix from'
+               ' their names')
 
 
 MUTANTS = [
@@ -389,8 +400,8 @@ MUTANTS = [
     # stops there and leaves no file.
     ('file: tryWriteFile in the locale encoding',
      '../engine-src/Game/LambdaHack/Common/HSFile.hs',
-     '           hSetEncoding h utf8\n           T.hPutStr h content\n',
-     '           T.hPutStr h content\n',
+     '        hSetEncoding h utf8\n        T.hPutStr h content\n',
+     '        T.hPutStr h content\n',
      tasty('test', 'tryWriteFile writes whole a text the locale encoding'
                    ' lacks')),
     # readFile without its fallback to the locale encoding: a file in code
@@ -445,11 +456,84 @@ MUTANTS = [
     # restores it again.
     ('save: the file left in place by the move aside',
      '../engine-src/Game/LambdaHack/Common/Save.hs',
-     '    renameFile path $ replaceFileName path $ "bkp." <> takeFileName'
-     ' path\n',
-     '    return ()\n',
-     tasty('test', '$NF == "a save moved aside is restored by dropping the'
-                   ' prefix from its name"')),
+     '  mapM_ (\\p -> renameFile p $ bkpPath p) present\n',
+     '  return ()\n',
+     tasty('test', '$NF == "' + SAVES_ASIDE + '"')),
+    # The move aside leaving the previous save, which the next start restores.
+    ('save: the previous save left in place by the move aside',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '  mapM_ (\\p -> renameFile p $ bkpPath p) present\n',
+     '  mapM_ (\\p -> renameFile p $ bkpPath p) $ filter (== path) present\n',
+     tasty('test', '$NF == "' + SAVES_ASIDE + '"')),
+    # A save that an earlier crash moved aside not left there: it may be the only
+    # one that still plays, where only the other was put back.
+    ('save: a crash taking away a save moved aside earlier',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '  mapM_ (\\p -> renameFile p $ bkpPath p) present\n',
+     '  earlier <- filterM doesFileExist $ map bkpPath [path, previousPath path]\n'
+     '  mapM_ (\\p -> renameFile p $ p <.> "gone") earlier\n'
+     '  mapM_ (\\p -> renameFile p $ bkpPath p) present\n',
+     tasty('test', '$NF == "a crash deletes no save that an earlier one moved'
+                   ' aside"')),
+    # A save renamed into place while the disk may not have it yet.
+    ('save: a save not on the disk when it gets its name',
+     '../engine-src/Game/LambdaHack/Common/HSFile.hs',
+     '       syncToDisk h\n',
+     '', SYNCED),
+    # A failed write leaving its temporary file: on a full disk closing the file
+    # fails, too.
+    ('save: the temporary file of a failed write left behind',
+     '../engine-src/Game/LambdaHack/Common/HSFile.hs',
+     ' its buffer.\n    (\\h -> hClose h `Ex.finally` removeFile tmpPath)\n',
+     ' its buffer.\n    (\\h -> hClose h >> removeFile tmpPath)\n',
+     tasty('test', '$NF == "encodeEOF leaves no temporary file on a full'
+                   ' disk"')),
+    # The file replaced in place, no previous save kept.
+    ('save: no previous save kept',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '          when exists $ renameFile path $ previousPath path\n',
+     '          when exists $ return ()\n',
+     tasty('test', '$NF == "a cycle keeps the save it replaces as the'
+                   ' previous one"')),
+    # A start that finds no newest file starting a new game: a process killed
+    # while writing it loses the game.
+    ('save: the previous save not tried where the newest is missing',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '    Right Nothing -> (Nothing,) <$> readPrevious\n',
+     '    Right Nothing -> return (Nothing, Nothing)\n',
+     tasty('test', '$NF == "a save whose write was interrupted leaves the'
+                   ' previous one"')),
+    # A damaged newest file left in place: the next cycle replaces the previous
+    # save with it.
+    ('save: a damaged save not moved aside',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '      renameFile path $ unreadablePath path\n',
+     '      return ()\n',
+     tasty('test', '$NF == "a damaged save is moved aside and the previous'
+                   ' one restored and kept"')),
+    # A damaged newest file moved to the name a crash uses: it takes the place of
+    # another game's save there.
+    ('save: a damaged save moved aside as a crash moves it',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     'replaceFileName path $ "unreadable." <> takeFileName path\n',
+     'replaceFileName path $ "bkp." <> takeFileName path\n',
+     tasty('test', '$NF == "a damaged save moved aside outlasts a crash"')),
+    # A refused write failing as the error the backend throws: the server takes
+    # it for a crash.
+    ('save: a refused write not told from a crash',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '          Ex.handle (Ex.throwIO . SaveNotWritten) $ do\n',
+     '          id $ do\n',
+     tasty('test', '$NF == "a write that is refused fails as a save not'
+                   ' written"')),
+    # The end of the save thread not looked for: the end of the game waits for
+    # it to take a save it is past taking.
+    ('save: the end waiting on a failed save thread',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     '        void $ race (putMVar chanToSave Nothing) (waitCatch a)\n',
+     '        putMVar chanToSave Nothing\n',
+     tasty('test', '$NF == "a write that is refused is reported with another'
+                   ' save waiting"')),
     # The breaks of propCutoff and propFit that placementTests' rows catch, each
     # judged by the rows it fails. The cutoff weakened fails the fifth, the
     # seventh and the eighth by propFit's assertion that a cut chunk ends its

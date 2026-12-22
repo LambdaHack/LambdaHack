@@ -1,10 +1,10 @@
 -- | Saving/loading to files, with serialization and compression.
 module Game.LambdaHack.Common.HSFile
   ( encodeEOF, strictDecodeEOF
-  , tryCreateDir, doesFileExist, tryWriteFile, readFile, renameFile
+  , tryCreateDir, doesFileExist, tryWriteFile, readFile, renameFile, removeFile
 #ifdef EXPOSE_INTERNAL
     -- * Internal operations
-  , encodeData
+  , encodeData, replaceFile, syncToDisk
 #endif
   ) where
 
@@ -19,11 +19,18 @@ import qualified Data.ByteString.Lazy as LBS
 import qualified Data.Text as T
 import qualified Data.Text.IO as T
 import           Data.Version
+import           Foreign.C.Error (throwErrnoIfMinus1Retry_)
+import           Foreign.C.Types (CInt (..))
+import           GHC.IO.FD (FD (..))
+import           GHC.IO.Handle.FD (handleToFd)
+import           GHC.IO.SubSystem (isWindowsNativeIO)
 import           System.Directory
 import           System.FilePath
 import           System.IO
-  ( IOMode (..)
+  ( Handle
+  , IOMode (..)
   , hClose
+  , hFlush
   , hSetEncoding
   , openBinaryFile
   , openFile
@@ -35,16 +42,46 @@ import           System.IO
 -- | Serialize and save data.
 -- Note that LBS.writeFile opens the file in binary mode.
 encodeData :: Binary a => FilePath -> a -> IO ()
-encodeData path a = do
+encodeData path a =
+  replaceFile openBinaryFile path $ \h -> LBS.hPut h $ encode a
+
+-- | Write a file under a temporary name, hand it to the disk by 'syncToDisk'
+-- and rename it, so that a write that fails or is interrupted leaves
+-- no truncated file under the path given. The function that opens the file
+-- is a parameter, since on Windows it decides whether newlines are translated.
+replaceFile :: (FilePath -> IOMode -> IO Handle) -> FilePath
+            -> (Handle -> IO ())
+            -> IO ()
+replaceFile open path write = do
   let tmpPath = path <.> "tmp"
   Ex.bracketOnError
-    (openBinaryFile tmpPath WriteMode)
-    (\h -> hClose h >> removeFile tmpPath)
+    (open tmpPath WriteMode)
+    -- On a full disk closing the file fails, too, writing out its buffer.
+    (\h -> hClose h `Ex.finally` removeFile tmpPath)
     (\h -> do
-       LBS.hPut h . encode $ a
+       write h
+       syncToDisk h
        hClose h
        renameFile tmpPath path
     )
+
+-- | Wait until the system has handed to the disk what was written to a file,
+-- which on OS X may then still be in the drive's cache. Without that, a file
+-- system is free to record a later renaming of the file first, so that a power
+-- outage soon after may leave an empty file under the new name. A handle of
+-- the Windows native I/O manager, which is not the default one, has no file
+-- descriptor, so there the wait is skipped.
+syncToDisk :: Handle -> IO ()
+syncToDisk h = unless isWindowsNativeIO $ do
+  hFlush h
+  fd <- handleToFd h
+  throwErrnoIfMinus1Retry_ "syncToDisk" $ c_fsync $ fdFD fd
+
+#ifdef mingw32_HOST_OS
+foreign import ccall safe "_commit" c_fsync :: CInt -> IO CInt
+#else
+foreign import ccall safe "fsync" c_fsync :: CInt -> IO CInt
+#endif
 
 -- | Serialize, compress and save data with an EOF marker.
 -- The @OK@ is used as an EOF marker to ensure any apparent problems with
@@ -86,24 +123,16 @@ tryCreateDir dir = do
 -- the locale encoding, which on Windows is a code page, the console's
 -- or the ANSI one, unable to encode most characters (issue #302).
 --
--- The content is first written to a temporary file, which is then
--- renamed to the target path, so that a game interrupted mid-write leaves
--- no truncated file behind, which, existing, would never be rewritten.
+-- It is written by 'replaceFile', since a truncated file, existing,
+-- would never be rewritten.
 tryWriteFile :: FilePath -> Text -> IO ()
 tryWriteFile path content = do
   fileExists <- doesFileExist path
-  unless fileExists $ do
-    let tmpPath = path <.> "tmp"
+  unless fileExists $
     Ex.handle (\(ex :: Ex.IOException) -> print $ show ex) $
-      Ex.bracketOnError
-        (openFile tmpPath WriteMode)
-        (\h -> hClose h >> removeFile tmpPath)
-        (\h -> do
-           hSetEncoding h utf8
-           T.hPutStr h content
-           hClose h
-           renameFile tmpPath path
-        )
+      replaceFile openFile path $ \h -> do
+        hSetEncoding h utf8
+        T.hPutStr h content
 
 -- | Read a text file in UTF-8, as 'tryWriteFile' writes it, or, where
 -- the file is not UTF-8, in the locale encoding, as versions before

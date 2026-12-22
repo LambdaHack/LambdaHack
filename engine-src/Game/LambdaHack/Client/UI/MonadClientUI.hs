@@ -65,7 +65,6 @@ import           Game.LambdaHack.Common.ClientOptions
 import           Game.LambdaHack.Common.Faction
 import qualified Game.LambdaHack.Common.HighScore as HighScore
 import           Game.LambdaHack.Common.Item
-import           Game.LambdaHack.Common.Kind
 import           Game.LambdaHack.Common.MonadStateRead
 import           Game.LambdaHack.Common.Point
 import qualified Game.LambdaHack.Common.PointArray as PointArray
@@ -473,11 +472,10 @@ partPronounLeader aid = do
 tryRestore :: MonadClientUI m
            => Maybe Save.SavePart -> m (Maybe (StateClient, Maybe SessionUI))
 tryRestore mpart = do
-  COps{corule} <- getsState scops
   clientOptions <- getsClient soptions
   case mpart of
     Just part | not $ sbenchmark clientOptions ->
-      liftIO $ Save.restorePart corule clientOptions part
+      liftIO $ Save.restorePart part
     _ -> return Nothing
 
 -- | Invoke pseudo-random computation with the generator kept in the session.

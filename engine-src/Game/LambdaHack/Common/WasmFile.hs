@@ -17,7 +17,7 @@
 -- alongside the wasm bundle.
 module Game.LambdaHack.Common.WasmFile
   ( encodeEOF, strictDecodeEOF
-  , tryCreateDir, doesFileExist, tryWriteFile, readFile, renameFile
+  , tryCreateDir, doesFileExist, tryWriteFile, readFile, renameFile, removeFile
     -- * Operations both internal and used in unit tests
   , compressToUTF16, decompressFromUTF16
   ) where

@@ -10,6 +10,10 @@
 -- the parts of one cycle, the newest completed. On restore, the server reads
 -- the file and hands each client its part when it spawns the client.
 --
+-- The file a cycle replaces is kept beside the new one, as the previous save,
+-- and is restored where the newest is missing, as when the process
+-- was killed while writing it, or can't be read.
+--
 -- The server holds the clients' parts, so that a client on another computer
 -- needs only a message carrying its part, where a client now calls
 -- the collector, and the same player may join from different machines
@@ -18,12 +22,14 @@ module Game.LambdaHack.Common.Save
   ( ChanSave, chanCollector, saveToChan, wrapInSaves
   , SaveCollector, SaveParty(..), SavePart, newSaveCollector, startSaveCycle
   , restoreGame, restorePart, compatibleVersion, delayPrint
-  , savePath, bkpAllSaves
+  , SaveNotWritten(..), savePath, bkpAllSaves
     -- * Operations both internal and used in unit tests
-  , deliverPart, encodePart, decodePart, readSave, bkpSave
+  , deliverPart, encodePart, decodePart, readSave, readNewestSave
+  , previousPath, bkpSave
 #ifdef EXPOSE_INTERNAL
     -- * Internal operations
-  , loopSave, SaveCycle(..), restoreFailed, saveName, gameShortName
+  , loopSave, SaveCycle(..), tellRestoreFailed, saveName, gameShortName
+  , bkpPath, unreadablePath
 #endif
   ) where
 
@@ -111,8 +117,9 @@ wrapInSaves collector stateToParty exe = do
   link a
   let fin = do
         -- Wait until the last save (if any) starts
-        -- and tell the save thread to end.
-        putMVar chanToSave Nothing
+        -- and tell the save thread to end, unless it has failed,
+        -- leaving a later save waiting for ever.
+        void $ race (putMVar chanToSave Nothing) (waitCatch a)
         -- Wait 0.5s to flush debug and then until the save thread ends.
         threadDelay 500000
         wait a
@@ -151,6 +158,16 @@ data SaveCycle = SaveCycle
 newSaveCollector :: IO SaveCollector
 newSaveCollector = SaveCollector <$> newMVar (1, Nothing)
 
+-- | A failure to write a save, as on a full disk, and not to serialize
+-- a state, which is done before. It ends the game, but casts no doubt
+-- on the saves written earlier, so that they are not moved aside then.
+newtype SaveNotWritten = SaveNotWritten Ex.SomeException
+
+instance Show SaveNotWritten where
+  show (SaveNotWritten e) = show e
+
+instance Ex.Exception SaveNotWritten
+
 -- | Start a save cycle of the file, the version and the factions given,
 -- replacing the cycle pending, if any, and return its generation.
 startSaveCycle :: SaveCollector -> FilePath -> Version -> [FactionId]
@@ -166,9 +183,10 @@ startSaveCycle (SaveCollector mv) path v fids = modifyMVar mv $ \(gen, _) ->
 
 -- | Store a part of the pending save cycle, ignoring a part of any other,
 -- and once the server's part and every expected faction's part are in,
--- write them all into the cycle's file and clear the cycle. The write
--- is made under the collector's lock, so that no cycle's file can
--- overwrite a newer one's.
+-- write them all into the cycle's file, keeping the file it replaces
+-- as the previous save, and clear the cycle. The write is made under
+-- the collector's lock, so that no cycle's file can overwrite a newer one's,
+-- and fails with 'SaveNotWritten'.
 deliverPart :: SaveCollector -> Int -> SaveParty -> SavePart -> IO ()
 deliverPart (SaveCollector mv) gen party part =
   modifyMVar_ mv $ \(next, mcyc) -> case mcyc of
@@ -182,9 +200,17 @@ deliverPart (SaveCollector mv) gen party part =
           complete = all (`EM.member` cycleClients cyc2) (cycleFactions cyc2)
       case cycleServer cyc2 of
         Just ser | complete -> do
-          tryCreateDir $ takeDirectory $ cyclePath cyc2
-          encodeEOF (cyclePath cyc2) (cycleVersion cyc2)
-                    (ser, cycleClients cyc2)
+          let path = cyclePath cyc2
+          Ex.handle (Ex.throwIO . SaveNotWritten) $ do
+            tryCreateDir $ takeDirectory path
+            -- Until the write below ends, the file renamed here is the only
+            -- save, and it stays the previous one if the write fails, since the
+            -- next cycle then finds no file to rename. Natively a copy would
+            -- write the old data again, so that a power outage could damage
+            -- both files; in the browser renaming is such a copy.
+            exists <- doesFileExist path
+            when exists $ renameFile path $ previousPath path
+            encodeEOF path (cycleVersion cyc2) (ser, cycleClients cyc2)
           return (next, Nothing)
         _ -> return (next, Just cyc2)
     _ -> return (next, mcyc)
@@ -199,9 +225,9 @@ decodePart part = case decodeOrFail $ LBS.fromStrict part of
   Left (_, _, err) -> fail $ "Fatal error: corrupted save part: " ++ err
   Right (_, _, a) -> return $! a
 
--- | Restore a saved game, if it exists, from the file of the prefix given:
--- the server's part, decoded, and the clients' parts. Initialize directory
--- structure and copy over data files, if needed.
+-- | Restore a saved game, if it exists, from the file of the prefix given
+-- or from the previous one: the server's part, decoded, and the clients'
+-- parts. Initialize directory structure and copy over data files, if needed.
 restoreGame :: Binary a
             => RuleContent -> ClientOptions -> String
             -> IO (Maybe (a, EM.EnumMap FactionId SavePart))
@@ -211,12 +237,46 @@ restoreGame corule clientOptions prefix = do
   tryCreateDir dataDir
   path <- savePath corule prefix
   -- If the savefile exists but we get IO or decoding errors,
-  -- we show them and start a new game. If the savefile was randomly
-  -- corrupted or made read-only, that should solve the problem.
+  -- we show them and restore the previous savefile or, if that fails, too,
+  -- start a new game. If the savefile was randomly corrupted or made
+  -- read-only, that should solve the problem.
   -- OTOH, serious IO problems (e.g. failure to create a user data directory)
   -- terminate the program with an exception.
-  res <- Ex.try $ readSave (rexeVersion corule) path
-  either (restoreFailed corule clientOptions) return res
+  res <- Ex.try $ readNewestSave (rexeVersion corule) path
+  case res of
+    Left e -> do
+      moveAside <- bkpAllSaves corule clientOptions
+      tellRestoreFailed (if moveAside
+                         then "What could not be read has been moved aside."
+                         else "") e
+      return Nothing
+    Right (Nothing, mgame) -> return mgame
+    Right (Just e, mgame) -> do
+      tellRestoreFailed ("The unreadable file has been moved aside"
+                         <+> "and the previous savefile is restored instead.") e
+      return mgame
+
+-- | Read the save file or, where it is missing or can't be read, the previous
+-- one. The file that can't be read is moved aside, to 'unreadablePath', once
+-- the previous one is read, so that the next save cycle doesn't replace the
+-- previous one with it, and its error is returned beside the save. Where the
+-- previous one is missing or can't be read either, the error is thrown.
+readNewestSave :: Binary a
+               => Version -> FilePath
+               -> IO ( Maybe Ex.SomeException
+                     , Maybe (a, EM.EnumMap FactionId SavePart) )
+readNewestSave vExe path = do
+  let readPrevious = readSave vExe $ previousPath path
+  newest <- Ex.try $ readSave vExe path
+  case newest of
+    Right Nothing -> (Nothing,) <$> readPrevious
+    Right mgame -> return (Nothing, mgame)
+    Left e -> do
+      previous <- readPrevious
+                  `Ex.catch` \(_ :: Ex.SomeException) -> return Nothing
+      when (isNothing previous) $ Ex.throwIO e
+      renameFile path $ unreadablePath path
+      return (Just e, previous)
 
 -- | Read a save file, if it exists, of a version compatible with the one
 -- given, and decode the server's part, failing where any of it fails.
@@ -240,26 +300,27 @@ readSave vExe1 path = do
                 <+> "game."
       fail $ T.unpack msg
 
--- | Decode a client's part of a saved game, handling a failure as
--- 'restoreGame' handles a failed file.
-restorePart :: Binary a
-            => RuleContent -> ClientOptions -> SavePart -> IO (Maybe a)
-restorePart corule clientOptions part = do
+-- | Decode a client's part of a saved game or tell why that fails, moving no
+-- file aside: the files are the server's, a client may run on another computer,
+-- and several clients that fail at once would all move the same files.
+-- The previous save is not tried, since the server already runs on its
+-- part of this one. So a client of a resumed game then ends the run, and the
+-- server moves the files aside as after any crash, while one of a new game goes
+-- on.
+restorePart :: Binary a => SavePart -> IO (Maybe a)
+restorePart part = do
   res <- Ex.try $ decodePart part
-  either (restoreFailed corule clientOptions) (return . Just) res
+  case res of
+    Left e -> do
+      tellRestoreFailed "" e
+      return Nothing
+    Right a -> return $ Just a
 
-restoreFailed :: RuleContent -> ClientOptions -> Ex.SomeException
-              -> IO (Maybe a)
-restoreFailed corule clientOptions e = do
-  moveAside <- bkpAllSaves corule clientOptions
-  let msg = "Restore failed."
-            <+> (if moveAside
-                then "The wrong file has been moved aside."
-                else "")
-            <+> "The error message is:"
-            <+> (T.unwords . T.lines) (tshow e)
-  delayPrint msg
-  return Nothing
+tellRestoreFailed :: Text -> Ex.SomeException -> IO ()
+tellRestoreFailed remedy e =
+  delayPrint $ "Restore failed." <+> remedy
+               <+> "The error message is:"
+               <+> (T.unwords . T.lines) (tshow e)
 
 -- Minor version discrepancy permitted.
 compatibleVersion :: Version -> Version -> Bool
@@ -287,6 +348,10 @@ savePath corule prefix = do
   dataDir <- appDataDir
   return $! dataDir </> "saves" </> prefix <> saveName corule
 
+-- | The file that keeps the save which the save file given replaced.
+previousPath :: FilePath -> FilePath
+previousPath path = path <.> "old"
+
 bkpAllSaves :: RuleContent -> ClientOptions -> IO Bool
 bkpAllSaves corule clientOptions = do
   let benchmark = sbenchmark clientOptions
@@ -296,10 +361,22 @@ bkpAllSaves corule clientOptions = do
     bkpSave =<< savePath corule defPrefix
   return moveAside
 
--- | Move a save file aside, to its name prefixed with @bkp.@, so that
--- dropping the prefix restores it.
+-- | Move a save file and the previous one aside, each to its name prefixed
+-- with @bkp.@, so that dropping the prefix from both restores them. Where only
+-- one of them exists, a file moved aside earlier under the name of the other
+-- stays, although it may be of another game, since it may be the only save
+-- that still plays.
 bkpSave :: FilePath -> IO ()
 bkpSave path = do
-  exists <- doesFileExist path
-  when exists $
-    renameFile path $ replaceFileName path $ "bkp." <> takeFileName path
+  present <- filterM doesFileExist [path, previousPath path]
+  mapM_ (\p -> renameFile p $ bkpPath p) present
+
+bkpPath :: FilePath -> FilePath
+bkpPath path = replaceFileName path $ "bkp." <> takeFileName path
+
+-- | The name that a newest save which can't be read is moved aside to.
+-- Under the name 'bkpPath' gives, it and a save that a crash moves aside
+-- could replace each other, and it may be sound and only of another version.
+unreadablePath :: FilePath -> FilePath
+unreadablePath path =
+  replaceFileName path $ "unreadable." <> takeFileName path

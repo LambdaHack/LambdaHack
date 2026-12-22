@@ -178,7 +178,9 @@ executorSer cops@COps{corule} ccui soptionsNxtCmdline sUIOptions = do
                  _ -> do
                    Ex.uninterruptibleMask_ $ threadDelay 1000000
                      -- let clients report their errors and save
-                   moveAside <- Save.bkpAllSaves corule clientOptions
+                   moveAside <- case Ex.fromException (unwrapEx ex) of
+                     Just Save.SaveNotWritten{} -> return False
+                     Nothing -> Save.bkpAllSaves corule clientOptions
                    when moveAside $
                      T.hPutStrLn
                        stdout "The game crashed, so savefiles are moved aside."

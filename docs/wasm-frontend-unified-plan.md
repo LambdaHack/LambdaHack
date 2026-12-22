@@ -752,6 +752,8 @@ only that the plan was written is one the next reader has to skip.
   the server's collector writes from the part each party delivers, so
   that a client on another computer needs only a message carrying its part,
   which the protocol does not have yet.
+- 2026-12-22 -- ruled by Mikolaj (R1's Rulings): the save a cycle replaces kept
+  as the previous one and restored where the newest is missing or can't be read.
 
 ## Repo facts the plan builds on
 
@@ -2946,6 +2948,32 @@ with it: the browser compresses the whole save in one synchronous call, where
 R1c timed the largest file's alone, until R17 moves the compression off
 the page's thread. Saves in the earlier layouts are neither read nor cleaned up,
 by the ruling against backward compatibility.*
+
+*Ruled 2026-12-22 by Mikolaj: the save a cycle replaces is kept beside the new
+one, under the same name with `.old` appended, and a start restores it where
+the newest is missing or can't be read. The collector renames the file before
+it writes the new one, so until that write ends the renamed file is the only
+save, and a missing newest one means a write that didn't end. Natively the new
+one is handed to the disk before it gets its name, lest a power outage leave
+it empty. A newest file that can't be read is moved aside
+under the `unreadable.` prefix once the previous one is read, so that the next
+cycle doesn't replace the previous one with it, and not under `bkp.`, where
+it and a save that a crash moves aside could replace each other. Where neither
+can be read, a new game starts, both files moved aside if the save prefix
+is the default one, as a crash of the game moves them. Where a crash finds only
+one of the two, what an earlier crash moved aside in place of the other stays,
+as he ruled on 2026-12-23, although the two may be of different games: deleting
+it could take the only save that still plays from a player who had put back only
+one of the two. A save that can't be written, as on a full disk or
+with the browser's storage full, ends the game but moves neither aside, as he
+ruled the same day, so that the next start restores the previous one.
+The previous save is not tried where a client can't decode its part, the server
+already running on its own part of the newest: that still ends the run,
+and the server moves both aside as after any crash, the client moving no file,
+since it may run on another computer. Under `--newGame` such a client goes
+on and nothing is moved. The cost taken with it: the saves take twice
+the storage, in the browser about 409 thousand characters of the quota
+for the run B.23 measures.*
 
 **R2 --- Browser-and-frontend CI.** None of Phase 0's drift protection fires
 unless CI runs it. Partly landed,

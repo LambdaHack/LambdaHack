@@ -1,7 +1,7 @@
 -- | Saving/loading to files, with serialization and compression.
 module Game.LambdaHack.Common.File
   ( encodeEOF, strictDecodeEOF
-  , tryCreateDir, doesFileExist, tryWriteFile, readFile, renameFile
+  , tryCreateDir, doesFileExist, tryWriteFile, readFile, renameFile, removeFile
 #ifdef USE_WASMFILE
     -- * Operations both internal and used in unit tests
   , compressToUTF16, decompressFromUTF16

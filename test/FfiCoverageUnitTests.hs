@@ -8,11 +8,12 @@
 -- natively over @HSFile.hs@ in a scratch directory, so that a drift between
 -- the backends fails @cabal test@ or @make test-wasm@. The text-encoding cases
 -- are native-only, @localStorage@ holding strings rather than bytes, and so
--- is the one on the checksum. The frame and overlay cases are wasm-only:
--- they drive @Wasm.hs@'s @js_submitFrame@ and @js_submitOverlays@ through
--- @Wasm.startup@ and 'fdisplay' and read back what the driver's @lhSubmitFrame@
--- and @lhSubmitOverlays@ stubs recorded. The reactor's exports, which this
--- command binary cannot exercise, are @ts-src/run-wasm-game.mjs@'s to cover.
+-- are those on the checksum and a full disk. The frame and overlay cases are
+-- wasm-only: they drive @Wasm.hs@'s @js_submitFrame@ and @js_submitOverlays@
+-- through @Wasm.startup@ and 'fdisplay' and read back what the driver's
+-- @lhSubmitFrame@ and @lhSubmitOverlays@ stubs recorded. The reactor's exports,
+-- which this command binary cannot exercise, are @ts-src/run-wasm-game.mjs@'s
+-- to cover.
 module FfiCoverageUnitTests (ffiCoverageUnitTests) where
 
 import Prelude ()
@@ -36,7 +37,12 @@ import           GHC.Wasm.Prim (fromJSString, toJSString)
 import qualified Data.ByteString.Char8 as BS
 import           GHC.IO.Encoding (getLocaleEncoding, setLocaleEncoding)
 import           System.Directory
-  (createDirectory, getTemporaryDirectory, removeDirectoryRecursive)
+  ( createDirectory
+  , createFileLink
+  , getTemporaryDirectory
+  , listDirectory
+  , removeDirectoryRecursive
+  )
 import           System.FilePath ((</>))
 import           System.IO (mkTextEncoding)
 import           System.IO.Error (isAlreadyExistsError)
@@ -143,9 +149,10 @@ wasmFileTests =
 wasmFileTests = []
 #endif
 
--- | The text encoding of native files and the checksum in native saves,
--- and none under wasm, where @localStorage@ holds strings rather than bytes
--- and lz-string adds no checksum.
+-- | The text encoding of native files, the checksum in native saves and
+-- the temporary file left on a full disk, and none under wasm, where
+-- @localStorage@ holds strings rather than bytes, lz-string adds no checksum
+-- and an item is written at once.
 nativeFileTests :: [TestTree]
 #ifdef USE_WASMFILE
 nativeFileTests = []
@@ -179,6 +186,14 @@ nativeFileTests =
         case r of
           Left (_ :: Ex.SomeException) -> return ()
           Right _ -> assertFailure "a save with a wrong checksum was decoded"
+  , testCase "encodeEOF leaves no temporary file on a full disk" $
+      withScratch $ \path -> do
+        createFileLink "/dev/full" $ path "full.tmp"
+        -- Too long for the handle's buffer, so that the write fails before the
+        -- file is closed.
+        let noise = take 100000 $ iterate (\n -> n * 75 `mod` 65537) 1 :: [Int]
+        failsWithIO $ File.encodeEOF (path "full") version noise
+        listDirectory (path "") >>= (@?= [])
   ]
 
 -- | A line of the default UI config before issue #302's fix: code page

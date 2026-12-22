@@ -21,7 +21,6 @@ import qualified Control.Monad.Trans.State.Strict as St
 import qualified Data.EnumSet as ES
 import qualified Data.Primitive.PrimArray as PA
 import qualified Data.Text.IO as T
-import           System.Directory
 import           System.FilePath
 import           System.IO (hFlush, stdout)
 

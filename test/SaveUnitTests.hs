@@ -1,17 +1,20 @@
--- | The save cycles' collector: each case delivers parts through
--- "Game.LambdaHack.Common.Save" and reads the file it writes back,
--- natively over @HSFile.hs@ in a scratch directory and under wasm over
--- @WasmFile.hs@, against the @localStorage@ stub that
--- @ts-src/run-wasm-test.mjs@ installs, so that @cabal test@
--- and @make test-wasm@ each check one backend.
+-- | The collector of save cycles and the choice of the save a start restores:
+-- each case delivers parts through "Game.LambdaHack.Common.Save" and reads
+-- back the files it writes, natively over @HSFile.hs@ in a scratch directory
+-- and under wasm over @WasmFile.hs@, against the @localStorage@ stub that
+-- @ts-src/run-wasm-test.mjs@ installs, so that @cabal test@ and @make
+-- test-wasm@ each check one backend.
 module SaveUnitTests (saveUnitTests) where
 
 import Prelude ()
 
 import Game.LambdaHack.Core.Prelude
 
+import           Control.Concurrent (threadDelay)
+import qualified Control.Exception as Ex
 import qualified Data.EnumMap.Strict as EM
 import           Data.Version (Version, makeVersion)
+import           System.Timeout (timeout)
 import           Test.Tasty
 import           Test.Tasty.HUnit
 
@@ -20,15 +23,14 @@ import qualified Game.LambdaHack.Common.Save as Save
 import           Game.LambdaHack.Common.Types (FactionId)
 
 #ifndef USE_WASMFILE
-import qualified Control.Exception as Ex
-import           System.Directory
+import System.Directory
   ( createDirectory
   , getTemporaryDirectory
   , listDirectory
   , removeDirectoryRecursive
   )
-import           System.FilePath (takeDirectory, takeFileName, (</>))
-import           System.IO.Error (isAlreadyExistsError)
+import System.FilePath (takeDirectory, takeFileName, (</>))
+import System.IO.Error (isAlreadyExistsError)
 #endif
 
 saveUnitTests :: TestTree
@@ -37,8 +39,7 @@ saveUnitTests = testGroup "saveUnitTests"
       withScratch "complete" $ \path -> do
         let file = path "Game.sav"
         collector <- Save.newSaveCollector
-        gen <- Save.startSaveCycle collector file version factions
-        mapM_ (deliver collector gen "1") parties
+        saveCycle collector file "1"
         onlyFile file
         readParts file >>= (@?= expected "1")
   , testCase ("the parts may arrive in any order, and no file appears"
@@ -72,23 +73,137 @@ saveUnitTests = testGroup "saveUnitTests"
       withScratch "interrupted" $ \path -> do
         let file = path "Game.sav"
         collector <- Save.newSaveCollector
-        gen1 <- Save.startSaveCycle collector file version factions
-        mapM_ (deliver collector gen1 "1") parties
+        saveCycle collector file "1"
         gen2 <- Save.startSaveCycle collector file version factions
         mapM_ (deliver collector gen2 "2") $ init parties
         readParts file >>= (@?= expected "1")
-  , testCase ("a save moved aside is restored by dropping the prefix"
-              ++ " from its name") $
+  , testCase "a cycle keeps the save it replaces as the previous one" $
+      withScratch "previous" $ \path -> do
+        let file = path "Game.sav"
+        collector <- Save.newSaveCollector
+        forM_ ["1", "2", "3"] $ saveCycle collector file
+        readParts file >>= (@?= expected "3")
+        readParts (Save.previousPath file) >>= (@?= expected "2")
+  , testCase "the newest save is restored where both can be" $
+      withScratch "newest" $ \path -> do
+        let file = path "Game.sav"
+        collector <- Save.newSaveCollector
+        readNewest file >>= (@?= (False, Nothing))
+        forM_ ["1", "2"] $ saveCycle collector file
+        readNewest file >>= (@?= (False, Just $ expected "2"))
+  , testCase "a save whose write was interrupted leaves the previous one" $
+      withScratch "missing" $ \path -> do
+        let file = path "Game.sav"
+        collector <- Save.newSaveCollector
+        forM_ ["1", "2"] $ saveCycle collector file
+        -- As left between the renaming of the old file and the writing
+        -- of the new one.
+        File.renameFile file $ path "unwritten"
+        readNewest file >>= (@?= (False, Just $ expected "1"))
+        saveCycle collector file "3"
+        readParts (Save.previousPath file) >>= (@?= expected "1")
+  , testCase "a write that is refused fails as a save not written" $
+      withScratch "refused" $ \path -> do
+        collector <- Save.newSaveCollector
+        r <- Ex.try $ saveCycle collector (refused path) "1"
+        case r of
+          Left Save.SaveNotWritten{} -> return ()
+          Right () -> assertFailure "the save was written"
+  , testCase "a write that is refused is reported with another save waiting" $
+      withScratch "waiting" $ \path -> do
+        collector <- Save.newSaveCollector
+        gen <- Save.startSaveCycle collector (refused path) version []
+        r <- Ex.try $ timeout 10000000
+                    $ Save.wrapInSaves collector (const Save.SaveServer)
+                    $ \toSave -> Ex.uninterruptibleMask_ $ do
+          Save.saveToChan toSave gen ("1" :: String)
+          threadDelay 100000  -- lets the save thread fail
+          Save.saveToChan toSave gen "2"
+        case r of
+          Left (e :: Ex.SomeException) ->
+            assertBool ("the error names the file: " ++ show e) $
+              "Game.sav" `isInfixOf` show e
+          Right Nothing -> assertFailure "the end waits for ever"
+          Right (Just ()) -> assertFailure "the save was written"
+  , testCase ("a damaged save is moved aside and the previous one restored"
+              ++ " and kept") $
+      withScratch "damaged" $ \path -> do
+        let file = path "Game.sav"
+        collector <- Save.newSaveCollector
+        forM_ ["1", "2"] $ saveCycle collector file
+        damage file
+        readNewest file >>= (@?= (True, Just $ expected "1"))
+        File.doesFileExist file >>= (@?= False)
+        File.doesFileExist (path "unreadable.Game.sav") >>= (@?= True)
+        saveCycle collector file "3"
+        readParts file >>= (@?= expected "3")
+        readParts (Save.previousPath file) >>= (@?= expected "1")
+  , testCase "a damaged save moved aside outlasts a crash" $
+      withScratch "damagedCrash" $ \path -> do
+        let file = path "Game.sav"
+            aside = path "bkp.Game.sav"
+        collector <- Save.newSaveCollector
+        forM_ ["1", "2"] $ saveCycle collector file
+        Save.bkpSave file
+        -- Another game, whose newest save is damaged.
+        forM_ ["3", "4"] $ saveCycle collector file
+        damage file
+        readNewest file >>= (@?= (True, Just $ expected "3"))
+        readParts aside >>= (@?= expected "2")
+        -- It crashes before its next save.
+        Save.bkpSave file
+        readParts aside >>= (@?= expected "2")
+        readParts (Save.previousPath aside) >>= (@?= expected "3")
+        File.doesFileExist (path "unreadable.Game.sav") >>= (@?= True)
+  , testCase "with both saves damaged the restore fails, moving neither" $
+      withScratch "bothDamaged" $ \path -> do
+        let file = path "Game.sav"
+        collector <- Save.newSaveCollector
+        forM_ ["1", "2"] $ saveCycle collector file
+        damage file
+        damage $ Save.previousPath file
+        r <- Ex.try $ readNewest file
+        case r of
+          Left (_ :: Ex.SomeException) -> return ()
+          Right res -> assertFailure $ "restored: " ++ show res
+        File.doesFileExist file >>= (@?= True)
+        File.doesFileExist (Save.previousPath file) >>= (@?= True)
+  , testCase ("saves moved aside are restored by dropping the prefix"
+              ++ " from their names") $
       withScratch "bkp" $ \path -> do
         let file = path "Game.sav"
-            bkp = path "bkp.Game.sav"
+            previous = Save.previousPath file
         collector <- Save.newSaveCollector
-        gen <- Save.startSaveCycle collector file version factions
-        mapM_ (deliver collector gen "1") parties
+        forM_ ["1", "2"] $ saveCycle collector file
         Save.bkpSave file
-        File.doesFileExist file >>= (@?= False)
-        File.renameFile bkp file
-        readParts file >>= (@?= expected "1")
+        readNewest file >>= (@?= (False, Nothing))
+        File.renameFile (path "bkp.Game.sav") file
+        File.renameFile (path "bkp.Game.sav.old") previous
+        readParts file >>= (@?= expected "2")
+        readParts previous >>= (@?= expected "1")
+  , testCase "a crash deletes no save that an earlier one moved aside" $
+      withScratch "bkpTwice" $ \path -> do
+        let file = path "Game.sav"
+            previous = Save.previousPath file
+            aside = path "bkp.Game.sav"
+            previousAside = path "bkp.Game.sav.old"
+            bothAside = do
+              readParts aside >>= (@?= expected "2")
+              readParts previousAside >>= (@?= expected "1")
+        collector <- Save.newSaveCollector
+        forM_ ["1", "2"] $ saveCycle collector file
+        Save.bkpSave file
+        bothAside
+        -- Only one of the two is put back before the next crash.
+        File.renameFile aside file
+        Save.bkpSave file
+        bothAside
+        File.renameFile previousAside previous
+        Save.bkpSave file
+        bothAside
+        -- And none.
+        Save.bkpSave file
+        bothAside
   ]
 
 version :: Version
@@ -100,6 +215,12 @@ factions = [toEnum 1, toEnum 2]
 -- | The server and the clients of 'factions'.
 parties :: [Save.SaveParty]
 parties = Save.SaveServer : map Save.SaveClient factions
+
+-- | Start a cycle of the mark given and deliver its every part.
+saveCycle :: Save.SaveCollector -> FilePath -> String -> IO ()
+saveCycle collector file mark = do
+  gen <- Save.startSaveCycle collector file version factions
+  mapM_ (deliver collector gen mark) parties
 
 -- | Deliver a party's part of a cycle: its name with the cycle's mark.
 deliver :: Save.SaveCollector -> Int -> String -> Save.SaveParty -> IO ()
@@ -118,9 +239,40 @@ expected mark =
 -- | The server's part and the clients' parts of a save, decoded.
 readParts :: FilePath -> IO (String, [(FactionId, String)])
 readParts file = do
-  Just (ser, cliParts) <- Save.readSave version file
+  Just save <- Save.readSave version file
+  decodeParts save
+
+-- | The same parts of the save that a start restores, if any, and whether
+-- the newest save failed to load.
+readNewest :: FilePath -> IO (Bool, Maybe (String, [(FactionId, String)]))
+readNewest file = do
+  (merr, msave) <- Save.readNewestSave version file
+  parts <- mapM decodeParts msave
+  return (isJust merr, parts)
+
+decodeParts :: (String, EM.EnumMap FactionId Save.SavePart)
+            -> IO (String, [(FactionId, String)])
+decodeParts (ser, cliParts) = do
   clis <- mapM Save.decodePart cliParts
   return (ser, EM.assocs clis)
+
+-- | A savefile the backend refuses to write: natively one in a directory that
+-- neither exists nor can be created, for want of the one above it; under wasm
+-- a key under the prefix the driver's @localStorage@ refuses with the error a
+-- full browser storage throws.
+refused :: (String -> FilePath) -> FilePath
+#ifdef USE_WASMFILE
+refused path = "quotaExceeded/" ++ path "Game.sav"
+#else
+refused path = path "absent" </> "absent" </> "Game.sav"
+#endif
+
+-- | Replace a save with a file that is none. Under wasm lz-string
+-- decompresses this item to null.
+damage :: FilePath -> IO ()
+damage file = do
+  File.renameFile file $ file ++ ".undamaged"
+  File.tryWriteFile file "damaged"
 
 -- | Check that a save file exists and, natively, that it is the only file
 -- of its directory.
