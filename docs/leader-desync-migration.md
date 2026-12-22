@@ -79,7 +79,7 @@ to be deleted*
 >   sentence, "Two permanent records cover UI client state, and one temporary
 >   plan drives the work on it", which ends on the two records and no plan,
 >   the sentence that names this file, and the carve-out sentence between them,
->   "its secs. 10--11 are the unlanded design ... re-verified together
+>   "secs. 10--11 of the post-mortem are the unlanded design ... re-verified
 >   with that plan", which the landing falsifies whole, secs. 10--11 being
 >   history then and no plan left to re-verify with --- the by-name grep above
 >   reaches it, the by-path one does not; the pointman gotcha's "Until
