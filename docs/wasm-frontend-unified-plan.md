@@ -4637,7 +4637,10 @@ four, and the two it leaves are (1) and (2).*
   losing unsaved progress is parity, not a regression. Improving on it is R1.
 - **Redraw on expose/restore/resize** (`Sdl.hs:SDL.WindowRestoredEvent{} ->`):
   repainting after occlusion is the DOM's job in a browser; nothing to port.
-  Same for the texture-invalidation workarounds.
+  Same for the texture-invalidation workarounds. *Noted 2026-12-22: not since
+  0.4's canvas, whose context a browser drops when the GPU is reset and restores
+  blank, so the painter repaints
+  it then (`terminal.ts:canvas.addEventListener("contextrestored", () => {`).*
 - **VSync and frame pacing.** SDL uses `AcceleratedVSyncRenderer`
   (non-benchmark) plus its own poll loop; the web side batches through
   `requestAnimationFrame` --- the browser analogue. The `--maxFps` logic itself

@@ -403,6 +403,21 @@ export function mountTerminal(
       schedulePaint();
     });
 
+  // Paint the last frame again, unless another is about to be painted.
+  function repaint(): void {
+    if (!lastFrame || pendingFrame) return;
+    pendingFrame = lastFrame;
+    schedulePaint();
+  }
+
+  // A browser that loses the canvas's context, as when the GPU is reset,
+  // restores it blank and in its default state, so the next paint lays the
+  // canvas out anew.
+  canvas.addEventListener("contextrestored", () => {
+    cols = 0;
+    repaint();
+  });
+
   // Browser zoom changes devicePixelRatio: repaint the last frame at the new
   // one, which applyFrame lays the canvas out for, rather than leave the
   // browser to resample it. The query matches the ratio it was made at, so each
@@ -413,10 +428,7 @@ export function mountTerminal(
       .addEventListener(
         "change",
         () => {
-          if (lastFrame && !pendingFrame) {
-            pendingFrame = lastFrame;
-            schedulePaint();
-          }
+          repaint();
           watchPixelRatio();
         },
         { once: true },

@@ -762,4 +762,10 @@ MUTANTS = [
      '../ts-src/src/terminal.ts',
      '      if (awaitsFaces()) return;\n', '',
      vitest('ts-src/src/terminal-paint.test.ts', 'waits for them also where')),
+    # A restored context painted over as if it still held the last frame: only
+    # the cells under the overlays come back.
+    ('terminal: a restored context not laid out anew',
+     '../ts-src/src/terminal.ts',
+     '    cols = 0;\n', '',
+     vitest('ts-src/src/terminal-paint.test.ts', 'gets the last frame whole')),
 ]

@@ -100,3 +100,23 @@ describe("a frame with overlays while their fonts load", () => {
     expect(faces).toContain("lambdaHackPropRegular");
   });
 });
+
+describe("the canvas's context, lost to the browser and restored", () => {
+  it("gets the last frame whole again, and its state", async () => {
+    const { canvas, submit } = await mount();
+    submit(true);
+    animate();
+    const whole = { fills, faces };
+    expect(fills).toBeGreaterThanOrEqual(W * H);
+    // An unchanged frame repaints only the cells under the overlays.
+    [fills, faces] = [0, []];
+    submit(true);
+    animate();
+    expect(fills).toBeLessThan(whole.fills);
+    [fills, faces] = [0, []];
+    ctx.font = "10px sans-serif";
+    canvas.dispatchEvent(new Event("contextrestored"));
+    animate();
+    expect({ fills, faces }).toEqual(whole);
+  });
+});
