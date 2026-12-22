@@ -1841,6 +1841,20 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Chromium, its GPU process on SwiftShader; a loss was not provoked in Firefox. A tier-1 record: the corpus root is tools/, and the case is vitest's."
+  },
+  {
+   "id": "loader-05",
+   "program": "ts-src/src/loader.ts",
+   "name": "the fallback for a static server that serves the wasm under another type compiled whatever the server sent, its error page included, and nothing checked that lz-string had loaded, so that a missing wasm was reported as a malformed one and a missing lz-string by the first save alone",
+   "family": "error-as-value",
+   "fix_rev": "self",
+   "trigger": "the page served without its wasm, and without its lz-string, and with the download of its wasm breaking off",
+   "ok": "the banner names the file that did not load, and the page gate's step on missing files passes in both browsers",
+   "bug": "`LambdaHack failed to start: WebAssembly.compile(): expected magic word 00 61 73 6d, found 34 30 34 20 @+0.` in Chromium and `at offset 4: failed to match magic number` in Firefox; without lz-string the game started",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A failure of fetch, which rejects with the browser's text alone, named no file either: with the connection dropped at each request for the wasm the banner said `LambdaHack failed to start: Failed to fetch.`, and after the fix `cannot load`, the file and that text in brackets, both watched that day in headless Chromium, with no step of the gate for it. A download that broke off after the answer of the server still named no file, `Failed to fetch.` in Chromium and `Content-Length header of network response exceeds response Body..` in Firefox, until 2026-12-23, when both directions were watched in both browsers, and step 10 breaks one off. A tier-1 record: the corpus root is tools/, and the case is the page gate's step 10."
   }
  ]
 }

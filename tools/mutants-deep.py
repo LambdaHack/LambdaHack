@@ -276,6 +276,21 @@ MUTANTS = [
     ('page gate: a crashed game running on', '../ts-src/src/loader.ts',
      '    for (const name in importExports) importExports[name] = () => {};\n',
      '', PAGE_GATE),
+    # The server's refusal of the wasm not looked at: the banner speaks of
+    # a malformed module and not of the file.
+    ("page gate: a missing file's error page compiled",
+     '../ts-src/src/loader.ts',
+     '  return r.ok ? r :', '  return r ? r :', PAGE_GATE),
+    # A download of the wasm that breaks off told in the browser's words alone.
+    ('page gate: a download that breaks off naming no file',
+     '../ts-src/src/loader.ts',
+     '        await file.arrayBuffer().catch(cannotLoad(url)),\n',
+     '        await file.arrayBuffer(),\n', PAGE_GATE),
+    # The failed import of the glue swallowed: the banner tells of a value that
+    # is not a function.
+    ('page gate: the missing glue not told', '../ts-src/src/loader.ts',
+     '    import("./ghc_wasm_jsffi.mjs"),\n',
+     '    import("./ghc_wasm_jsffi.mjs").catch(() => ({})),\n', PAGE_GATE),
     # Every child in the gate's own process group: the exit handler's kill of
     # each child's group finds none, so every variant leaves the server and the
     # browsers running.

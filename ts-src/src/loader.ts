@@ -83,6 +83,11 @@ async function main(): Promise<void> {
     return;
   }
 
+  // The script of index.html that WasmFile.hs calls, or the first save would be
+  // what finds it missing.
+  if (!("LZString" in globalThis))
+    throw new Error("cannot load lz-string.min.js");
+
   // In-memory filesystem: stdin, console stdout/stderr, and a writable root
   // for the game's data dir (/LambdaHack). Contents here are NOT retained
   // across loads, but that's fine: save-file persistence is handled separately
@@ -106,9 +111,12 @@ async function main(): Promise<void> {
   // streaming compile, and then the bytes are compiled whole.
   const url = "./LambdaHack.wasm";
   const [mod, jsffi] = await Promise.all([
-    WebAssembly.compileStreaming(fetch(url)).catch(async () =>
-      WebAssembly.compile(await (await fetch(url)).arrayBuffer()),
-    ),
+    WebAssembly.compileStreaming(fetchFile(url)).catch(async () => {
+      const file = await fetchFile(url);
+      return WebAssembly.compile(
+        await file.arrayBuffer().catch(cannotLoad(url)),
+      );
+    }),
     // @ts-expect-error made by post-link.mjs at build time, served alongside.
     import("./ghc_wasm_jsffi.mjs"),
   ]);
@@ -217,6 +225,22 @@ async function main(): Promise<void> {
   }
 }
 
+// Fetches a file beside the page. A server's refusal is no failure of fetch,
+// and its error page would then be compiled in place of the file.
+async function fetchFile(url: string): Promise<Response> {
+  const r = await fetch(url).catch(cannotLoad(url));
+  return r.ok ? r : cannotLoad(url)(`HTTP ${r.status}`);
+}
+
+// Fails naming a file, which the error of a fetch or of a download that breaks
+// off does not.
+function cannotLoad(url: string): (why: unknown) => never {
+  return (why) => {
+    const reason = why instanceof Error ? why.message : String(why);
+    throw new Error(`cannot load ${url} (${reason})`);
+  };
+}
+
 const FINISHED = "The game has ended. Reload the page to play again.";
 const RED = "#d50505"; // From the game's own palette
 
@@ -245,7 +269,11 @@ void whenShown(document).then(() =>
     // not, is said in the banner too.
     () =>
       main().catch((e: unknown) => {
-        showFailure("LambdaHack failed to start", e);
+        showFailure(
+          "LambdaHack failed to start",
+          e,
+          " Reload the page to try again.",
+        );
       }),
     () => showEnd(ALREADY_RUNNING, RED),
     {

@@ -1,12 +1,13 @@
 // The deployed-page gate: build outputs in a directory, served here and loaded
 // in headless Firefox and headless Chromium over WebDriver BiDi, Chromium's
-// through chromedriver, must boot the reactor, its WASI shim logging no debug
-// line, paint, draw the map's font without subpixel antialiasing at 1:1 and
-// 2:1, stop its self-play on a key, repaint on a key on a quiet screen and
-// submit overlays, refuse to play in a second tab meanwhile and in one denied
-// its storage, saying why in each, say that a game has ended or crashed and
-// leave the keys to the browser from then on, run nothing of the game
-// after a crash, and, loaded again without the overlay fonts' files, warn of
+// through chromedriver, must boot the reactor, its WASI shim logging no
+// debug line, paint, draw the map's font without subpixel antialiasing at
+// 1:1 and 2:1, stop its self-play on a key, repaint on a key on a quiet
+// screen and submit overlays, refuse to play in a second tab meanwhile and
+// in one denied its storage, saying why in each, say that a game has ended
+// or crashed and leave the keys to the browser from then on, run nothing
+// of the game after a crash, name in the banner a script or the wasm that
+// fails to load, and, loaded again without the overlay fonts' files, warn of
 // a font that failed and still draw overlay text, in each browser. The two
 // run side by side, so their lines interleave, each naming its browser. It
 // is the one check in the repository that asks whether the page players
@@ -105,13 +106,23 @@ for (const name of BROWSERS) {
   }
 }
 
-// The site again, under it, without the overlay fonts' files.
-const MISSING = "missing-fonts";
-await rm(join(site, MISSING), { recursive: true, force: true });
-await mkdir(join(site, MISSING));
-for (const f of await readdir(site, { withFileTypes: true })) {
-  if (f.isFile() && !f.name.endsWith(".ttf.woff")) {
-    await symlink(resolve(site, f.name), join(site, MISSING, f.name));
+// The site again, under it, once without the overlay fonts' files and once
+// without each of the wasm, its glue, lz-string and the bundle.
+const MISSING = {
+  "missing-fonts": /\.ttf\.woff$/,
+  "missing-wasm": /^LambdaHack\./,
+  "missing-glue": /^ghc_wasm_jsffi\./,
+  "missing-lz-string": /^lz-string\./,
+  "missing-bundle": /^bundle\./,
+};
+const files = (await readdir(site, { withFileTypes: true }))
+  .filter((f) => f.isFile())
+  .map((f) => f.name);
+for (const [dir, missing] of Object.entries(MISSING)) {
+  await rm(join(site, dir), { recursive: true, force: true });
+  await mkdir(join(site, dir));
+  for (const f of files.filter((f) => !missing.test(f))) {
+    await symlink(resolve(site, f), join(site, dir, f));
   }
 }
 
@@ -650,10 +661,43 @@ async function gate(name, send) {
     );
   }
   await send("script.removePreloadScript", { script });
-  // 10. fonts that fail to load: loaded again without the overlay fonts' files,
+  // 10. a script or the wasm that fails to load: the page names it, the glue in
+  // the words of the browser, whose import of it fails.
+  for (const [dir, reason] of [
+    ["missing-bundle", "cannot load ./bundle."],
+    ["missing-lz-string", "cannot load lz-string."],
+    ["missing-wasm", "cannot load ./LambdaHack."],
+    ["missing-glue", "/missing-glue/ghc_wasm_jsffi."],
+  ]) {
+    const lacking = await bannerIn(context, reason, `${dir}/index.html`);
+    if (!lacking.said) {
+      fail(`${name}: ${dir}: the page did not name the file within 30s`);
+    } else console.log(`ok   ${name}: ${dir}: ${lacking.banner}`);
+  }
+  // The same of the wasm where its download breaks off, the server's answer
+  // having come.
+  const { script: breaking } = await send("script.addPreloadScript", {
+    contexts: [context],
+    functionDeclaration: `() => {
+      const { fetch } = globalThis;
+      globalThis.fetch = async (...xs) => new Response(
+        new ReadableStream({
+          start(c) { c.error(new TypeError("broken off")); } }),
+        await fetch(...xs));
+    }`,
+  });
+  const broken = await bannerIn(context, "cannot load ./LambdaHack.");
+  if (!broken.said) {
+    fail(
+      `${name}: the download of the wasm broke off, and the page did not` +
+        ` name the file within 30s: ${broken.banner}`,
+    );
+  } else console.log(`ok   ${name}: a download breaks off: ${broken.banner}`);
+  await send("script.removePreloadScript", { script: breaking });
+  // 11. fonts that fail to load: loaded again without the overlay fonts' files,
   // the page warns of a face that failed and still draws overlay text, the
   // frames held for those faces released as their loads fail.
-  await load(`${MISSING}/index.html`);
+  await load("missing-fonts/index.html");
   let after = { warnings: [], texts: 0 };
   await waitFor(
     async () => {

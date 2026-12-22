@@ -119,6 +119,12 @@
     </div>
     <div id="screen" tabindex="0"></div>
     <script src="./lz-string.min.js"></script>
-    <script type="module" src="./bundle.js"></script>
+    <!-- The bundle reports every failure but that of its own loading. -->
+    <script type="module" src="./bundle.js" onerror="
+      const text = document.getElementById('bannerText');
+      text.textContent = 'LambdaHack failed to start: cannot load '
+        + this.getAttribute('src') + '. Reload the page to try again.';
+      text.style.color = '#d50505';
+      document.getElementById('status').remove();"></script>
   </body>
 </html>
