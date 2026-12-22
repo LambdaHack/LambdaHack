@@ -80,7 +80,7 @@ cd "$WORK/ghc"
 stamp "configure"
 # CONFIGURE_ARGS is a word list, as in ghc-wasm-meta's own use of it.
 # shellcheck disable=SC2086
-{ python3 boot &&
+{ python3 boot; # not && here, which would hide a failure from set -e
   ./configure --enable-tarballs-autodownload $CONFIGURE_ARGS \
     --target=wasm32-wasi --disable-numa HAPPY="$WORK/tools/bin/happy" \
     ALEX="$WORK/tools/bin/alex" GHC="$BOOT"; } > "$WORK/configure.log" 2>&1

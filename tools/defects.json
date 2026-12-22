@@ -1960,6 +1960,47 @@
    "harm": "latent",
    "notes": "Found by the code review of 2026-12-22 and watched that day in both directions with no argument given. import.meta.url has the symlinks of the path resolved, process.argv[1] has not. A tier-1 record: the corpus root is tools/, and make test-wasm runs the driver by the repository's path as make was given it.",
    "discovery": "review"
+  },
+  {
+   "id": "build-wasm-tailcall-02",
+   "program": "build-wasm-tailcall.sh",
+   "name": "a failure of GHC's boot script did not stop the build, which went on to hadrian without a configuration, or in a kept WORK with that of an earlier run",
+   "family": "quiet-failure",
+   "fix_rev": "self",
+   "trigger": "`python3 boot` exiting 1, as where autoreconf is missing",
+   "ok": "exit 2 at the configure stage",
+   "bug": "`{ python3 boot && ./configure ...; }` hid the failure from set -e and from the ERR trap, and the hadrian stage began",
+   "proved": "ran",
+   "harm": "latent",
+   "notes": "Found by the code review of 2026-12-22.",
+   "plant": "a kept WORK whose setup.sh, configure and hadrian do nothing and a PATH whose python3 fails and whose git, cabal and GHC do nothing",
+   "plant_cmd": "mkdir -p bin w/ghc-wasm-meta w/ghc/hadrian && for f in bin/git bin/cabal bin/ghc-9.10.3 w/ghc/configure w/ghc/hadrian/build-cabal; do printf '#!/bin/sh\\n' > $f; done && printf '#!/bin/sh\\nexit 1\\n' > bin/python3 && printf '#!/bin/sh\\nmkdir -p \"$PREFIX\" && touch \"$PREFIX/env\"\\n' > w/ghc-wasm-meta/setup.sh && chmod +x bin/* w/ghc/configure w/ghc/hadrian/build-cabal w/ghc-wasm-meta/setup.sh",
+   "env": {
+    "PATH": "{tmp}/bin:/usr/bin:/bin"
+   },
+   "invoke": [
+    "{tmp}/p",
+    "{tmp}/w"
+   ],
+   "expect_exit": 2,
+   "expect_text": "== configure",
+   "expect_absent": "== hadrian",
+   "bug_text": "== hadrian",
+   "discovery": "review"
+  },
+  {
+   "id": "Makefile-06",
+   "program": "Makefile",
+   "name": "where tools/build-wasm-tailcall.sh stopped before it put the GHC with tail calls in the stock one's place, the page was built and deployed by the stock GHC as if the toolchain were ready",
+   "family": "unverified-state",
+   "fix_rev": "self",
+   "trigger": "make build-wasm-tailcall with TAILCALL a toolchain ghc-wasm-meta's setup.sh has just installed",
+   "ok": "the recipe looks for -mtail-call in the settings of the GHC there and stops at 2, naming the script",
+   "bug": "it looked only for the file env, which setup.sh writes at the start",
+   "proved": "ran",
+   "harm": "latent",
+   "notes": "Found by the code review of 2026-12-22 and watched that day with a TAILCALL directory holding an empty env and nothing else: the old check let the recipe go on to cabal, the new one ended it at 2.",
+   "discovery": "review"
   }
  ]
 }

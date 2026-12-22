@@ -341,10 +341,12 @@ POSTLINK = ~/.ghc-wasm/wasm32-wasi-ghc/lib/post-link.mjs
 # tools/build-wasm-tailcall.sh builds, ghc-wasm-meta's stock one with
 # WebAssembly's tail calls, into a build directory of its own, its GHC reporting
 # the stock one's version. Its cabal needs --no-semaphore, as the script says.
+# Where the script stopped halfway, the stock GHC may be there in its place,
+# hence the look for the flag.
 # build-ts and page-gate use it, CI and the other targets the stock toolchain.
 TAILCALL ?= $(HOME)/slop/ghc-wasm-tailcall
-TAILCALL_ENV = { [ -f $(TAILCALL)/env ] || \
-	{ echo "no toolchain at $(TAILCALL): tools/build-wasm-tailcall.sh builds it"; \
+TAILCALL_ENV = { grep -qs -- -mtail-call $(TAILCALL)/wasm32-wasi-ghc/lib/settings || \
+	{ echo "no toolchain with tail calls at $(TAILCALL): tools/build-wasm-tailcall.sh builds it"; \
 	  exit 2; }; } && \
 	. $(TAILCALL)/env
 TAILCALL_CABAL = wasm32-wasi-cabal --builddir=dist-newstyle/tailcall

@@ -1,7 +1,7 @@
-"""The controls of the slow make targets -- the page gate, the doctest count,
-the ANSI, SDL and nodeBench smokes, the save lock's playtest and the reactor
-driver -- and of the test suites' cases, whose mutants want a rebuild or
-ts-src's packages, as mutants their own runs must catch.
+"""The controls of the slow make targets -- the page gate, the tail-call build,
+the doctest count, the ANSI, SDL and nodeBench smokes, the save lock's playtest
+and the reactor driver -- and of the test suites' cases, whose mutants want a
+rebuild or ts-src's packages, as mutants their own runs must catch.
 
 Read by `selftest-mutants.py tools/mutants-deep.py`, on demand rather than by
 `check-all tools`, which tests only that each mutant still applies: each judge
@@ -15,11 +15,11 @@ changes in a way these could see. The clone carries the working tree's edits to
 tracked files and no untracked file, so a new file is tracked first, and no edit
 may land while it runs.
 
-Each judge seeds its copy with what it needs of this checkout's: the wasm
-and native ones with the build of their platform, the page gate's with
-build-wasm-tailcall's instead, the wasm and TypeScript ones with ts-src's
-packages and each one that builds with cabal.project.local, under which the
-builds it copies were made, so that only what a mutant touches is rebuilt;
+Each judge seeds its copy with what it needs of this checkout's: the wasm and
+native ones with the build of their platform, the page gate's and the tail-call
+build's with build-wasm-tailcall's instead, the wasm and TypeScript ones with
+ts-src's packages and each one that builds with cabal.project.local, under which
+the builds it copies were made, so that only what a mutant touches is rebuilt;
 `{root}` names this checkout's tools/, not the copy's.
 """
 
@@ -83,6 +83,9 @@ def judge(seed, target, build='', status=1):
 
 
 PAGE_GATE = judge(WASM_TAILCALL, 'page-gate')
+# build-wasm-tailcall ends at 2 where it refuses the toolchain, and a build that
+# fails ends it at cabal's 1.
+TAILCALL_BUILD = judge(WASM_TAILCALL, 'build-wasm-tailcall', status=2)
 # The case of page-gate-06, which runs the gate over a blank page of its own and
 # exits 0 where the gate left no process of its run, 1 where it left one and 2
 # where the run did not happen: it needs only ts-src's packages.
@@ -297,6 +300,10 @@ MUTANTS = [
     ('page gate: the scripts and the wasm without hashes in their names',
      '../Makefile',
      '\tnode ts-src/hash-names.mjs "$(1)"\n', '\ttrue\n', PAGE_GATE),
+    # The check looking for a flag that no GHC's settings have, as the stock
+    # GHC's lack the one of the tail calls: the build refuses the toolchain.
+    ('tail-call build: a toolchain without the flag', '../Makefile',
+     'grep -qs -- -mtail-call ', 'grep -qs -- -mtail-callX ', TAILCALL_BUILD),
     # Every child in the gate's own process group: the exit handler's kill of
     # each child's group finds none, so every variant leaves the server and the
     # browsers running.
