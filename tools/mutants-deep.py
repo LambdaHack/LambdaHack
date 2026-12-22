@@ -720,4 +720,13 @@ MUTANTS = [
      '  if (!document.fullscreenElement) return;\n',
      '  if (document.fullscreenElement === null) return;\n',
      vitest('ts-src/src/fullscreen.test.ts', 'does nothing in a browser')),
+    # The button shown where fullscreen can't be entered.
+    ('fullscreen: the button shown where it does nothing',
+     '../ts-src/src/fullscreen.ts',
+     '  if (!button || !document.fullscreenEnabled) return;\n'
+     '  button.hidden = false;\n',
+     '  if (!button) return;\n'
+     '  button.hidden = false;\n'
+     '  if (!document.fullscreenEnabled) return;\n',
+     vitest('ts-src/src/fullscreen.test.ts', 'is shown where the browser')),
 ]

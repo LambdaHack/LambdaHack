@@ -1729,6 +1729,20 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. The properties were deleted by a preload script; no Safari was run. A tier-1 record: the corpus root is tools/, and the case is vitest's."
+  },
+  {
+   "id": "fullscreen-04",
+   "program": "ts-src/src/fullscreen.ts",
+   "name": "the page showed its Fullscreen button from the start, while only the loaded game gives it anything to do, so it did nothing while the game loaded and in a tab that refuses to play",
+   "family": "quiet-failure",
+   "fix_rev": "self",
+   "trigger": "the button clicked while the page loads, and a second tab of the page",
+   "ok": "the page has the button hidden, and mountFullscreen shows it where fullscreen can be entered: its case in fullscreen.test.ts passes",
+   "bug": "the button was visible and a click entered no fullscreen",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
   }
  ]
 }

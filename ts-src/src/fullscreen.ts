@@ -22,12 +22,11 @@ export function mountFullscreen(
   screen: HTMLElement,
   chrome: HTMLElement[],
 ): void {
-  if (!button) return;
-  if (!document.fullscreenEnabled) {
-    // An embedding that forbids it, e.g. an iframe without allowfullscreen.
-    button.hidden = true;
-    return;
-  }
+  // Not enabled in a browser without the API and in an embedding that forbids
+  // it, e.g. an iframe without allowfullscreen. The page has the button hidden,
+  // so that none is shown that does nothing, as while the game loads.
+  if (!button || !document.fullscreenEnabled) return;
+  button.hidden = false;
 
   function active(): boolean {
     return document.fullscreenElement !== null;
