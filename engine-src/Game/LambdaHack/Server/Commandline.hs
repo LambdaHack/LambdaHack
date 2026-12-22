@@ -213,7 +213,7 @@ stopAfterGameOverP =
 printEachScreenP :: Parser Bool
 printEachScreenP =
   switch (  long "printEachScreen"
-         <> help "Take a screenshot of each rendered distinct frame (SDL only)" )
+         <> help "Take a screenshot of each rendered distinct frame (SDL and browser only)" )
 
 benchmarkP :: Parser Bool
 benchmarkP =
