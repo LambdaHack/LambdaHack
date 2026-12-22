@@ -29,6 +29,12 @@ afterEach(() => {
   listen.mockClear();
 });
 
+const press = (target: Element) => {
+  const e = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  target.dispatchEvent(e);
+  return e.defaultPrevented;
+};
+
 // The page's elements: the button, the screen and one beside them.
 function page() {
   document.body.innerHTML =
@@ -56,5 +62,18 @@ describe("the button, hidden by the page until the game has loaded", () => {
     give({ fullscreenEnabled: true });
     mountFullscreen(button, screen, []);
     expect(button.hidden).toBe(false);
+  });
+});
+
+describe("a press of the mouse", () => {
+  it("in fullscreen moves the focus only onto the button", () => {
+    const { button, screen, beside } = page();
+    give({ fullscreenElement: null, fullscreenEnabled: true });
+    mountFullscreen(button, screen, []);
+    expect(press(beside)).toBe(false);
+    give({ fullscreenElement: document.documentElement });
+    expect(press(beside)).toBe(true);
+    expect(press(document.documentElement)).toBe(true);
+    expect(press(button)).toBe(false);
   });
 });

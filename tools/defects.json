@@ -1743,6 +1743,48 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
+  },
+  {
+   "id": "fullscreen-05",
+   "program": "ts-src/src/fullscreen.ts",
+   "name": "in fullscreen a click on the letterbox took the focus off the screen, to which the page's key listener is scoped, so that every key was dead until a click on the map, which is a command of the game",
+   "family": "unverified-state",
+   "fix_rev": "self",
+   "trigger": "the page in fullscreen, a click above the map and then a key",
+   "ok": "in fullscreen the press's default is prevented everywhere but on the button: its case in fullscreen.test.ts passes, and the key reaches the game",
+   "bug": "the body had the focus and the key did not reach the game",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
+  },
+  {
+   "id": "terminal-03",
+   "program": "ts-src/src/terminal.ts",
+   "name": "the press that focuses the screen let Chromium scroll the page to a screen partly out of view, so that the release, read against the canvas's new place, landed on another cell",
+   "family": "environment-decides",
+   "fix_rev": "self",
+   "trigger": "the page scrolled to its top, 118 pixels of the screen below the window's edge and the focus elsewhere, and a click on the map",
+   "ok": "the screen is focused with preventScroll: the case of a press in terminal-input.test.ts passes, and the page stays where it was",
+   "bug": "Chromium scrolled the page by 118 pixels between the press and the release; Firefox did not",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
+  },
+  {
+   "id": "terminal-04",
+   "program": "ts-src/src/terminal.ts",
+   "name": "the default action of a press on the screen was left to the browser, so that a middle press, a command of the game, also started the autoscroll of a page taller than its window",
+   "family": "environment-decides",
+   "fix_rev": "self",
+   "trigger": "a middle click on the map, by a real X event, in Firefox with general.autoScroll on, its default on Windows, and the pointer then moved down",
+   "ok": "the press's default is prevented: the case of a press in terminal-input.test.ts passes, and the page stays where it was",
+   "bug": "the page scrolled by 126 pixels",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headed Firefox under Xvfb; Chromium has no autoscroll on Linux. The review also had a drag from the map select the banner's text, which was refuted: in both browsers such a drag selects nothing, before the fix as after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
   }
  ]
 }

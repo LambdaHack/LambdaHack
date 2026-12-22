@@ -468,12 +468,15 @@ export function mountTerminal(
     e.stopPropagation();
   });
 
-  // Clicking anywhere on the canvas (re)focuses the container itself: the
-  // canvas isn't focusable, and a click on it doesn't move DOM focus onto its
-  // parent. Without this, a mouse click on the map wouldn't actually route
-  // subsequent keydowns here, the listener below being scoped to container
-  // instead of window.
-  container.addEventListener("mousedown", focusTerminal);
+  // A press of a mouse button on the screen focuses it and does nothing else of
+  // what the browser would do: a middle press starts the autoscroll of a page
+  // taller than its window. Nor does the focus scroll the page, as it does in
+  // Chromium where part of the screen is out of view, since the release would
+  // then land on another cell than the press.
+  container.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    container.focus({ preventScroll: true });
+  });
 
   // Covers back/forward navigation restored from bfcache -- e.g. entering
   // another address then going back -- which the layOut focus call above can't

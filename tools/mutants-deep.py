@@ -729,4 +729,20 @@ MUTANTS = [
      '  button.hidden = false;\n'
      '  if (!document.fullscreenEnabled) return;\n',
      vitest('ts-src/src/fullscreen.test.ts', 'is shown where the browser')),
+    # A click on the letterbox left to the browser, which takes the focus off
+    # the screen.
+    ('fullscreen: a click on the letterbox taking the focus',
+     '../ts-src/src/fullscreen.ts',
+     '    if (active() && e.target !== button) e.preventDefault();\n',
+     '    if (active() && e.target === screen) e.preventDefault();\n',
+     vitest('ts-src/src/fullscreen.test.ts', 'moves the focus only')),
+    # A press on the screen left to the browser as well, as before the fix of
+    # terminal-03 and terminal-04.
+    ("terminal: the browser's part of a press on the screen",
+     '../ts-src/src/terminal.ts',
+     '    e.preventDefault();\n'
+     '    container.focus({ preventScroll: true });\n',
+     '    void e;\n'
+     '    container.focus();\n',
+     vitest('ts-src/src/terminal-input.test.ts', 'focuses the screen')),
 ]

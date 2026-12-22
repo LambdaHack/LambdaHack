@@ -41,6 +41,7 @@ beforeAll(() => {
 
 async function mount() {
   const container = document.createElement("div");
+  container.tabIndex = 0;
   document.body.appendChild(container);
   const onKey = vi.fn();
   const onWheel = vi.fn();
@@ -156,6 +157,19 @@ describe("mouse forwarding", () => {
     expect(onMouseUp.mock.calls).toEqual([
       [7, 2, 2, false, false, true, false],
     ]);
+    expect(e.defaultPrevented).toBe(true);
+  });
+  it("focuses the screen on a press and leaves the browser nothing of it", async () => {
+    const { container, canvas } = await mount();
+    const elsewhere = document.createElement("button");
+    document.body.appendChild(elsewhere);
+    elsewhere.focus();
+    const focus = vi.spyOn(container, "focus");
+    const e = fire(canvas, new MouseEvent("mousedown", LIVE));
+    expect(document.activeElement).toBe(container);
+    // Without scrolling, which would put another cell under the pointer.
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    // Its default is the focus, the autoscroll of a middle press among others.
     expect(e.defaultPrevented).toBe(true);
   });
   it("suppresses the browser's context menu", async () => {

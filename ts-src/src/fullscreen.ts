@@ -82,6 +82,12 @@ export function mountFullscreen(
     // The click moved focus to the button; keys are read on the screen.
     screen.focus();
   });
+  // A click on the letterbox would take the focus off the screen, and the keys
+  // with it, the screen being no larger than its scaled grid. In a window it
+  // may: there the page around the screen is the browser's.
+  document.addEventListener("mousedown", (e) => {
+    if (active() && e.target !== button) e.preventDefault();
+  });
   // F11 leaves fullscreen, as it does without the lock: Firefox's lock keeps
   // F11 for Firefox, which leaves by itself, but Chromium's hands it to the
   // page and then ignores it, prevented or not. Caught before the game's
