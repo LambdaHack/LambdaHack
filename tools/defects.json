@@ -2029,6 +2029,20 @@
    "harm": "latent",
    "notes": "Found by the code review of 2026-12-22. nodeBench's games had the bound. The deep mutant is `test-reactor: the first game past the time bound`.",
    "discovery": "review"
+  },
+  {
+   "id": "Makefile-09",
+   "program": "Makefile",
+   "name": "where an SDL smoke's game never started, the smoke showed the stderr.txt of an earlier game as the reason",
+   "family": "unverified-state",
+   "fix_rev": "self",
+   "trigger": "make smokeSdl where xvfb-run fails, after a game that wrote ~/.LambdaHack/stderr.txt",
+   "ok": "stderr.txt is deleted before each run, as stdout.txt is, so the smoke has none to show",
+   "bug": "the earlier game's stderr.txt was printed",
+   "proved": "asserted",
+   "harm": "unknown",
+   "notes": "Found by the code review of 2026-12-22.",
+   "discovery": "review"
   }
  ]
 }

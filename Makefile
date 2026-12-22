@@ -525,9 +525,9 @@ smokeANSI:
 # default screen, then in fullscreen on a screen wider than the windowed picture
 # and on one narrower, where Sdl.hs's startup asserts that the picture fits its
 # output and fills it. The assertion's message is in ~/.LambdaHack/stderr.txt,
-# shown where a run fails.
+# shown where a run fails and deleted first for the same reason.
 MESAEGL=/usr/share/glvnd/egl_vendor.d/50_mesa.json
-smokeSdlRun=rm -f ~/.LambdaHack/stdout.txt && $(if $(wildcard $(MESAEGL)),__EGL_VENDOR_LIBRARY_FILENAMES=$(MESAEGL)) LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a $(1) $$(cabal list-bin exe:LambdaHack) $(SMOKEOPTS) $(2) > /dev/null || { cat ~/.LambdaHack/stderr.txt; exit 1; }
+smokeSdlRun=rm -f ~/.LambdaHack/stdout.txt ~/.LambdaHack/stderr.txt && $(if $(wildcard $(MESAEGL)),__EGL_VENDOR_LIBRARY_FILENAMES=$(MESAEGL)) LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a $(1) $$(cabal list-bin exe:LambdaHack) $(SMOKEOPTS) $(2) > /dev/null || { cat ~/.LambdaHack/stderr.txt; exit 1; }
 smokeSdl:
 	mkdir -p /tmp/.X11-unix
 	$(call smokeSdlRun,,)
