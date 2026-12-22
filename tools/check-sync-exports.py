@@ -54,7 +54,8 @@ import sys
 import tempfile
 
 STATIC_RE = re.compile(
-    r'foreign\s+export\s+javascript\s+"(\w+)\s+sync"\s+(\w+)\s*::')
+    r'foreign\s+export\s+javascript\s+"(\w+)\s+sync"\s+'
+    r"([\w']+)\s*::")
 WRAPPER_RE = re.compile(r'foreign\s+import\s+javascript\s+"wrapper\s+sync"')
 APPLIED_RE = re.compile(r'\bsyncExport\s+"(\w+)"')
 EXPORT_RE = re.compile(r'foreign\s+export\s+javascript\s+"(\w+)')
@@ -397,6 +398,12 @@ executable good
                -optl-Wl,--export=lhNamed -optl-Wl,--export=lhDash
                -optl-Wl,--export=lhArrow
 ''',
+    "Prime.hs": '''\
+module Prime where
+lhPrime' :: IO ()
+lhPrime' = pure ()
+foreign export javascript "lhPrime sync" lhPrime' :: IO ()
+''',
     "Bad.cabal": '''\
 executable bad
   ghc-options: -optl-Wl,--export=lhPaste -optl-Wl,--export=lhCopy
@@ -405,6 +412,7 @@ executable bad
                -optl-Wl,--export=lhSeq -optl-Wl,--export=lhThen
                -optl-Wl,--export=lhHidden -optl-Wl,--export=lhDup
                -optl-Wl,--export=lhNoSuch
+               -optl-Wl,--export=lhPrime
 ''',
 }
 
@@ -428,6 +436,7 @@ SELF_TEST_FAIL = [
     "FAIL lhDup (Bad.hs:68): exported again, after Bad.hs:63",
     "FAIL lhUnlinked (Bad.hs:73): exported, but no `--export=lhUnlinked`",
     "FAIL --export=lhNoSuch (Bad.cabal:7) names no foreign export",
+    "FAIL lhPrime (Prime.hs:4): the equation of `lhPrime'` at Prime.hs:3 is",
 ]
 # Shapes that must stay quiet: an async export without syncExport, the
 # commented-out exports and wrapper, the one in a nested block comment,

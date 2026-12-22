@@ -1925,6 +1925,27 @@
    "harm": "unknown",
    "notes": "Found by the code review of 2026-12-22, which read the code and saw the solver pick another sdl2 and another enummapset between index states of that autumn. A tier-1 record: the case is the self-test's naming of builds, and the mutant `bench-sdl a binary cached whatever its dependencies` replays the bug direction.",
    "discovery": "review"
+  },
+  {
+   "id": "check-sync-exports-10",
+   "program": "check-sync-exports.py",
+   "name": "a sync export of a Haskell name with a prime was not recognised as one, so its body went unchecked",
+   "family": "scan-for-parse",
+   "fix_rev": "self",
+   "trigger": "`foreign export javascript \"lhPrime sync\" lhPrime' :: IO ()` with `lhPrime' = pure ()`",
+   "ok": "exit 1 with a FAIL line for the equation of `lhPrime'`",
+   "bug": "`no sync export in 1 tracked *.hs files; nothing to require` and exit 0",
+   "proved": "ran",
+   "harm": "latent",
+   "notes": "Found by the code review of 2026-12-22. No export of the tree has such a name.",
+   "plant": "a git repository whose one tracked .hs file exports such a name, beside a cabal file naming it in an --export= flag",
+   "plant_cmd": "git init -q . && printf '%s\\n' 'module A where' \"lhPrime' :: IO ()\" \"lhPrime' = pure ()\" \"foreign export javascript \\\"lhPrime sync\\\" lhPrime' :: IO ()\" > A.hs && printf -- '-optl-Wl,--export=lhPrime\\n' > A.cabal && git add A.hs A.cabal",
+   "invoke": [],
+   "expect_exit": 1,
+   "expect_text": "FAIL lhPrime (A.hs:4): the equation of `lhPrime'` at A.hs:3 is not",
+   "bug_exit": 0,
+   "bug_text": "no sync export in 1 tracked",
+   "discovery": "review"
   }
  ]
 }
