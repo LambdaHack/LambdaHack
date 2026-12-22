@@ -178,23 +178,24 @@ validateFonts UIOptions{uFonts, uFontsets, uChosenFontset, uAllFontsScale} =
 -- the output's. Fullscreen is to show the whole grid as large as the output
 -- allows.
 --
--- The picture must not exceed the output in either dimension, or the grid
--- is cropped; one pixel over is allowed, for SDL's float rounding. Where
--- the fontset names a scalable map font, the picture must also fill the output
--- in its binding dimension: a cell two pixels larger, the next size after
--- a native cell's, cells being even, must not fit in both dimensions, or
--- the scalable font loaded for that cell would show the grid larger and
--- unresampled. A fontset whose only map font is a bitmap one is exempt from
--- the second half: a bitmap stays sharp only when scaled by a whole number,
--- which may leave a border.
+-- The picture must not exceed the output in either dimension, or the grid is
+-- cropped, but for the rounding described below. Where the fontset names a
+-- scalable map font, the picture must also fill the output in its binding
+-- dimension: a cell two pixels larger, the next size after a native cell's,
+-- cells being even, must not fit in both dimensions, or the scalable font
+-- loaded for that cell would show the grid larger and unresampled. A fontset
+-- whose only map font is a bitmap one is exempt from the second half: a bitmap
+-- stays sharp only when scaled by a whole number, which may leave a border.
 --
 -- Both hold where SDL letterboxes the logical size into the output, as it does
--- with its integer scale off: it fills the binding dimension and rounds
--- the viewport down.
-validateFullscreenFit :: (Int, Int) -> Bool -> (Double, Double) -> (Int, Int)
+-- with its integer scale off: it fills the binding dimension and rounds the
+-- viewport down or, in SDL3, up. So the picture may exceed the output by one
+-- unit of the logical size, the renderer's scale in pixels, or by one pixel.
+validateFullscreenFit :: (Int, Int) -> Bool -> (Double, Double)
+                      -> (Double, Double) -> (Int, Int)
                       -> [Text]
-validateFullscreenFit (cols, rows) scalableMapFont (drawnW, drawnH)
-                      (outputW, outputH) =
+validateFullscreenFit (cols, rows) scalableMapFont (scaleX, scaleY)
+                      (drawnW, drawnH) (outputW, outputH) =
   let picture = "The fullscreen picture, drawn at" <+> showPixels drawnW
                 <> "x" <> showPixels drawnH <+> "pixels"
       output = "the output of" <+> tshow outputW <> "x" <> tshow outputH
@@ -203,7 +204,8 @@ validateFullscreenFit (cols, rows) scalableMapFont (drawnW, drawnH)
       fits c = c * intToDouble cols <= intToDouble outputW
                && c * intToDouble rows <= intToDouble outputH
   in [ picture <> ", exceeds" <+> output <> "."
-     | drawnW > intToDouble outputW + 1 || drawnH > intToDouble outputH + 1 ]
+     | drawnW > intToDouble outputW + max 1 scaleX
+       || drawnH > intToDouble outputH + max 1 scaleY ]
      ++ [ picture <+> "in cells of" <+> showPixels cell <> ", leaves"
           <+> output <+> "unfilled: cells of" <+> showPixels (cell + 2)
           <+> "would fit."

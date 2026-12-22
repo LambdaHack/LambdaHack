@@ -2057,6 +2057,20 @@
    "harm": "unknown",
    "notes": "Found by the code review of 2026-12-22, which watched GHC 9.12.4 recompile nothing in toys of both shapes; no run of the workflow was read.",
    "discovery": "review"
+  },
+  {
+   "id": "Sdl-01",
+   "program": "engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs",
+   "name": "the assertion on the fullscreen picture ended a player's game that draws well, where SDL2 is sdl2-compat over SDL3",
+   "family": "environment-decides",
+   "fix_rev": "self",
+   "trigger": "a fullscreen game on sdl2-compat 2.32.50 at 1920x1080, or on 2.32.52 and later at 2256x1504 with allFontsScale 1.5",
+   "ok": "the picture may exceed the output by one unit of the logical size, and what does not fit ends the game only under --benchmark and is otherwise logged",
+   "bug": "the case `validateFullscreenFit: SDL3's viewport, rounded up, fits` failed with `drawn at 2257.2x678 pixels, exceeds the output of 2256x1504 pixels`, and the assertion was live in every build",
+   "proved": "ran",
+   "harm": "unknown",
+   "notes": "Found by the code review of 2026-12-22, which compiled the functions of SDL3 and sdl2-compat against stubs; the game was run on neither. On 2.32.50 SDL_RenderGetScale returns 1 whatever the logical size, which no tolerance cures, hence the restriction to --benchmark. A tier-1 record: the corpus root is tools/, and the case is the test suite's.",
+   "discovery": "review"
   }
  ]
 }

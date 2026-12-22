@@ -18,6 +18,7 @@ import qualified Data.Char as Char
 import qualified Data.EnumMap.Strict as EM
 import           Data.IORef
 import qualified Data.Text as T
+import qualified Data.Text.IO as T
 import qualified Data.Vector as V
 import qualified Data.Vector.Storable as VS
 import qualified Data.Vector.Unboxed as U
@@ -30,6 +31,7 @@ import           Foreign.Storable (peek)
 import           System.Directory
 import           System.Exit (die, exitSuccess)
 import           System.FilePath
+import           System.IO (stdout)
 
 import qualified SDL
 import qualified SDL.Font as TTF
@@ -263,13 +265,18 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
         drawn = ( intToDouble (fromEnum viewW) * realToFrac scaleX
                 , intToDouble (fromEnum viewH) * realToFrac scaleY )
         offences = validateFullscreenFit (rwidth coscreen, rheight coscreen)
-                                         scalableMapFont drawn
+                                         scalableMapFont
+                                         (realToFrac scaleX, realToFrac scaleY)
+                                         drawn
                                          (outputW, outputH)
-        !_A = assert (null offences
+        -- Asserted only in a benchmark, which the smokes play: sdl2-compat,
+        -- the SDL2 interface to SDL3, reports a scale of 1 in some versions
+        -- whatever the picture, and a player's game is not to end on that.
+        !_A = assert (not sbenchmark || null offences
                       `blame` "the fullscreen picture does not fit the output"
                       `swith` (offences, (outputW, outputH), viewport, scale))
                      ()
-    return ()
+    T.hPutStr stdout $ T.unlines offences
   let clearScreen = do
         -- Display black screen ASAP to hide any garbage. This is also needed
         -- to clear trash on the margins in fullscreen. No idea why the double

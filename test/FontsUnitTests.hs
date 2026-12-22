@@ -121,16 +121,16 @@ fontsUnitTests = testGroup "fontsUnitTests"
   , testCase "validateFullscreenFit: scale 1.5 at 1920x1080 fills it" $
       -- Also the picture of the scalable font loaded for cells of 24, which
       -- is what PR #309 meant to draw there.
-      fullscreenFit True (1920, 576) (1920, 1080) @?= []
+      fullscreenFit True 1.5 (1920, 576) (1920, 1080) @?= []
   , testCase "validateFullscreenFit: scale 0.8 at 1024x768 fills it" $
-      fullscreenFit True (1279 * 0.8, 383 * 0.8) (1024, 768) @?= []
+      fullscreenFit True 0.8 (1279 * 0.8, 383 * 0.8) (1024, 768) @?= []
   , testCase "validateFullscreenFit: scale 1 at 1920x1080 does not fill it" $
-      fullscreenFit True (1280, 384) (1920, 1080)
+      fullscreenFit True 1 (1280, 384) (1920, 1080)
         @?= [ "The fullscreen picture, drawn at 1280x384 pixels in cells of 16,"
               <> " leaves the output of 1920x1080 pixels unfilled: cells of 18"
               <> " would fit." ]
   , testCase "validateFullscreenFit: scale 1 at 1024x768 exceeds it" $
-      fullscreenFit True (1280, 384) (1024, 768)
+      fullscreenFit True 1 (1280, 384) (1024, 768)
         @?= [ "The fullscreen picture, drawn at 1280x384 pixels, exceeds"
               <> " the output of 1024x768 pixels." ]
   -- A bitmap-only fontset, 8x8xb's cells of 10, at 1920x1080: letterboxed
@@ -138,24 +138,34 @@ fontsUnitTests = testGroup "fontsUnitTests"
   -- exempt.
   , testCase "validateFullscreenFit: a bitmap-only fontset at 2.4 or 2 fits" $
       forM_ [2.4, 2] $ \scale ->
-        fullscreenFit False (800 * scale, 240 * scale) (1920, 1080) @?= []
+        fullscreenFit False scale (800 * scale, 240 * scale) (1920, 1080)
+          @?= []
   , testCase "validateFullscreenFit: a scalable fontset at 2 does not fill it" $
-      fullscreenFit True (1600, 480) (1920, 1080)
+      fullscreenFit True 2 (1600, 480) (1920, 1080)
         @?= [ "The fullscreen picture, drawn at 1600x480 pixels in cells of 20,"
               <> " leaves the output of 1920x1080 pixels unfilled: cells of 22"
               <> " would fit." ]
-  -- SDL's float rounding is allowed one pixel, in width and in height.
+  -- SDL's float rounding is allowed one pixel, in width and in height,
+  -- or one unit of the logical size, where that is larger.
   , testCase "validateFullscreenFit: a picture a pixel over the output fits" $
-      forM_ [ ((1025, 307.2), (1024, 768))
-            , ((1200, 361), (1280, 360)) ] $ \(drawn, output) ->
-        fullscreenFit True drawn output @?= []
+      forM_ [ (0.8, (1025, 307.2), (1024, 768))
+            , (0.9375, (1200, 361), (1280, 360)) ] $ \(scale, drawn, output) ->
+        fullscreenFit True scale drawn output @?= []
   , testCase "validateFullscreenFit: more than a pixel over exceeds it" $ do
-      fullscreenFit True (1025.5, 307.2) (1024, 768)
+      fullscreenFit True 0.8 (1025.5, 307.2) (1024, 768)
         @?= [ "The fullscreen picture, drawn at 1025.5x307.2 pixels, exceeds"
               <> " the output of 1024x768 pixels." ]
-      fullscreenFit True (1200, 361.5) (1280, 360)
+      fullscreenFit True 0.9375 (1200, 361.5) (1280, 360)
         @?= [ "The fullscreen picture, drawn at 1200x361.5 pixels, exceeds"
               <> " the output of 1280x360 pixels." ]
+  , testCase "validateFullscreenFit: SDL3's viewport, rounded up, fits" $ do
+      -- What sdl2-compat reports for cells of 24 on a screen of 2256x1504,
+      -- where the picture drawn is 2256 pixels wide.
+      let scale = 1.17499995
+      fullscreenFit True scale (1921 * scale, 577 * scale) (2256, 1504) @?= []
+      fullscreenFit True scale (1922 * scale, 577 * scale) (2256, 1504)
+        @?= [ "The fullscreen picture, drawn at 2258.3x678 pixels, exceeds"
+              <> " the output of 2256x1504 pixels." ]
   ]
  where
   commandLineScale d =
@@ -167,7 +177,8 @@ fontsUnitTests = testGroup "fontsUnitTests"
   auxiliary = fmap (fmap (\(p, b, m) -> map fileAndSize [p, b, m])
                     . cfAuxiliary) . resolveFonts
   withFontset fs o = o {sfontsets = [("set", fs)]}
-  fullscreenFit = validateFullscreenFit (80, 24)
+  fullscreenFit scalable scale =
+    validateFullscreenFit (80, 24) scalable (scale, scale)
   -- The shipped config with fontset @x@ and the fonts given added has
   -- the offences given.
   assertWithFontset fs fonts offences = do
