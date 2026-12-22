@@ -248,14 +248,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
     SDL.rendererLogicalSize srenderer SDL.$= Just screenV2
     -- The picture SDL now draws, read off SDL's own viewport and scale,
     -- checked against the output by 'validateFullscreenFit'.
-    let SDL.Internal.Types.Renderer rawRenderer = srenderer
-    (outputW, outputH) <- alloca $ \wPtr -> alloca $ \hPtr -> do
-      res <- SDL.Raw.Video.getRendererOutputSize rawRenderer wPtr hPtr
-      let !_A = assert (res == 0 `blame` "SDL_GetRendererOutputSize failed"
-                                 `swith` res) ()
-      w <- peek wPtr
-      h <- peek hPtr
-      return (fromEnum w, fromEnum h)
+    (outputW, outputH) <- (fromEnum *** fromEnum) <$> outputSize srenderer
     Just viewport@(SDL.Rectangle _ (SDL.V2 viewW viewH)) <-
       SDL.get $ SDL.rendererViewport srenderer
     scale@(SDL.V2 scaleX scaleY) <- SDL.get $ SDL.rendererScale srenderer
@@ -681,6 +674,18 @@ drawFrame coscreen ClientOptions{..} sess@FrontendSession{..} curFrame = do
     -- We can't print screen in @display@ due to thread-unsafety.
     when sprintEachScreen $ printScreen sess
 
+-- The size of the renderer's output in pixels. The size of the window is
+-- in points, fewer than the pixels on a high-DPI display.
+outputSize :: SDL.Renderer -> IO (CInt, CInt)
+outputSize (SDL.Internal.Types.Renderer renderer) =
+  alloca $ \wPtr -> alloca $ \hPtr -> do
+    res <- SDL.Raw.Video.getRendererOutputSize renderer wPtr hPtr
+    let !_A = assert (res == 0 `blame` "SDL_GetRendererOutputSize failed"
+                               `swith` res) ()
+    w <- peek wPtr
+    h <- peek hPtr
+    return (w, h)
+
 -- It can't seem to cope with SDL_PIXELFORMAT_INDEX8, so we are stuck
 -- with huge bitmaps.
 printScreen :: FrontendSession -> IO ()
@@ -691,7 +696,7 @@ printScreen FrontendSession{..} = do
   name <- screenshotNameNow
   let fileName = dataDir </> "screenshots" </> name <.> "bmp"
       SDL.Internal.Types.Renderer renderer = srenderer
-  Vect.V2 sw sh <- SDL.get $ SDL.windowSize swindow
+  (sw, sh) <- outputSize srenderer
   ptrOut <- SDL.Raw.Video.createRGBSurface 0 sw sh 32 0 0 0 0
   surfaceOut <- peek ptrOut
   void $ SDL.Raw.Video.renderReadPixels

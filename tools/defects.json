@@ -2071,6 +2071,20 @@
    "harm": "unknown",
    "notes": "Found by the code review of 2026-12-22, which compiled the functions of SDL3 and sdl2-compat against stubs; the game was run on neither. On 2.32.50 SDL_RenderGetScale returns 1 whatever the logical size, which no tolerance cures, hence the restriction to --benchmark. A tier-1 record: the corpus root is tools/, and the case is the test suite's.",
    "discovery": "review"
+  },
+  {
+   "id": "Sdl-02",
+   "program": "engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs",
+   "name": "a screenshot was read into a buffer sized by the window's points, so on a high-DPI display the pixels were written past its end",
+   "family": "domain-unchecked",
+   "fix_rev": "self",
+   "trigger": "a screenshot in a window with fewer points than pixels, as on macOS Retina or Wayland at scale 2",
+   "ok": "the buffer has the size of the renderer's output",
+   "bug": "with SDL_GetWindowSize made to return half the size, a game under --printEachScreen ended by SIGSEGV",
+   "proved": "ran",
+   "harm": "unknown",
+   "notes": "Found by the code review of 2026-12-22; older than the year it covered. Watched that day in both directions under Xvfb with a preloaded SDL_GetWindowSize, no high-DPI display being at hand. A tier-1 record: no suite creates a window.",
+   "discovery": "review"
   }
  ]
 }
