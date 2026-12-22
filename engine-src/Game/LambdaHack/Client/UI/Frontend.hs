@@ -5,7 +5,7 @@ module Game.LambdaHack.Client.UI.Frontend
   ( -- * Connection and initialization
     FrontReq(..), ChanFrontend(..), chanFrontendIO
     -- * Re-exported part of the raw frontend
-  , frontendName, supportsMultiFont, showMessageBox
+  , frontendName, supportsMultiFont, openBrowser, showMessageBox
     -- * Input decisions shared by the frontends
   , KeyDecision(..), decideKey, decideWheel, decideMouseButton
     -- * Fonts shared by the frontends
@@ -66,10 +66,12 @@ import qualified Game.LambdaHack.Common.PointArray as PointArray
 import qualified Game.LambdaHack.Definition.Color as Color
 
 #ifdef USE_WASM
+import           Game.LambdaHack.Client.UI.Frontend.Wasm (openBrowser)
 import qualified Game.LambdaHack.Client.UI.Frontend.Wasm as Chosen
 #else
 import qualified Game.LambdaHack.Client.UI.Frontend.ANSI as ANSI
 import qualified Game.LambdaHack.Client.UI.Frontend.Sdl as Chosen
+import           Web.Browser (openBrowser)
 #endif
 
 -- | The instructions sent by clients to the raw frontend, indexed

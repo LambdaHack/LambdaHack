@@ -1785,6 +1785,20 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headed Firefox under Xvfb; Chromium has no autoscroll on Linux. The review also had a drag from the map select the banner's text, which was refuted: in both browsers such a drag selects nothing, before the fix as after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
+  },
+  {
+   "id": "Wasm-04",
+   "program": "engine-src/Game/LambdaHack/Client/UI/Frontend/Wasm.hs",
+   "name": "the web link of the main menu was opened by open-browser, which starts a program, and under wasm that always fails",
+   "family": "environment-decides",
+   "fix_rev": "self",
+   "trigger": "`@` pressed in the main menu of the page",
+   "ok": "the browser's open gives a new tab with the address: the wasm case `openBrowser opens a page and tells whether it was let to` passes",
+   "bug": "no tab opened, and the game said `failed to open web browser`",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is the wasm test suite's."
   }
  ]
 }

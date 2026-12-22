@@ -12,8 +12,9 @@
 -- and overlay cases are wasm-only: they drive @Wasm.hs@'s @js_submitFrame@
 -- and @js_submitOverlays@ through @Wasm.startup@ and 'fdisplay' and read
 -- back what the driver's @lhSubmitFrame@ and @lhSubmitOverlays@ stubs
--- recorded. The reactor's exports, which this command binary cannot exercise,
--- are @ts-src/run-wasm-game.mjs@'s to cover.
+-- recorded. So is the case of the web link, which reads back what the
+-- driver's @open@ stub recorded. The reactor's exports, which this command
+-- binary cannot exercise, are @ts-src/run-wasm-game.mjs@'s to cover.
 module FfiCoverageUnitTests (ffiCoverageUnitTests) where
 
 import Prelude ()
@@ -32,7 +33,7 @@ import qualified Game.LambdaHack.Common.File as File
 import           Data.Binary (encode)
 import qualified Data.ByteString.Lazy as LBS
 import           Data.Text.Encoding (decodeLatin1)
-import           GHC.Wasm.Prim (fromJSString, toJSString)
+import           GHC.Wasm.Prim (JSString (..), fromJSString, toJSString)
 #else
 import qualified Data.ByteString.Char8 as BS
 import           GHC.IO.Encoding (getLocaleEncoding, setLocaleEncoding)
@@ -52,7 +53,7 @@ import           System.Process (spawnProcess, terminateProcess, waitForProcess)
 #ifdef USE_WASM
 import           Game.LambdaHack.Client.UI.Frame
 import           Game.LambdaHack.Client.UI.Frontend
-  (encodeFrameLayout, layOutFrame)
+  (encodeFrameLayout, layOutFrame, openBrowser)
 import           Game.LambdaHack.Client.UI.Frontend.Common (RawFrontend (..))
 import           Game.LambdaHack.Client.UI.PointUI (PointUI (..))
 import           Game.LambdaHack.Common.Point
@@ -238,7 +239,7 @@ withLocaleEncoding name act = do
 -- so that the argument of 'testGroup' is the same shape in both builds.
 frontendTests :: [TestTree]
 #ifdef USE_WASM
-frontendTests = [submitFrameTest, submitOverlaysTest]
+frontendTests = [submitFrameTest, submitOverlaysTest, openBrowserTest]
 #else
 frontendTests = []
 #endif
@@ -397,4 +398,19 @@ foreign import javascript unsafe
 foreign import javascript unsafe
   "globalThis.lhSubmitOverlaysCalls[$1].words[$2]"
   js_overlaysWord :: Int -> Int -> IO Int
+
+-- | @Wasm.hs@'s @js_open@: the driver's @open@ stub records the address, and
+-- returns a window that names its opener, or null as a browser that blocks it.
+openBrowserTest :: TestTree
+openBrowserTest =
+  testCase "openBrowser opens a page and tells whether it was let to" $ do
+    openBrowser "http://example.org/a?b" >>= (@?= True)
+    fromJSString <$> js_openedLast >>= (@?= "http://example.org/a?b null")
+    openBrowser "blocked:a" >>= (@?= False)
+
+-- | The address the driver's @open@ stub was last given and, once opened,
+-- what the opener of the window is.
+foreign import javascript unsafe
+  "(({url, w}) => `${url} ${w.opener}`)(globalThis.openCalls.at(-1))"
+  js_openedLast :: IO JSString
 #endif

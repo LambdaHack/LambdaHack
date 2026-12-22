@@ -39,7 +39,6 @@ import           Data.Time.LocalTime
 import qualified Data.Vector.Unboxed as U
 import qualified NLP.Miniutter.English as MU
 import           System.IO (hFlush, stdout)
-import           Web.Browser (openBrowser)
 
 import           Game.LambdaHack.Client.Bfs
 import           Game.LambdaHack.Client.CommonM
@@ -487,4 +486,4 @@ rndToActionUI r = do
   return a
 
 tryOpenBrowser :: MonadClientUI m => String -> m Bool
-tryOpenBrowser address = liftIO $ openBrowser address
+tryOpenBrowser address = liftIO $ Frontend.openBrowser address

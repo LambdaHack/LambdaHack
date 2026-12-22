@@ -348,7 +348,6 @@ library
                       ,hsini      >= 0.2 && < 0.5.2 || >= 0.5.2.2
                       ,keys       >= 3
                       ,miniutter  >= 0.5.0.0
-                      ,open-browser >= 0.5.1.0
                       ,optparse-applicative >= 0.13
                       ,pretty-show >= 1.6
                       ,primitive  >= 0.6.1.0
@@ -371,7 +370,8 @@ library
     exposed-modules:    Game.LambdaHack.Client.UI.Frontend.Sdl
                         Game.LambdaHack.Client.UI.Frontend.ANSI
     other-modules:      Game.LambdaHack.Common.HSFile
-    build-depends:      sdl2 >= 2,
+    build-depends:      open-browser >= 0.5.1.0,
+                        sdl2 >= 2,
                         sdl2-ttf >= 2,
                         ansi-terminal >= 0.10,
                         zlib >= 0.5.3.1

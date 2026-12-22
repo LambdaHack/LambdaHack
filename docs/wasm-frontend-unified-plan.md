@@ -1232,11 +1232,11 @@ under `make test-reactor`, a step of R2's `test-wasm` job, its checks made
 on the frames the `lhSubmitFrame` stub records rather than on the frontend
 channel ruling (3) names; after it, the imports 0.1 gave `lhKey`, covered
 by that driver's `lhKey` case, 1.2's `js_printScreen`, by its `Ctrl+P` case,
-1.5's `js_configure`, by its startup-payload case, and 2.3's
-`js_submitOverlays`, by the suite's overlay case under `make test-wasm`. Still
-to do: the standing half.
+1.5's `js_configure`, by its startup-payload case, and, by the suite's cases
+under `make test-wasm`, 2.3's `js_submitOverlays` and the main menu's `js_open`.
+Still to do: the standing half.
 
-<!-- probe: git -C .. grep -h 'foreign \(import\|export\) javascript' -- engine-src/Game/LambdaHack/Client/UI/Frontend/Wasm.hs engine-src/Game/LambdaHack/Common/WasmFile.hs GameDefinition/Main.hs | grep -vc '^-- ' :: 25 -->
+<!-- probe: git -C .. grep -h 'foreign \(import\|export\) javascript' -- engine-src/Game/LambdaHack/Client/UI/Frontend/Wasm.hs engine-src/Game/LambdaHack/Common/WasmFile.hs GameDefinition/Main.hs | grep -vc '^-- ' :: 26 -->
 
 **Rulings** --- all three ruled on 2026-08-07. (1) The export mechanism
 is the thin reactor driver the Split now specifies --- a slice of 3.2 pulled

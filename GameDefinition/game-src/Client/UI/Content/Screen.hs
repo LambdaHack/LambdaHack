@@ -23,7 +23,13 @@ standardLayoutAndFeatures :: ScreenContent
 standardLayoutAndFeatures = ScreenContent
   { rwidth = 80
   , rheight = 24
-  , rwebAddress = "http://lambdahack.github.io"
+  , rwebAddress =
+#ifdef USE_BROWSER
+      -- The native build's address is the page this build runs on.
+      "https://github.com/LambdaHack/LambdaHack"
+#else
+      "http://lambdahack.github.io"
+#endif
   , rintroScreen = $(do
       let path = "GameDefinition/PLAYING.md"
       qAddDependentFile path

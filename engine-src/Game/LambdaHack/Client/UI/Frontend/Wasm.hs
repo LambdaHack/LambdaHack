@@ -12,7 +12,7 @@
 -- under it. Startup: the font scale the page draws by and the fonts it draws
 -- the overlays in are handed to JS once, as JSON.
 module Game.LambdaHack.Client.UI.Frontend.Wasm
-  ( startup, frontendName, supportsMultiFont
+  ( startup, frontendName, supportsMultiFont, openBrowser
   ) where
 
 import Prelude ()
@@ -89,6 +89,19 @@ frontendName = "wasm"
 -- as in the map font.
 supportsMultiFont :: Bool
 supportsMultiFont = True
+
+-- | Open a web page in a new tab, as the function of this name
+-- in @Web.Browser@ opens one natively, and tell whether the browser allowed
+-- it, which it does for a few seconds after a key or a click, the game asking
+-- at one of them.
+openBrowser :: String -> IO Bool
+openBrowser = js_open . toJSString
+
+-- | The new page is given no handle on this one, by hand: asked for it by
+-- @noopener@, the browser doesn't say whether it opened the page.
+foreign import javascript unsafe
+  "((w) => { if (w) w.opener = null; return w !== null; })(globalThis.open($1))"
+  js_open :: JSString -> IO Bool
 
 -- | Set up the frontend input and output.
 startup :: ScreenContent -> ClientOptions -> IO RawFrontend

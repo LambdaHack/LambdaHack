@@ -745,4 +745,10 @@ MUTANTS = [
      '    void e;\n'
      '    container.focus();\n',
      vitest('ts-src/src/terminal-input.test.ts', 'focuses the screen')),
+    # A tab the browser blocked taken for one it opened: the game says nothing.
+    ('wasm: a blocked web link taken for an opened one',
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/Wasm.hs',
+     'return w !== null; })(globalThis.open($1))',
+     'return true; })(globalThis.open($1))',
+     tasty('test', 'openBrowser opens a page', wasm=True)),
 ]

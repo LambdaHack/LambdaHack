@@ -1721,7 +1721,7 @@ generateMenu cmdSemInCxtOfKM blurb kdsRaw gameInfo menuName = do
             success <- tryOpenBrowser rwebAddress
             if success
             then generateMenu cmdSemInCxtOfKM blurb kdsRaw gameInfo menuName
-            else weaveJust <$> failWith "failed to open web browser"
+            else weaveJust <$> failWith "failed to open the web page"
           Left (km, _) -> case Left km `lookup` kds of
             Just (_, cmd, _, _) -> cmdSemInCxtOfKM km cmd
             Nothing -> weaveJust <$> failWith "never mind"

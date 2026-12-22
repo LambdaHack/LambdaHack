@@ -30,7 +30,10 @@ import           Game.LambdaHack.Definition.Defs
 data ScreenContent = ScreenContent
   { rwidth        :: X         -- ^ screen width
   , rheight       :: Y         -- ^ screen height
-  , rwebAddress   :: String    -- ^ an extra blurb line for the main menu
+  , rwebAddress   :: String    -- ^ the web address the main menu shows and
+                               --   opens; a game may give its browser version
+                               --   another one, as where the usual one is
+                               --   the page the game runs on
   , rintroScreen  :: ([String], [[String]])
                                -- ^ the intro screen (first help screen) text
                                --   and the rest of the manual

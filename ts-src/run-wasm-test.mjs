@@ -158,6 +158,9 @@ export const hashStep = (hash, word) =>
 // loader does, and pushes onto globalThis.lhConfigureCalls the payload and
 // the count of frames submitted before it, and lhPrintScreen pushes onto
 // globalThis.lhPrintScreenCalls the name it is given and the same count.
+// The browser's open pushes onto globalThis.openCalls the address it is given
+// and the window it returns, which is null, as where a browser blocks
+// the window, for an address under blocked:.
 export async function installStubs(memoryOf) {
   let LZString;
   try {
@@ -206,6 +209,13 @@ export async function installStubs(memoryOf) {
   globalThis.lhPrintScreenCalls = prints;
   globalThis.lhPrintScreen = (name) => {
     prints.push({ name, frames: calls.length });
+  };
+  const opened = [];
+  globalThis.openCalls = opened;
+  globalThis.open = (url) => {
+    const w = url.startsWith("blocked:") ? null : { opener: globalThis };
+    opened.push({ url, w });
+    return w;
   };
 }
 
