@@ -3,13 +3,15 @@
 // canvas is scaled to fill the viewport with its aspect ratio kept (the
 // arithmetic is fullscreen-core, the centring the page's CSS). Page-level only:
 // sfullscreenMode is a startup-time SDL choice with no in-game command even
-// natively. Not unit-tested (DOM wiring).
+// natively. Tested under jsdom (fullscreen.test.ts) but for what only a browser
+// does.
 
 import { fitScale, toggleLabel } from "./fullscreen-core.js";
 
 /** Leave fullscreen, if the page is in it. */
 export function leaveFullscreen(): void {
-  if (document.fullscreenElement === null) return;
+  // Null outside fullscreen, and undefined in a browser without the API.
+  if (!document.fullscreenElement) return;
   document
     .exitFullscreen()
     .catch((e: unknown) => console.warn("[lh] fullscreen exit failed", e));

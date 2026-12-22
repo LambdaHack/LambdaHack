@@ -1715,6 +1715,20 @@
    "harm": "latent",
    "discovery": "review",
    "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. A tier-1 record: the corpus root is tools/, and the case is vitest's."
+  },
+  {
+   "id": "fullscreen-03",
+   "program": "ts-src/src/fullscreen.ts",
+   "name": "leaveFullscreen compared fullscreenElement with null alone, and it is undefined in a browser without the unprefixed Fullscreen API, so the call of the missing exitFullscreen threw before the message of the end was put into the banner",
+   "family": "environment-decides",
+   "fix_rev": "self",
+   "trigger": "the page loaded with ?fontset=nosuch where the document has no fullscreenElement and no exitFullscreen, as in Safari before 16.4",
+   "ok": "leaveFullscreen does nothing there: its case in fullscreen.test.ts passes, and the banner names the refused parameter",
+   "bug": "`TypeError: document.exitFullscreen is not a function`, an unhandled rejection, the banner keeping its welcome text",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found by the code review of 2026-12-22 over the year's diff. Both directions were watched that day in headless Firefox and Chromium over the page as built before and after. The properties were deleted by a preload script; no Safari was run. A tier-1 record: the corpus root is tools/, and the case is vitest's."
   }
  ]
 }

@@ -178,10 +178,11 @@ def placement(*rows):
 # ts-src's packages seeded and nothing built: exit 0 where vitest passed, a
 # pattern selecting no case included, 1 where it reported a failed case, and 2
 # otherwise, as where the seeding failed or the file could not be loaded.
+# vitest starts in ts-src: from the root it loads no file that asks for jsdom.
 def vitest(path, pattern):
-    return (TS + ' || exit 2; '
-            + verdict('ts-src/node_modules/.bin/vitest run --root ts-src '
-                      + path + " -t '" + pattern + "'",
+    return (TS + ' || exit 2; set -- ' + path + ' && cd ts-src && '
+            + verdict('node_modules/.bin/vitest run "$top/$1"'
+                      + " -t '" + pattern + "'",
                       ' Tests +[0-9]+ failed', 'grep -qE'))
 
 
@@ -713,4 +714,10 @@ MUTANTS = [
      '    if (URL_OPTIONS.has(key) && /[^\\0-\\x7f]/.test(value)) {\n',
      '    if (URL_OPTIONS.has(key) && /[^\\0-\\uffff]/.test(value)) {\n',
      vitest('ts-src/src/url-options-core.test.ts', 'a value outside ASCII')),
+    # leaveFullscreen calling the exit a browser without the API lacks.
+    ('fullscreen: leaving it where there is none',
+     '../ts-src/src/fullscreen.ts',
+     '  if (!document.fullscreenElement) return;\n',
+     '  if (document.fullscreenElement === null) return;\n',
+     vitest('ts-src/src/fullscreen.test.ts', 'does nothing in a browser')),
 ]

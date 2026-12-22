@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-// Input forwarding in terminal.ts, driven by synthetic DOM events: the one
-// piece of DOM wiring with tests of its own, since the AltGraph class of bug
-// lived exactly there (docs/wasm-frontend-unified-plan.md, Ground rules).
-// Synthetic events in, forwarded arguments and default actions out.
+// Input forwarding in terminal.ts, driven by synthetic DOM
+// events, since the AltGraph class of bug lived exactly there
+// (docs/wasm-frontend-unified-plan.md, Ground rules). Synthetic events in,
+// forwarded arguments and default actions out.
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { mountTerminal } from "./terminal.js";
 
