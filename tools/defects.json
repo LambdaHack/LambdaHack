@@ -2099,6 +2099,20 @@
    "harm": "unknown",
    "notes": "Found by the code review of 2026-12-22. A tier-1 record: the corpus root is tools/, and the case is the test suite's.",
    "discovery": "review"
+  },
+  {
+   "id": "FreshnessCase-01",
+   "program": "test/FreshnessCase.hs",
+   "name": "the command that a failing freshness case prints failed: it passed --regenerate to the second test suite as well, which has no such option",
+   "family": "false-comment",
+   "fix_rev": "self",
+   "trigger": "cabal test --test-options=--regenerate",
+   "ok": "the printed command names the suite and exits 0, the file rewritten",
+   "bug": "test rewrote the file and passed, and test-game failed on an invalid option",
+   "proved": "ran",
+   "harm": "latent",
+   "notes": "Found by the code review of 2026-12-22, which ran it on a toy package with two such suites. A tier-1 record: the case would be the test suites themselves.",
+   "discovery": "review"
   }
  ]
 }
