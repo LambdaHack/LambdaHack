@@ -1946,6 +1946,20 @@
    "bug_exit": 0,
    "bug_text": "no sync export in 1 tracked",
    "discovery": "review"
+  },
+  {
+   "id": "run-wasm-test-02",
+   "program": "ts-src/run-wasm-test.mjs",
+   "name": "run by a path through a symlink, the driver did not know itself for the script node was started with, so it ran no test and exited 0",
+   "family": "two-spellings",
+   "fix_rev": "self",
+   "trigger": "node LINK/run-wasm-test.mjs WASM GLUE, LINK a symlink to ts-src, as in a checkout reached through one",
+   "ok": "the binary's tests run; with no argument, the usage is printed and the exit is 2",
+   "bug": "no output and exit 0, also with no argument",
+   "proved": "ran",
+   "harm": "latent",
+   "notes": "Found by the code review of 2026-12-22 and watched that day in both directions with no argument given. import.meta.url has the symlinks of the path resolved, process.argv[1] has not. A tier-1 record: the corpus root is tools/, and make test-wasm runs the driver by the repository's path as make was given it.",
+   "discovery": "review"
   }
  ]
 }

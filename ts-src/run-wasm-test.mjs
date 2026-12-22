@@ -25,7 +25,7 @@
 //   lz-string comes from `npm ci` in this directory, which `make test-wasm`
 //   runs. Exit status is the binary's, or 2 when the run did not happen.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -252,7 +252,9 @@ export async function instantiate(
   }
 }
 
-if (import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+// Node gives import.meta.url the path with its symlinks resolved, and argv as
+// it was typed.
+if (import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const [, , wasmPath, jsffiPath, ...extraArgs] = process.argv;
   requireFiles(
     "usage: node run-wasm-test.mjs <foo.wasm> <ghc_wasm_jsffi.mjs> [args...]",
