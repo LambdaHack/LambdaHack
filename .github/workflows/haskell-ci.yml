@@ -8,9 +8,9 @@
 #
 # For more information, see https://github.com/haskell-CI/haskell-ci
 #
-# version: 0.19.20260927
+# version: 0.19.20261204
 #
-# REGENDATA ("0.19.20260927",["github","LambdaHack.cabal"])
+# REGENDATA ("0.19.20261204",["github","LambdaHack.cabal"])
 #
 name: Haskell-CI
 on:
@@ -35,9 +35,9 @@ jobs:
             compilerVersion: 9.14.1
             setup-method: ghcup
             allow-failure: false
-          - compiler: ghc-9.12.4
+          - compiler: ghc-9.12.5
             compilerKind: ghc
-            compilerVersion: 9.12.4
+            compilerVersion: 9.12.5
             setup-method: ghcup
             allow-failure: false
           - compiler: ghc-9.10.3
@@ -179,9 +179,9 @@ jobs:
       - name: restore cache
         uses: actions/cache/restore@v6
         with:
-          key: ${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}
+          key: jammy-${{ matrix.compiler }}-${{ github.sha }}
           path: ~/.cabal/store
-          restore-keys: ${{ runner.os }}-${{ matrix.compiler }}-
+          restore-keys: jammy-${{ matrix.compiler }}-
       - name: install dependencies
         run: |
           $CABAL v2-build $ARG_COMPILER --disable-tests --disable-benchmarks --dependencies-only -j2 all
@@ -219,5 +219,5 @@ jobs:
         if: always()
         uses: actions/cache/save@v6
         with:
-          key: ${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}
+          key: jammy-${{ matrix.compiler }}-${{ github.sha }}
           path: ~/.cabal/store

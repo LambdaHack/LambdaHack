@@ -1,5 +1,7 @@
 -- Hand edits belong here rather than in the generated file, where a plain
--- regenerate drops them without a word.
+-- regenerate drops them without a word. As silently, haskell-ci 0.19.20261204
+-- leaves out the job of GHC 9.12.5, which it doesn't know, so regenerate
+-- with a version that does.
 apt: libsdl2-ttf-dev
 -- The image the workflow has run on; haskell-ci's default is now noble.
 distribution: jammy
@@ -13,6 +15,6 @@ raw-project
 -- build defining EXPOSE_INTERNAL, so the export lists it guards compile
 -- somewhere.
 constraint-set release
-  ghc: ==9.12.4
+  ghc: ==9.12.5
   constraints: LambdaHack +release
   tests: True

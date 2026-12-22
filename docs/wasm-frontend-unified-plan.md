@@ -3733,7 +3733,7 @@ inline by number.
 ### A.1 The old GHCJS target is unbuildable --- waiting was never an option
 
 - The repo requires GHC >= 9.10:
-  `tested-with: GHC ==9.10.3 || ==9.12.4 || ==9.14.1`
+  `tested-with: GHC ==9.10.3 || ==9.12.5 || ==9.14.1`
   (`LambdaHack.cabal:tested-with: GHC ==9.10.3`) and `default-language: GHC2024`
   (`LambdaHack.cabal:default-language: GHC2024`), which only exists in GHC
   9.10+.
