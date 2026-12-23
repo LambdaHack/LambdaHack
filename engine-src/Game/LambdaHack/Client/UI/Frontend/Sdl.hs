@@ -143,30 +143,25 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
                      ++ T.unpack cfFile ++ ") is not monospace, but [fonts]"
                      ++ " declares it a " ++ T.unpack (fontKind cfDefinition)
                      ++ "."
-       case cfDefinition of
+       cellSizeAdd <- case cfDefinition of
          FontProportional _ _ fhint -> do
            setHintMode sdlFont fhint
            -- TODO: when SDL_ttf can do it, check that not a bitmap font
-           realSize <- TTF.height sdlFont
-           let !_A = assert (realSize > 0) ()  -- sanity
-           return (sdlFont, realSize)
+           return 0
          FontMonospace _ _ fhint -> do
            setHintMode sdlFont fhint
            checkMono
-           realSize <- TTF.height sdlFont
-           let !_A = assert (realSize > 0) ()  -- sanity
-           return (sdlFont, realSize)
-         FontMapScalable _ _ fhint cellSizeAdd -> do
+           return 0
+         FontMapScalable _ _ fhint sizeAdd -> do
            setHintMode sdlFont fhint
            checkMono
-           realSize <- TTF.height sdlFont
-           let !_A = assert (realSize > 0) ()  -- sanity
-           return (sdlFont, realSize + cellSizeAdd)
-         FontMapBitmap _ cellSizeAdd -> do
+           return sizeAdd
+         FontMapBitmap _ sizeAdd -> do
            checkMono
-           realSize <- TTF.height sdlFont
-           let !_A = assert (realSize > 0) ()  -- sanity
-           return (sdlFont, realSize + cellSizeAdd)
+           return sizeAdd
+       realSize <- TTF.height sdlFont
+       let !_A = assert (realSize > 0) ()  -- sanity
+       return (sdlFont, realSize + cellSizeAdd)
      loadFontFile fname fontSize = do
        let fontFileName = T.unpack fname
        if isRelative fontFileName
