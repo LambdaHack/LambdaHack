@@ -290,14 +290,6 @@ test-short-load:
 	$$(cabal list-bin exe:LambdaHack) --dbgMsgSer --logPriority 4 --boostRandomItem --savePrefix battleSurvival --dumpInitRngs --automateAll --keepAutomated --gameMode battleSurvival --frontendTeletype --stopAfterSeconds 2 $(RNGOPTS) 2> /tmp/teletypetest.log
 
 
-build-binary-v1:
-	cabal v1-install --force-reinstalls --disable-library-profiling --disable-profiling --disable-documentation --enable-optimization --only-dependencies
-	cabal v1-configure --disable-library-profiling --disable-profiling --enable-optimization
-	cabal v1-build exe:LambdaHack
-
-copy-binary-v1:
-	cabal v1-copy --destdir=LambdaHackTheGameInstall
-
 copy-binary:
 	cp $$(cabal list-bin exe:LambdaHack) LambdaHackTheGame
 
@@ -317,8 +309,6 @@ copy-directory:
 	cp LICENSE LambdaHackTheGame
 	cp COPYLEFT LambdaHackTheGame
 	cp CREDITS LambdaHackTheGame
-
-build-binary-common: build-binary-v1 copy-directory copy-binary-v1
 
 build-binary-windows: configure-binary-v2 build-binary-v2 copy-directory
 
