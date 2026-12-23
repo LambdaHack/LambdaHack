@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | Basic operations on bounded 2D vectors, with an efficient, but not 1-1
 -- and not monotonic @Enum@ instance.
 module Game.LambdaHack.Common.Vector

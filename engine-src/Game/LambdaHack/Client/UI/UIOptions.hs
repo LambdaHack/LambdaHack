@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | UI client options specified in the config file.
 module Game.LambdaHack.Client.UI.UIOptions
   ( UIOptions(..)

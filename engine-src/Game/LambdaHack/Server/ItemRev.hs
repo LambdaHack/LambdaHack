@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric, GeneralizedNewtypeDeriving #-}
 -- | Creation of items on the server. Types and operations that don't involve
 -- server state nor our custom monads.
 module Game.LambdaHack.Server.ItemRev

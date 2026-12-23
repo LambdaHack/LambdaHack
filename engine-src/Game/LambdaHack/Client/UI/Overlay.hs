@@ -1,4 +1,3 @@
-{-# LANGUAGE RankNTypes, TupleSections #-}
 -- | Screen overlays.
 module Game.LambdaHack.Client.UI.Overlay
   ( -- * DisplayFont

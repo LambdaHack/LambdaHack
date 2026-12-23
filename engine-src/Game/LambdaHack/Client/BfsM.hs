@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | Breadth first search and related algorithms using the client monad.
 module Game.LambdaHack.Client.BfsM
   ( invalidateBfsAid, invalidateBfsPathAid

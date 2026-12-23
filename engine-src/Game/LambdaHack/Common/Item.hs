@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric, GeneralizedNewtypeDeriving, TupleSections #-}
 -- | Weapons, treasure and all the other items in the game.
 module Game.LambdaHack.Common.Item
   ( Item(..), ItemIdentity(..)

@@ -1,4 +1,3 @@
-{-# LANGUAGE FlexibleContexts #-}
 -- | Semantics of responses sent by the server to clients.
 module Game.LambdaHack.Client.HandleResponseM
   ( MonadClientAtomic(..), MonadClientWriteRequest(..)

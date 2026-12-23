@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | Abstract syntax of human player commands.
 module Game.LambdaHack.Client.UI.HumanCmd
   ( CmdCategory(..), categoryDescription

@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric, GeneralizedNewtypeDeriving #-}
 -- | Abstract identifiers for the main types in the engine. This is imported
 -- by modules that don't need to know the internal structure
 -- of the types. As a side effect, this prevents mutual dependencies

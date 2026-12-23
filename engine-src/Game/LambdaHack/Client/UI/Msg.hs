@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric, GeneralizedNewtypeDeriving #-}
 -- | Game messages displayed on top of the screen for the player to read
 -- and then saved to player history.
 module Game.LambdaHack.Client.UI.Msg

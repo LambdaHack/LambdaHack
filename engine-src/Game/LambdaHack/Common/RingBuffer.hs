@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | Ring buffers.
 module Game.LambdaHack.Common.RingBuffer
   ( RingBuffer

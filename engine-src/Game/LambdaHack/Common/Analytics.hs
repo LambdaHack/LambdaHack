@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric, GeneralizedNewtypeDeriving #-}
 -- | Per-actor analytics of personal feats.
 module Game.LambdaHack.Common.Analytics
   ( FactionAnalytics, ActorAnalytics, GenerationAnalytics

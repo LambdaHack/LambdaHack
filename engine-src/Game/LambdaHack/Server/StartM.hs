@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | Operations for starting and restarting the game.
 module Game.LambdaHack.Server.StartM
   ( initPer, reinitGame, gameReset, applyDebug

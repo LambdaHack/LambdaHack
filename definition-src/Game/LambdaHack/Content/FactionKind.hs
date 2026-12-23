@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric, GeneralizedNewtypeDeriving #-}
 -- | The type of kinds of factions present in a game, both human
 -- and computer-controlled.
 module Game.LambdaHack.Content.FactionKind

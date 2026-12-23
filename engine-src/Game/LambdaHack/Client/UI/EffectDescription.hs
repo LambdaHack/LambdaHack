@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | Description of effects.
 module Game.LambdaHack.Client.UI.EffectDescription
   ( DetailLevel(..), defaultDetailLevel

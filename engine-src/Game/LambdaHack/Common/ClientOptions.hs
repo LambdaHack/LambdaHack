@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | Options that affect the behaviour of the client.
 module Game.LambdaHack.Common.ClientOptions
   ( FullscreenMode(..), ClientOptions(..), defClientOptions

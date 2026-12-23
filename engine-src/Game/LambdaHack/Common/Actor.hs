@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric, TupleSections #-}
 -- | Actors in the game: heroes, monsters, etc.
 module Game.LambdaHack.Common.Actor
   ( -- * The@ Acto@r type, its components and operations on them

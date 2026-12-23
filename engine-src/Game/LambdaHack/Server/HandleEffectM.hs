@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | Handle effects. They are most often caused by requests sent by clients
 -- but sometimes also caused by projectiles or periodically activated items.
 module Game.LambdaHack.Server.HandleEffectM

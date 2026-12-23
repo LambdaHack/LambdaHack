@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | Frontend-independent keyboard input operations.
 module Game.LambdaHack.Client.UI.Key
   ( Key(..), Modifier(..), KM(..), KMP(..)

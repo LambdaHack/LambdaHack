@@ -1,4 +1,3 @@
-{-# LANGUAGE RankNTypes #-}
 -- | Verifying, aggregating and displaying binding of keys to commands.
 module Game.LambdaHack.Client.UI.KeyBindings
   ( keyHelp, okxsN

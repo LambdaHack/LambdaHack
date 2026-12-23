@@ -1,4 +1,3 @@
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 -- | The implementation of our custom game server monads. Just as any other
 -- component of the library, this implementation can be substituted.
 module Implementation.MonadServerImplementation

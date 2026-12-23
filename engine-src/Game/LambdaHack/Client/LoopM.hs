@@ -1,4 +1,3 @@
-{-# LANGUAGE FlexibleContexts #-}
 -- | The main loop of the client, processing human and computer player
 -- moves turn by turn.
 module Game.LambdaHack.Client.LoopM

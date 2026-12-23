@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | The dungeon generation routine. It creates empty dungeons, without
 -- actors and without items, either lying on the floor or embedded inside tiles.
 module Game.LambdaHack.Server.DungeonGen

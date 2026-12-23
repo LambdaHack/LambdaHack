@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric, GeneralizedNewtypeDeriving, TupleSections #-}
 -- | Abilities of items, actors and factions.
 module Game.LambdaHack.Definition.Ability
   ( Skill(..), Skills, Flag(..), ActivationFlag(..), Flags(..)

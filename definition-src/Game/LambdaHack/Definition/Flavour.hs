@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | The appearance of in-game items, as communicated to the player.
 module Game.LambdaHack.Definition.Flavour
   ( -- * The @Flavour@ type

@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | General content types and operations.
 module Game.LambdaHack.Common.Kind
   ( ContentData  -- re-exported without some operations

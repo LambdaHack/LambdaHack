@@ -1,4 +1,3 @@
-{-# LANGUAGE RankNTypes #-}
 -- | Generation of places from place kinds.
 module Game.LambdaHack.Server.DungeonGen.Place
   ( Place(..), TileMapEM, buildPlace, isChancePos, buildFenceRnd

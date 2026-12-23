@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | Hacks that haven't found their home yet.
 module Game.LambdaHack.Common.Misc
   ( FontDefinition(..), HintingMode(..), FontSet(..)

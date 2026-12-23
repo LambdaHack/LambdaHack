@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | Server and client game state types and operations.
 module Game.LambdaHack.Server.State
   ( StateServer(..), ActorTime, ActorPushedBy

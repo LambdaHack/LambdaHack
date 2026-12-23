@@ -1,4 +1,3 @@
-{-# LANGUAGE RankNTypes #-}
 -- | Running and disturbance.
 --
 -- The general rule is: whatever is behind you (and so ignored previously),

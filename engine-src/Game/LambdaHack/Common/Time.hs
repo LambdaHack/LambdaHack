@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveFunctor, GeneralizedNewtypeDeriving #-}
 -- | Game time and speed.
 module Game.LambdaHack.Common.Time
   ( Time, timeTicks

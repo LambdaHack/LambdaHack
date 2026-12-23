@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | Screen frames and animations.
 module Game.LambdaHack.Client.UI.Animation
   ( Animation, renderAnim

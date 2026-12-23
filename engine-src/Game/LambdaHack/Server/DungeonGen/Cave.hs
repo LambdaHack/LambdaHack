@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | Generation of caves (not yet inhabited dungeon levels) from cave kinds.
 module Game.LambdaHack.Server.DungeonGen.Cave
   ( Cave(..), buildCave

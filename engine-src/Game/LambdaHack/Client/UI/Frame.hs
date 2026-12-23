@@ -1,4 +1,3 @@
-{-# LANGUAGE RankNTypes #-}
 -- | Screen frames.
 --
 -- Note that @PointArray.Array@ here represents a screen frame and so

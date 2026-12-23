@@ -1,4 +1,3 @@
-{-# LANGUAGE TypeFamilies #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 -- | Custom Prelude, compatible across many GHC versions.
 module Game.LambdaHack.Core.Prelude

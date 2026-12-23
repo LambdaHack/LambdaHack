@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric, TupleSections #-}
 -- | Factions taking part in the game, e.g., a hero faction, a monster faction
 -- and an animal faction.
 module Game.LambdaHack.Common.Faction

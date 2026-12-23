@@ -1,4 +1,3 @@
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 -- | Very basic types for content definitions with their internals exposed.
 module Game.LambdaHack.Definition.DefsInternal
   ( GroupName(..), displayGroupName

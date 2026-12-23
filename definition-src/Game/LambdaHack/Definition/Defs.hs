@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | Basic types for content definitions.
 module Game.LambdaHack.Definition.Defs
   ( GroupName, displayGroupName

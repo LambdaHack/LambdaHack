@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | Sending atomic commands to clients and executing them on the server.
 --
 -- See

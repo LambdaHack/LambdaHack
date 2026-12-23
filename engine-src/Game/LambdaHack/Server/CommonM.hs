@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | Server operations common to many modules.
 module Game.LambdaHack.Server.CommonM
   ( revealAll, generalMoveItem, deduceQuits

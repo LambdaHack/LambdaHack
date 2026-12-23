@@ -1,4 +1,3 @@
-{-# LANGUAGE GADTs, GeneralizedNewtypeDeriving #-}
 -- | Monadic test harness and other stubs for unit tests.
 module UnitTestHelpers
   ( CliState(..)

@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | Let AI pick the best target for an actor.
 module Game.LambdaHack.Client.AI.PickTargetM
   ( refreshTarget

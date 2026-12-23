@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 -- | Client-specific game state components.
 module Game.LambdaHack.Client.State
   ( StateClient(..), AlterLid, BfsAndPath(..)

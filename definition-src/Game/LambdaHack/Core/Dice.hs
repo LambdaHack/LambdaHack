@@ -1,4 +1,3 @@
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 -- | Representation of dice scaled with current level depth.
 module Game.LambdaHack.Core.Dice
   ( -- * Frequency distribution for casting dice scaled with level depth

@@ -1,4 +1,3 @@
-{-# LANGUAGE TupleSections #-}
 -- | Display all the initial (not including high scores) screens at game over.
 module Game.LambdaHack.Client.UI.Watch.WatchQuitM
   ( quitFactionUI
