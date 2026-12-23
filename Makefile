@@ -466,17 +466,20 @@ page-gate: build-wasm-tailcall $(NPM_CI)
 # with doctest installed first by `cabal install doctest --ignore-project
 # --overwrite-policy=always`. --with-repl, not --with-compiler, which would
 # hand cabal doctest as the compiler and have it try to build the `definition`
-# dependency with it. doctest exits 0 having found no example, so its count is
-# read too: every run must print one, and lib:LambdaHack's, the library holding
-# the examples, must not be 0.
+# dependency with it. The properties among the examples need QuickCheck, on
+# which lib:LambdaHack depends already, and template-haskell, given to GHC and
+# not by --build-depends, for which cabal would configure the libraries anew
+# and GHC compile them again, now and in the next build. doctest exits 0 having
+# found no example, so its count is read too: every run must print one, and
+# lib:LambdaHack's, the library holding the examples, must not be 0.
 DOCTEST_LIBS ?= definition lib:LambdaHack this-game-content this-game-src
 doctest:
 	cabal build && \
 	T=$$(mktemp) && \
 	trap 'rm -f "$$T"' EXIT && \
 	for c in $(DOCTEST_LIBS); do \
-	  cabal repl --build-depends=QuickCheck --build-depends=template-haskell \
-	    --with-repl=doctest --repl-options='-w -Wdefault' "$$c" \
+	  cabal repl --with-repl=doctest \
+	    --repl-options='-w -Wdefault -package template-haskell' "$$c" \
 	    > "$$T" 2>&1 || { cat "$$T"; exit 1; }; \
 	  cat "$$T"; \
 	  n=$$(sed -n 's/.*Examples: \([0-9]*\) .*/\1/p' "$$T" | tail -n 1); \
