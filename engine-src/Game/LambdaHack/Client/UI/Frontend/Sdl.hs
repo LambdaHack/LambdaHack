@@ -498,11 +498,7 @@ drawFrame coscreen ClientOptions{..} sess@FrontendSession{..} curFrame = do
       tt2Square = Vect.V2 (toEnum boxSize) (toEnum boxSize)
       vp :: Int -> Int -> Vect.Point Vect.V2 CInt
       vp x y = Vect.P $ Vect.V2 (toEnum x) (toEnum y)
-      -- Make all visible floors bold (no bold font variant for 16x16x,
-      -- so only the dot can be bold).
-      squareGlyphs = if mapFontIsBitmap
-                     then scalableGlyphs {cgDimFloor = '\x0007'}
-                     else scalableGlyphs
+      squareGlyphs = if mapFontIsBitmap then bitmapGlyphs else scalableGlyphs
       drawHighlight !col !row !color = do
         SDL.rendererDrawColor srenderer SDL.$= colorToRGBA color
         let rect = SDL.Rectangle (vp (col * boxSize) (row * boxSize)) tt2Square

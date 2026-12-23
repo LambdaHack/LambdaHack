@@ -5,8 +5,8 @@
 -- in @ts-src/src/terminal-core.ts@, is pinned to 'styleCell' by fixtures
 -- the test suite writes into @ts-src/src/generated/@.
 module Game.LambdaHack.Client.UI.Frontend.CellStyle
-  ( CellStyle(..), CellGlyphs(..), scalableGlyphs, styleCell, rowColor
-  , backlightRGB, rgbChannels
+  ( CellStyle(..), CellGlyphs(..), scalableGlyphs, bitmapGlyphs, styleCell
+  , rowColor, backlightRGB, rgbChannels
   ) where
 
 import Prelude ()
@@ -41,6 +41,12 @@ data CellGlyphs = CellGlyphs
 -- operator for a dim floor and a space for a space.
 scalableGlyphs :: CellGlyphs
 scalableGlyphs = CellGlyphs {cgDimFloor = '\x22C5', cgSpace = ' '}
+
+-- | The glyphs of a bitmap map font, used only by SDL. As in 'scalableGlyphs',
+-- a dim floor is a smaller dot, which makes the bright ones look bold, but its
+-- code is 7, because the 8-pixel fonts have no characters above 255.
+bitmapGlyphs :: CellGlyphs
+bitmapGlyphs = scalableGlyphs {cgDimFloor = '\x0007'}
 
 -- | Decide how to draw a cell, given the frontend's substitute glyphs
 -- and the cell's screen row.

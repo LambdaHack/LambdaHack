@@ -22,6 +22,7 @@ import           Game.LambdaHack.Client.UI.Frontend
   , CellStyle (..)
   , CursorPixel (..)
   , backlightRGB
+  , bitmapGlyphs
   , rgbChannels
   , rowColor
   , scalableGlyphs
@@ -66,7 +67,7 @@ cellStyleUnitTests = testGroup "cellStyleUnitTests" $
         @?= '\x22C5'
       csGlyph (styleCell scalableGlyphs 1 $ cell Color.BrBlack floorSymbol)
         @?= '\x22C5'
-      csGlyph (styleCell sdlGlyphs 1 $ cell Color.BrBlack floorSymbol)
+      csGlyph (styleCell bitmapGlyphs 1 $ cell Color.BrBlack floorSymbol)
         @?= '\x0007'
   , testCase "styleCell keeps a bright floor" $
       csGlyph (styleCell scalableGlyphs 1 $ cell Color.BrWhite floorSymbol)
@@ -108,10 +109,6 @@ cellStyleUnitTests = testGroup "cellStyleUnitTests" $
       xhairCursorPixels !! y !! x @?= CursorWhite
   ]
   ++ freshnessTests
-
--- | The SDL frontend's substitute glyphs under a bitmap map font.
-sdlGlyphs :: CellGlyphs
-sdlGlyphs = CellGlyphs {cgDimFloor = '\x0007', cgSpace = ' '}
 
 -- | The highlights no outline is drawn for.
 unoutlined :: [Color.Highlight]

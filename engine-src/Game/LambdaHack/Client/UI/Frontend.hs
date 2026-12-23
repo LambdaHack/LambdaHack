@@ -12,8 +12,8 @@ module Game.LambdaHack.Client.UI.Frontend
   , ChosenFont(..), ChosenFonts(..), resolveFonts, hasAuxiliaryFonts
   , validateFonts, validateFullscreenFit
     -- * Cell styling shared by the frontends
-  , CellStyle(..), CellGlyphs(..), scalableGlyphs, styleCell, rowColor
-  , backlightRGB, rgbChannels
+  , CellStyle(..), CellGlyphs(..), scalableGlyphs, bitmapGlyphs, styleCell
+  , rowColor, backlightRGB, rgbChannels
     -- * The mouse cursor shared by the frontends
   , CursorPixel(..), xhairCursorPixels, xhairCursorSize, xhairCursorHotspot
     -- * Screenshot names shared by the frontends
