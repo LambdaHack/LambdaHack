@@ -470,12 +470,7 @@ partPronounLeader aid = do
 -- of the saved game the server gives it, if any.
 tryRestore :: MonadClientUI m
            => Maybe Save.SavePart -> m (Maybe (StateClient, Maybe SessionUI))
-tryRestore mpart = do
-  clientOptions <- getsClient soptions
-  case mpart of
-    Just part | not $ sbenchmark clientOptions ->
-      liftIO $ Save.restorePart part
-    _ -> return Nothing
+tryRestore = maybe (return Nothing) (liftIO . Save.restorePart)
 
 -- | Invoke pseudo-random computation with the generator kept in the session.
 rndToActionUI :: MonadClientUI m => Rnd a -> m a

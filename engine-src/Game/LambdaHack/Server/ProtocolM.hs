@@ -193,14 +193,14 @@ updateConn parts executorClient = do
                       then assert (EM.null oldD) $ Just <$> newQueue
                       else return Nothing
         return ChanServer{..}
-      forkClient mpart fid =
-        forkChild childrenServer . executorClient fid (mpart fid)
+      forkClient fid =
+        forkChild childrenServer . executorClient fid (EM.lookup fid parts)
   factionD <- getsState sfactionD
   if EM.null oldD then do
     -- Easy case, nothing to recycle, frontend not spawned yet.
     newD <- liftIO $ mapM mkChanServer factionD
     putDict newD
-    liftIO $ mapWithKeyM_ (forkClient (`EM.lookup` parts)) newD
+    liftIO $ mapWithKeyM_ forkClient newD
   else do
     -- Hard case, but we know there is exactly one UI connection in oldD,
     -- so we can reuse it for any new UI faction (to keep history).
@@ -232,7 +232,7 @@ updateConn parts executorClient = do
         newD = swappedD `exclusiveUnion` extraD
     putDict newD
     -- Spawn the extra AI client threads.
-    liftIO $ mapWithKeyM_ (forkClient (const Nothing)) extraD
+    liftIO $ mapWithKeyM_ forkClient extraD
 
 -- | Try to restore a saved game: the server's states and the clients'
 -- parts.

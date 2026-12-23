@@ -519,7 +519,7 @@ MUTANTS = [
     # late part goes into the newer cycle's file.
     ("save: a superseded cycle's part accepted",
      '../engine-src/Game/LambdaHack/Common/Save.hs',
-     '    Just cyc | cycleGen cyc == gen -> do\n',
+     '    Just cyc | newest == gen -> do\n',
      '    Just cyc -> do\n',
      tasty('test', '$NF == "a part of a superseded cycle is ignored"')),
     # The move aside leaving the file in place, where the next start

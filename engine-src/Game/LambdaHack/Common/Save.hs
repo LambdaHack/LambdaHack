@@ -143,14 +143,13 @@ data SaveParty = SaveServer | SaveClient FactionId
 type SavePart = BS.ByteString
 
 -- | The server's collector of the parts of save cycles: the generation
--- the next cycle gets, and the newest cycle started, while its file
+-- of the newest cycle started, and that cycle, while its file
 -- is not written.
 newtype SaveCollector = SaveCollector (MVar (Int, Maybe SaveCycle))
 
 -- | A save cycle started and not yet written.
 data SaveCycle = SaveCycle
-  { cycleGen      :: Int
-  , cyclePath     :: FilePath
+  { cyclePath     :: FilePath
   , cycleVersion  :: Version
   , cycleFactions :: [FactionId]  -- ^ the factions whose parts it expects
   , cycleServer   :: Maybe SavePart
@@ -158,7 +157,7 @@ data SaveCycle = SaveCycle
   }
 
 newSaveCollector :: IO SaveCollector
-newSaveCollector = SaveCollector <$> newMVar (1, Nothing)
+newSaveCollector = SaveCollector <$> newMVar (0, Nothing)
 
 -- | A failure to write a save, as on a full disk, and not to serialize
 -- a state, which is done before. It ends the game, but casts no doubt
@@ -174,14 +173,14 @@ instance Ex.Exception SaveNotWritten
 -- replacing the cycle pending, if any, and return its generation.
 startSaveCycle :: SaveCollector -> FilePath -> Version -> [FactionId]
                -> IO Int
-startSaveCycle (SaveCollector mv) path v fids = modifyMVar mv $ \(gen, _) ->
-  let cyc = SaveCycle { cycleGen = gen
-                      , cyclePath = path
+startSaveCycle (SaveCollector mv) path v fids = modifyMVar mv $ \(newest, _) ->
+  let !gen = newest + 1
+      cyc = SaveCycle { cyclePath = path
                       , cycleVersion = v
                       , cycleFactions = fids
                       , cycleServer = Nothing
                       , cycleClients = EM.empty }
-  in return ((gen + 1, Just cyc), gen)
+  in return ((gen, Just cyc), gen)
 
 -- | Store a part of the pending save cycle, ignoring a part of any other,
 -- and once the server's part and every expected faction's part are in,
@@ -191,8 +190,8 @@ startSaveCycle (SaveCollector mv) path v fids = modifyMVar mv $ \(gen, _) ->
 -- and fails with 'SaveNotWritten'.
 deliverPart :: SaveCollector -> Int -> SaveParty -> SavePart -> IO ()
 deliverPart (SaveCollector mv) gen party part =
-  modifyMVar_ mv $ \(next, mcyc) -> case mcyc of
-    Just cyc | cycleGen cyc == gen -> do
+  modifyMVar_ mv $ \(newest, mcyc) -> case mcyc of
+    Just cyc | newest == gen -> do
       let !cyc2 = case party of
             SaveServer -> cyc {cycleServer = Just part}
             SaveClient fid ->
@@ -213,9 +212,9 @@ deliverPart (SaveCollector mv) gen party part =
             exists <- doesFileExist path
             when exists $ renameFile path $ previousPath path
             encodeEOF path (cycleVersion cyc2) (ser, cycleClients cyc2)
-          return (next, Nothing)
-        _ -> return (next, Just cyc2)
-    _ -> return (next, mcyc)
+          return (newest, Nothing)
+        _ -> return (newest, Just cyc2)
+    _ -> return (newest, mcyc)
 
 -- | Serialize a party's state.
 encodePart :: Binary a => a -> SavePart
