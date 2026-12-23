@@ -120,11 +120,15 @@ bench: benchBattle benchAnimBattle benchFrontendBattle benchCrawl benchFrontendC
 bench-sdl:
 	python3 tools/bench-sdl.py $(if $(ROUNDS),--rounds $(ROUNDS)) $(if $(BASE),$(BASE) $(or $(X),HEAD),$(X))
 
+# The games of nativeBench, nodeBench and nodeDeployedBench.
+BENCHCRAWLOPTS = --dbgMsgSer --logPriority 4 --newGame 1 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 2000 --automateAll --keepAutomated --gameMode crawl $(RNGOPTS)
+BENCHBATTLEOPTS = --dbgMsgSer --logPriority 4 --newGame 3 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 1000 --automateAll --keepAutomated --gameMode battle $(RNGOPTS)
+
 nativeBenchCrawl:
-	$$(cabal list-bin exe:LambdaHack)		   --dbgMsgSer --logPriority 4 --newGame 1 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 2000 --automateAll --keepAutomated --gameMode crawl $(RNGOPTS)
+	$$(cabal list-bin exe:LambdaHack) $(BENCHCRAWLOPTS)
 
 nativeBenchBattle:
-	$$(cabal list-bin exe:LambdaHack)		   --dbgMsgSer --logPriority 4 --newGame 3 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 1000 --automateAll --keepAutomated --gameMode battle $(RNGOPTS)
+	$$(cabal list-bin exe:LambdaHack) $(BENCHBATTLEOPTS)
 
 nativeBench: nativeBenchBattle nativeBenchCrawl
 
@@ -391,12 +395,7 @@ test-wasm: $(NPM_CI)
 # calls them, once plain and once under --printEachScreen, the two side by side,
 # the plain run's lines printed after the other's. CI's test-wasm job runs it.
 test-reactor: build-wasm $(NPM_CI)
-	. ~/.ghc-wasm/env && \
-	T=$$(mktemp -d) && \
-	trap 'rm -rf "$$T"' EXIT && \
-	W=$$(wasm32-wasi-cabal list-bin exe:LambdaHack --enable-optimization) && \
-	$(POSTLINK) --input "$$W" --output "$$T/ghc_wasm_jsffi.mjs" && \
-	$(nodeGame) "$$W" "$$T/ghc_wasm_jsffi.mjs" --newGame 1 --gameMode crawl --noAnim --maxFps 100000 --frontendNull --benchmark --stopAfterFrames 200 --automateAll --keepAutomated || exit 1; \
+	$(nodeBuilt) --newGame 1 --gameMode crawl --noAnim --maxFps 100000 --frontendNull --benchmark --stopAfterFrames 200 --automateAll --keepAutomated || exit 1; \
 	node ts-src/run-wasm-game.mjs "$$W" "$$T/ghc_wasm_jsffi.mjs" > "$$T/plain.log" 2>&1 & P=$$!; \
 	node ts-src/run-wasm-game.mjs "$$W" "$$T/ghc_wasm_jsffi.mjs" --printEachScreen; S=$$?; \
 	wait $$P; Q=$$?; \
@@ -423,13 +422,12 @@ build-ts: build-wasm-tailcall $(NPM_CI)
 	$(TAILCALL_ENV) && \
 	$(call deployPage,$(CURDIR)/../lambdahack.github.io)
 
-# nativeBench's games, flag for flag, on the wasm reactor under
-# ts-src/run-wasm-game.mjs and ~/.ghc-wasm/env's node: nodeBench on the
-# build tree's reactor, its glue post-linked as test-reactor's is, and
-# nodeDeployedBench on the reactor and glue build-ts deployed. The driver
-# bounds no game under --frontendNull, so timeout bounds each, and a hang fails
-# the target as a crash does. The report is on stdout, which only the native
-# executable redirects.
+# nativeBench's games on the wasm reactor under ts-src/run-wasm-game.mjs and
+# ~/.ghc-wasm/env's node: nodeBench, like test-reactor, on the build tree's
+# reactor, and nodeDeployedBench on the reactor and glue build-ts deployed. The
+# driver bounds no game under --frontendNull, so timeout bounds each, and a hang
+# fails the target as a crash does. The report is on stdout, which only the
+# native executable redirects.
 NODEBENCHTIMEOUT=600
 nodeGame = timeout $(NODEBENCHTIMEOUT) node ts-src/run-wasm-game.mjs
 nodeBuilt = . ~/.ghc-wasm/env && \
@@ -440,17 +438,17 @@ nodeBuilt = . ~/.ghc-wasm/env && \
 	$(nodeGame) "$$W" "$$T/ghc_wasm_jsffi.mjs"
 
 nodeBenchCrawl: build-wasm $(NPM_CI)
-	$(nodeBuilt) --dbgMsgSer --logPriority 4 --newGame 1 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 2000 --automateAll --keepAutomated --gameMode crawl $(RNGOPTS)
+	$(nodeBuilt) $(BENCHCRAWLOPTS)
 
 nodeBenchBattle: build-wasm $(NPM_CI)
-	$(nodeBuilt) --dbgMsgSer --logPriority 4 --newGame 3 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 1000 --automateAll --keepAutomated --gameMode battle $(RNGOPTS)
+	$(nodeBuilt) $(BENCHBATTLEOPTS)
 
 nodeBench: nodeBenchBattle nodeBenchCrawl
 
 nodeDeployedBench: $(NPM_CI)
 	. ~/.ghc-wasm/env && \
-	$(nodeGame) ../lambdahack.github.io/LambdaHack*.wasm ../lambdahack.github.io/ghc_wasm_jsffi*.mjs --dbgMsgSer --logPriority 4 --newGame 3 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 1000 --automateAll --keepAutomated --gameMode battle $(RNGOPTS) && \
-	$(nodeGame) ../lambdahack.github.io/LambdaHack*.wasm ../lambdahack.github.io/ghc_wasm_jsffi*.mjs --dbgMsgSer --logPriority 4 --newGame 1 --noAnim --maxFps 100000 --frontendNull --benchmark --benchMessages --stopAfterFrames 2000 --automateAll --keepAutomated --gameMode crawl $(RNGOPTS)
+	$(nodeGame) ../lambdahack.github.io/LambdaHack*.wasm ../lambdahack.github.io/ghc_wasm_jsffi*.mjs $(BENCHBATTLEOPTS) && \
+	$(nodeGame) ../lambdahack.github.io/LambdaHack*.wasm ../lambdahack.github.io/ghc_wasm_jsffi*.mjs $(BENCHCRAWLOPTS)
 
 test-ts: $(NPM_CI)
 	cd ts-src && \
