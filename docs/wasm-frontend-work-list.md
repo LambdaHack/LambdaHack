@@ -494,10 +494,8 @@ name the executing session mints for it and before that name is written anywhere
 the crosshair-art module beside it that the record's ruling (4) requires,
 `test/CellStyleUnitTests.hs`, `ts-src/src/generated/palette.ts`,
 `ts-src/src/generated/fixtures.json` and `ts-src/src/generated/cursor.ts`;
-modified `LambdaHack.cabal`, `test/Spec.hs`, `ts-src/tsconfig.json`
-(`resolveJsonModule`, without which importing `fixtures.json` fails
-`tsc --noEmit`), `ts-src/src/terminal-core.ts` and its test,
-`ts-src/src/terminal.ts`,
+modified `LambdaHack.cabal`, `test/Spec.hs`, `ts-src/tsconfig.json`,
+`ts-src/src/terminal-core.ts` and its test, `ts-src/src/terminal.ts`,
 `engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs`, which the crosshair
 commit alone writes, `engine-src/Game/LambdaHack/Client/UI/Frontend.hs` (export
 list only, re-exporting both new modules per 0.1's ruling (2) in the record),

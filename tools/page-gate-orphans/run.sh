@@ -53,7 +53,7 @@ run_pids() {
 
 # One variant: its status is 0, 1 or 2 as the script's.
 variant() {
-  local site want=1 vars gate_pid loads signal="" i status pid left=0 pids=()
+  local site want=1 vars gate_pid loads signal="" i pid left pids=()
   case $1 in
     firefox-blocked) vars=(BROWSER="$here/firefox-dead-bidi.sh") ;;
     chromium-blocked) vars=(CHROMEDRIVER="$here/chromedriver-mute.sh") ;;
@@ -102,23 +102,17 @@ variant() {
     echo "left: $pid $(tr '\0' ' ' 2>/dev/null < "/proc/$pid/cmdline" |
                         cut -c1-150)"
     pids+=("$pid")
-    left=$((left + 1))
   done
-  if [ $left -gt 0 ]; then
+  left=${#pids[@]}
+  if [ "$left" -gt 0 ]; then
     kill "${pids[@]}" 2>/dev/null
     sleep 2
     kill -s KILL "${pids[@]}" 2>/dev/null
   fi
   echo "LEFT $left"
   rm -rf "$site"
-  if [ $left -gt 0 ]; then
-    status=1
-  elif [ "$loads" -lt $want ]; then
-    status=2
-  else
-    status=0
-  fi
-  return $status
+  [ "$left" -eq 0 ] || return 1
+  [ "$loads" -ge $want ] || return 2
 }
 
 [ $# -gt 0 ] || set -- firefox-blocked chromium-blocked sigint sigterm

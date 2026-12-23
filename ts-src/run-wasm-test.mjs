@@ -132,13 +132,6 @@ function memoryStorage() {
       allowed(k);
       items.delete(String(k));
     },
-    clear: () => {
-      items.clear();
-    },
-    key: (i) => [...items.keys()][i] ?? null,
-    get length() {
-      return items.size;
-    },
   };
 }
 
