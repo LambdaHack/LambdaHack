@@ -29,22 +29,23 @@ TIMEOUT = 3600
 
 TOP = 'top=$(git -C {dir} rev-parse --show-toplevel) && cd "$top" && '
 PACKAGES = ('cp -a {root}/../ts-src/node_modules ts-src/ && '
-            'touch ts-src/node_modules/.npm-ci')
-SEED = TOP + ('mkdir -p dist-newstyle/build && '
-              'cp -a {root}/../dist-newstyle/packagedb dist-newstyle/ && ')
-WASM = SEED + ('cp -a {root}/../dist-newstyle/build/wasm32-wasi '
-               'dist-newstyle/build/ && '
-               'cp {root}/../cabal.project.local . && ') + PACKAGES
-WASM_TAILCALL = TOP + (
-    'mkdir -p dist-newstyle/tailcall/build && '
-    'cp -a {root}/../dist-newstyle/tailcall/packagedb '
-    'dist-newstyle/tailcall/ && '
-    'cp -a {root}/../dist-newstyle/tailcall/build/wasm32-wasi '
-    'dist-newstyle/tailcall/build/ && '
-    'cp {root}/../cabal.project.local . && ') + PACKAGES
-NATIVE = SEED + ('cp -a {root}/../dist-newstyle/build/x86_64-linux '
-                 'dist-newstyle/build/ && '
-                 'cp {root}/../cabal.project.local .')
+            'touch ts-src/node_modules/.npm-ci || exit 2; ')
+
+
+# What copies this checkout's build of a platform, lying in dist, and the
+# configuration it was made under. Each seed below ends the judge at 2 where any
+# of it fails.
+def copied(dist, platform):
+    return (TOP + 'd=' + dist + ' && mkdir -p $d/build && '
+            'cp -a {root}/../$d/packagedb $d/ && '
+            'cp -a {root}/../$d/build/' + platform + ' $d/build/ && '
+            'cp {root}/../cabal.project.local . ')
+
+
+WASM = copied('dist-newstyle', 'wasm32-wasi') + '&& ' + PACKAGES
+WASM_TAILCALL = (copied('dist-newstyle/tailcall', 'wasm32-wasi') + '&& '
+                 + PACKAGES)
+NATIVE = copied('dist-newstyle', 'x86_64-linux') + '|| exit 2; '
 TS = TOP + PACKAGES
 
 
@@ -78,7 +79,7 @@ def verdict(run, failed, grep='grep -q'):
 # judge exits 1 only where the target itself failed, with `status`, and 2 where
 # the seeding, the build before it or a prerequisite did.
 def judge(seed, target, build='', status=1):
-    return (seed + ' || exit 2; ' + build
+    return (seed + build
             + verdict('make ' + target, target + '] Error %d$' % status))
 
 
@@ -89,7 +90,7 @@ TAILCALL_BUILD = judge(WASM_TAILCALL, 'build-wasm-tailcall', status=2)
 # The case of page-gate-06, which runs the gate over a blank page of its own and
 # exits 0 where the gate left no process of its run, 1 where it left one and 2
 # where the run did not happen: it needs only ts-src's packages.
-ORPHANS = TS + ' || exit 2; bash tools/page-gate-orphans/run.sh'
+ORPHANS = TS + 'bash tools/page-gate-orphans/run.sh'
 TEST_REACTOR = judge(WASM, 'test-reactor')
 # The reactor driver, which exits 0 where its run passed and 1 where it failed,
 # under --frontendNull given the arguments named, on the binary make build-wasm
@@ -97,7 +98,7 @@ TEST_REACTOR = judge(WASM, 'test-reactor')
 # and 2 otherwise, as where the seeding, the build or the post-link failed or
 # the run did not happen.
 def driver(args, must):
-    return (WASM + ' || exit 2; ' + built('make build-wasm')
+    return (WASM + built('make build-wasm')
             + '. ~/.ghc-wasm/env && ' + postlinked('exe:LambdaHack')
             + ' || exit 2; '
             'node ts-src/run-wasm-game.mjs "$W" jsffi.mjs --frontendNull ' +
@@ -141,7 +142,7 @@ def tasty(component, pattern, wasm=False, every=None):
     else:
         cabal, opts = 'cabal', ''
         run = '"$(cabal list-bin ' + component + ')"'
-    return ((WASM if wasm else NATIVE) + ' || exit 2; '
+    return ((WASM if wasm else NATIVE)
             + built(cabal + ' build ' + component + opts)
             + verdict("{ " + run + " -p '" + pattern + "'; }",
                       ' tests failed ' if every is None
@@ -150,7 +151,7 @@ def tasty(component, pattern, wasm=False, every=None):
 
 # A save written by the test executable under strace: exit 0 where the file was
 # synced to the disk, 1 where it was not and 2 where the run did not happen.
-SYNCED = (NATIVE + ' || exit 2; ' + built('cabal build test')
+SYNCED = (NATIVE + built('cabal build test')
           + 'strace -f -o strace.log -e trace=fsync "$(cabal list-bin test)"'
           ' -p \'$NF == "encodeEOF then strictDecodeEOF returns the value'
           ' saved"\' || exit 2; grep fsync strace.log')
@@ -183,7 +184,7 @@ def placement(*rows):
 # otherwise, as where the seeding failed or the file could not be loaded.
 # vitest starts in ts-src: from the root it loads no file that asks for jsdom.
 def vitest(path, pattern):
-    return (TS + ' || exit 2; set -- ' + path + ' && cd ts-src && '
+    return (TS + 'set -- ' + path + ' && cd ts-src && '
             + verdict('node_modules/.bin/vitest run "$top/$1"'
                       + " -t '" + pattern + "'",
                       ' Tests +[0-9]+ failed', 'grep -qE'))
