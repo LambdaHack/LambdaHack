@@ -20,7 +20,6 @@ module UnitTestHelpers
   , testFactionId
   , testItemId
   , testItemId2
-  , testLevel
   , testLevelId
   , heroA
   , heroB
@@ -310,27 +309,6 @@ multiFontClientOptions = stubClientOptions
 
 stubItem :: Item
 stubItem = Item { jkind = IdentityObvious (toContentId 0), jfid = Nothing, jflavour = dummyFlavour }
-
-testLevel :: Level
-testLevel = Level
-  { lkind = toEnum 0
-  , ldepth = Dice.AbsDepth 1
-  , lfloor = EM.empty
-  , lembed = EM.empty
-  , lbig = EM.empty
-  , lproj = EM.empty
-  , ltile = unknownTileMap (fromJust (toArea (0,0,0,0))) TK.unknownId
-                           10 10  --PointArray.empty
-  , lentry = EM.empty
-  , larea = trivialArea (Point 0 0)
-  , lsmell = EM.empty
-  , lstair = ([],[])
-  , lescape = []
-  , lseen = 0
-  , lexpl = 0
-  , ltime = timeZero
-  , lnight = False
-  }
 
 -- * Stub identifiers
 

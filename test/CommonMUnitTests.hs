@@ -13,7 +13,7 @@ import Game.LambdaHack.Common.Perception (emptyPer)
 import Game.LambdaHack.Common.Point (Point (..))
 
 import UnitTestHelpers
-  (executorCli, stubCliState, testActor, testLevel, testLevelId)
+  (executorCli, stubCliState, stubLevel, testActor, testLevelId)
 
 commonMUnitTests :: TestTree
 commonMUnitTests = testGroup "commonMUnitTests"
@@ -21,7 +21,7 @@ commonMUnitTests = testGroup "commonMUnitTests"
       result <- executorCli (getPerFid testLevelId) stubCliState
       fst result @?= emptyPer
   , testCase "makeLine, when actor stands at the target position, fails" $
-      Nothing @?= makeLine False testActor (Point 0 0) 1 emptyCOps testLevel
+      Nothing @?= makeLine False testActor (Point 0 0) 1 emptyCOps stubLevel
   , testCase "makeLine unknownTiles succeeds" $
-      Just 1 @?= makeLine False testActor (Point 2 0) 1 emptyCOps testLevel
+      Just 1 @?= makeLine False testActor (Point 2 0) 1 emptyCOps stubLevel
   ]

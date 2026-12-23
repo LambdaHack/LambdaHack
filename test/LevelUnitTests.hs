@@ -11,11 +11,11 @@ import           Test.Tasty.HUnit
 import Game.LambdaHack.Common.Level
 import Game.LambdaHack.Common.State
 
-import UnitTestHelpers (testLevel, testLevelId)
+import UnitTestHelpers (stubLevel, testLevelId)
 
 testDungeonWithLevel :: State
 testDungeonWithLevel =
-  let singletonDungeonUpdate _ = EM.singleton testLevelId testLevel
+  let singletonDungeonUpdate _ = EM.singleton testLevelId stubLevel
       unknownTileState = localFromGlobal emptyState
       oneLevelDungeonState =
         updateDungeon singletonDungeonUpdate unknownTileState
