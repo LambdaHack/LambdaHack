@@ -23,16 +23,13 @@ import qualified Game.LambdaHack.Common.File as File
 import qualified Game.LambdaHack.Common.Save as Save
 import           Game.LambdaHack.Common.Types (FactionId)
 
+import qualified ScratchSpace
+import           ScratchSpace (refused)
+
 #ifndef USE_WASMFILE
-import System.Directory
-  ( createDirectory
-  , getTemporaryDirectory
-  , listDirectory
-  , removeDirectoryRecursive
-  )
+import System.Directory (listDirectory)
 import System.Environment (lookupEnv, setEnv, unsetEnv)
-import System.FilePath (takeDirectory, takeFileName, (</>))
-import System.IO.Error (isAlreadyExistsError)
+import System.FilePath (takeDirectory, takeFileName)
 
 import Game.LambdaHack.Common.ClientOptions
 import Game.LambdaHack.Content.RuleKind (emptyRuleContent)
@@ -127,7 +124,7 @@ saveUnitTests = testGroup "saveUnitTests" $
         case r of
           Left (e :: Ex.SomeException) ->
             assertBool ("the error names the file: " ++ show e) $
-              "Game.sav" `isInfixOf` show e
+              refused path `isInfixOf` show e
           Right Nothing -> assertFailure "the end waits for ever"
           Right (Just ()) -> assertFailure "the save was written"
   , testCase ("a damaged save is moved aside and the previous one restored"
@@ -308,17 +305,6 @@ decodeParts (ser, cliParts) = do
   clis <- mapM Save.decodePart cliParts
   return (ser, EM.assocs clis)
 
--- | A savefile the backend refuses to write: natively one in a directory that
--- neither exists nor can be created, for want of the one above it; under wasm
--- a key under the prefix the driver's @localStorage@ refuses with the error a
--- full browser storage throws.
-refused :: (String -> FilePath) -> FilePath
-#ifdef USE_WASMFILE
-refused path = "quotaExceeded/" ++ path "Game.sav"
-#else
-refused path = path "absent" </> "absent" </> "Game.sav"
-#endif
-
 -- | Replace a save with a file that is none. Under wasm lz-string
 -- decompresses this item to null.
 damage :: FilePath -> IO ()
@@ -335,23 +321,6 @@ onlyFile file = File.doesFileExist file >>= (@?= True)
 onlyFile file = listDirectory (takeDirectory file) >>= (@?= [takeFileName file])
 #endif
 
--- | Run a case's saves in a fresh scratch space of its own, naming each
--- file through the function given: natively a temporary directory,
--- removed afterwards; under wasm a key prefix, the backend there being
--- the driver's in-memory @localStorage@.
+-- | A scratch space of each case's own.
 withScratch :: String -> ((String -> FilePath) -> IO a) -> IO a
-#ifdef USE_WASMFILE
-withScratch name k = k (("saveUnit/" ++ name ++ "/") ++)
-#else
-withScratch name k = do
-  tmp <- getTemporaryDirectory
-  Ex.bracket (fresh tmp (0 :: Int)) removeDirectoryRecursive (k . (</>))
- where
-  fresh tmp n = do
-    let dir = tmp </> ("LambdaHack-saveUnit-" ++ name ++ "-" ++ show n)
-    r <- Ex.try (createDirectory dir) :: IO (Either Ex.IOException ())
-    case r of
-      Right () -> return dir
-      Left e | isAlreadyExistsError e -> fresh tmp (n + 1)
-             | otherwise -> Ex.throwIO e
-#endif
+withScratch name = ScratchSpace.withScratch $ "saveUnit-" ++ name

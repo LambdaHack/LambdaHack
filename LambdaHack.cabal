@@ -481,6 +481,7 @@ test-suite test
                       OverlayLayoutUnitTests
                       ReqFailureUnitTests
                       SaveUnitTests
+                      ScratchSpace
                       ScreenshotUnitTests
                       SessionUIMock
                       SessionUIUnitTests
@@ -490,6 +491,7 @@ test-suite test
                       ,this-game-content
                       ,this-game-src
                       ,base
+                      ,bytestring
                       ,containers
                       ,enummapset
                       ,optparse-applicative
@@ -504,11 +506,9 @@ test-suite test
                       ,vector
   if os(wasi)
     build-depends:    ,binary
-                      ,bytestring
                       ,ghc-experimental
   else
-    build-depends:    ,bytestring
-                      ,directory
+    build-depends:    ,directory
                       ,filepath
                       ,process
 

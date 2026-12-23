@@ -32,6 +32,9 @@ import           Test.Tasty.HUnit
 
 import qualified Game.LambdaHack.Common.File as File
 
+import qualified ScratchSpace
+import           ScratchSpace (refused)
+
 #ifdef USE_WASMFILE
 import           Data.Binary (encode)
 import qualified Data.ByteString.Lazy as LBS
@@ -40,16 +43,8 @@ import           GHC.Wasm.Prim (JSString (..), fromJSString, toJSString)
 #else
 import qualified Data.ByteString.Char8 as BS
 import           GHC.IO.Encoding (getLocaleEncoding, setLocaleEncoding)
-import           System.Directory
-  ( createDirectory
-  , createFileLink
-  , getTemporaryDirectory
-  , listDirectory
-  , removeDirectoryRecursive
-  )
-import           System.FilePath ((</>))
+import           System.Directory (createFileLink, listDirectory)
 import           System.IO (mkTextEncoding)
-import           System.IO.Error (isAlreadyExistsError)
 import           System.Process (spawnProcess, terminateProcess, waitForProcess)
 #endif
 
@@ -260,26 +255,10 @@ version = makeVersion [0, 3]
 contents :: String
 contents = "renamed contents"
 
--- | Run a case's file operations in a fresh scratch space, naming each file
--- through the function given: natively a temporary directory, removed
--- afterwards; under wasm a key prefix, the backend there being the
--- driver's in-memory @localStorage@, so each case names its files apart.
+-- | A scratch space the cases share under wasm, so that each names its files
+-- apart.
 withScratch :: ((String -> FilePath) -> IO a) -> IO a
-#ifdef USE_WASMFILE
-withScratch k = k ("ffiCoverage/" ++)
-#else
-withScratch k = do
-  tmp <- getTemporaryDirectory
-  Ex.bracket (fresh tmp (0 :: Int)) removeDirectoryRecursive (k . (</>))
- where
-  fresh tmp n = do
-    let dir = tmp </> ("LambdaHack-ffiCoverage-" ++ show n)
-    r <- Ex.try (createDirectory dir) :: IO (Either Ex.IOException ())
-    case r of
-      Right () -> return dir
-      Left e | isAlreadyExistsError e -> fresh tmp (n + 1)
-             | otherwise -> Ex.throwIO e
-#endif
+withScratch = ScratchSpace.withScratch "ffiCoverage"
 
 -- | Check that a file operation fails with an exception the game catches.
 failsWithIO :: IO a -> IO ()
@@ -288,16 +267,6 @@ failsWithIO act = do
   case r of
     Left (_ :: Ex.IOException) -> return ()
     Right () -> assertFailure "no exception"
-
--- | A file name the backend refuses to write: natively one in a directory
--- that does not exist; under wasm a key under the prefix the driver's
--- @localStorage@ refuses with the error a full browser storage throws.
-refused :: (String -> FilePath) -> FilePath
-#ifdef USE_WASMFILE
-refused path = "quotaExceeded/" ++ path "refused"
-#else
-refused path = path "absent" </> "refused"
-#endif
 
 -- | Copy an 'File.encodeEOF' save to a new name with the last character of
 -- its @OK@ EOF marker changed, so that the copy decodes structurally and
