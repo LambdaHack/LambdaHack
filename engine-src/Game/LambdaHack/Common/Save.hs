@@ -22,8 +22,8 @@ module Game.LambdaHack.Common.Save
   ( ChanSave, chanCollector, saveToChan, wrapInSaves
   , SaveCollector, SaveParty(..), SavePart, newSaveCollector, startSaveCycle
   , restoreGame, restorePart, compatibleVersion, delayPrint
-  , SaveNotWritten(..), savePath, SavesInUse(..), withSavesLocked
-  , withOverrideLocked, bkpAllSaves
+  , SaveNotWritten(..), asNotWritten, savePath, SavesInUse(..)
+  , withSavesLocked, withOverrideLocked, bkpAllSaves
     -- * Operations both internal and used in unit tests
   , deliverPart, encodePart, decodePart, readSave, readNewestSave
   , previousPath, bkpSave
@@ -159,15 +159,21 @@ data SaveCycle = SaveCycle
 newSaveCollector :: IO SaveCollector
 newSaveCollector = SaveCollector <$> newMVar (0, Nothing)
 
--- | A failure to write a save, as on a full disk, and not to serialize
--- a state, which is done before. It ends the game, but casts no doubt
+-- | A failure to write a save or the high scores, as on a full disk: an I/O
+-- error, and neither one in what is written, which may be computed only then,
+-- nor a crash of another thread meanwhile. It ends the game, but casts no doubt
 -- on the saves written earlier, so that they are not moved aside then.
-newtype SaveNotWritten = SaveNotWritten Ex.SomeException
+newtype SaveNotWritten = SaveNotWritten Ex.IOException
 
 instance Show SaveNotWritten where
   show (SaveNotWritten e) = show e
 
 instance Ex.Exception SaveNotWritten
+
+-- | Run an action that writes a file, failing with 'SaveNotWritten' where
+-- the action fails with an I/O error.
+asNotWritten :: IO a -> IO a
+asNotWritten = Ex.handle (Ex.throwIO . SaveNotWritten)
 
 -- | Start a save cycle of the file, the version and the factions given,
 -- replacing the cycle pending, if any, and return its generation.
@@ -202,7 +208,7 @@ deliverPart (SaveCollector mv) gen party part =
       case cycleServer cyc2 of
         Just ser | complete -> do
           let path = cyclePath cyc2
-          Ex.handle (Ex.throwIO . SaveNotWritten) $ do
+          asNotWritten $ do
             tryCreateDir $ takeDirectory path
             -- Until the write below ends, the file renamed here is the only
             -- save, and it stays the previous one if the write fails, since the

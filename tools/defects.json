@@ -1497,7 +1497,7 @@
    "proved": "ran",
    "harm": "latent",
    "discovery": "review",
-   "notes": "Found on 2026-12-22 while fixing WasmFile-03. Older than the previous save, the move aside then taking the one savefile there was. Where a newer state waits to be saved when the write fails, the end of the game waited for ever on the save thread that had failed, or failed by the deadlock the runtime found, which hid the error, so that wait ends with the thread, too. A failure to serialize a state still moves the saves aside, as does a failure to write the high scores. The deep mutants `save: a failed write taken for a crash`, `save: a refused write not told from a crash` and `save: the end waiting on a failed save thread` replay the bug direction. A tier-1 record: the corpus root is tools/, and the cases are the test suite's and the playtest's."
+   "notes": "Found on 2026-12-22 while fixing WasmFile-03. Older than the previous save, the move aside then taking the one savefile there was. Where a newer state waits to be saved when the write fails, the end of the game waited for ever on the save thread that had failed, or failed by the deadlock the runtime found, which hid the error, so that wait ends with the thread, too. A failure to serialize a state still moves the saves aside, as a failure to write the high scores did until Save-07. The deep mutants `save: a failed write taken for a crash`, `save: a refused write not told from a crash` and `save: the end waiting on a failed save thread` replay the bug direction. A tier-1 record: the corpus root is tools/, and the cases are the test suite's and the playtest's."
   },
   {
    "id": "Save-05",
@@ -1528,6 +1528,20 @@
    "discovery": "review",
    "no_audit": "other:introduced-and-fixed-in-one-commit",
    "notes": "Found by a second review, of the fixes of 2026-12-22. That clients move the saves is older than that day. The failure was not watched: in 24 games resumed before the fix from a save whose three client parts were emptied, its checksum right, every client said that it had moved the files, and both were there. No mutant: restorePart is given no path now. A tier-1 record: the corpus root is tools/, and the run plays the game."
+  },
+  {
+   "id": "Save-07",
+   "program": "engine-src/Game/LambdaHack/Common/Save.hs",
+   "name": "high scores that could not be written, on a full disk or with the browser's storage full, ended the game as a crash does: on a full disk the sound saves written before were moved aside, so that the next start was a new game, and in the browser, where a move aside is a write, too, its failure replaced the error reported",
+   "family": "other:error-kinds-conflated",
+   "fix_rev": "self",
+   "trigger": "a game under the default save prefix, --automateAll without --keepAutomated and without --benchmark, that ends with LambdaHack.scores.tmp a link to /dev/full",
+   "ok": "the write fails as SaveNotWritten, on which executorSer moves nothing aside, and the next start resumes the last save: make testSaveLock finds that save in place",
+   "bug": "both saves were found under the bkp. prefix, after `The game crashed, so savefiles are moved aside.`",
+   "proved": "ran",
+   "harm": "latent",
+   "discovery": "review",
+   "notes": "Found on 2026-12-23 by a review of older reports; Save-03 had left it. What the browser did is read from the code and was not watched. An automated game reaches the write only where it ends without --keepAutomated: quitF then hands the faction back to the player before the score is registered. testSaveLock does not play the next start: watched by hand, it resumed the last save, ended again, registered the score and then failed for want of a key, which --frontendNull never gives, as it does where no write failed. The deep mutant `save: a failed write of the scores taken for a crash` replays the bug direction. A tier-1 record: the corpus root is tools/, and the case is the playtest's."
   },
   {
    "id": "Save-04",

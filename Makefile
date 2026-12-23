@@ -144,12 +144,15 @@ test-medium: testRaid-medium testBrawl-medium testShootout-medium testHunt-mediu
 
 # A second game on the savefile of a running one has to exit, saying why and
 # leaving the logs of the running one alone, and a game started once the first
-# one ended has to run. A copy of a save has to be saved under the prefix it is
-# resumed under, the one whose lock the game holds. A save that fails on a full
-# disk has to leave the one before it in place, and the next start to run. Last,
-# a second game has to be refused also where overrideCmdline of the config file
-# chooses the savefile, not the command line. The games run under a HOME of
-# their own, for the sake of that config file.
+# one ended has to run. A copy of a save has to be saved under the prefix it
+# is resumed under, the one whose lock the game holds. A save that fails on a
+# full disk has to leave the one before it in place, and the next start to run.
+# High scores that fail there have to leave the saves in place, too, in a game
+# without --keepAutomated, since only where its end takes the player's faction
+# off the AI does an automated game register a score. Last, a second game has to
+# be refused also where overrideCmdline of the config file chooses the savefile,
+# not the command line. The games run under a HOME of their own, for the sake of
+# that config file.
 LOCKOPTS=--dumpInitRngs --noAnim --maxFps 100000 --frontendNull --automateAll --keepAutomated
 LOCKRAID=--newGame 5 --gameMode raid --stopAfterSeconds
 testSaveLock:
@@ -181,6 +184,10 @@ testSaveLock:
 	test -f $$D/saves/LambdaHack.sav.old && \
 	cmp $$T/original $$D/saves/LambdaHack.sav.old && \
 	play "" --stopAfterSeconds 1 && \
+	ln -s /dev/full $$D/LambdaHack.scores.tmp && \
+	! HOME="$$T" timeout 60 "$$B" $(filter-out --keepAutomated,$(LOCKOPTS)) --newGame 1 --gameMode brawl $(RNGOPTS) > /dev/null 2>&1 && \
+	grep -q "No space left" $$D/stderr.txt && \
+	test -f $$D/saves/LambdaHack.sav && \
 	sed -i 's/^overrideCmdline = .*/overrideCmdline = "$(LOCKOPTS) --savePrefix own $(LOCKRAID) 8"/' $$D/config.ui.ini && \
 	refused one two overrideCmdline
 

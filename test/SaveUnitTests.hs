@@ -111,6 +111,13 @@ saveUnitTests = testGroup "saveUnitTests" $
         case r of
           Left Save.SaveNotWritten{} -> return ()
           Right () -> assertFailure "the save was written"
+  , testCase "an error in what is written is no failed write" $ do
+      r <- Ex.try $ Save.asNotWritten $ Ex.throwIO $ Ex.ErrorCall "no state"
+      case r of
+        Left e | Just Save.SaveNotWritten{} <- Ex.fromException e ->
+          assertFailure "taken for a failed write"
+        Left _ -> return ()
+        Right () -> assertFailure "no error"
   , testCase "a write that is refused is reported with another save waiting" $
       withScratch "waiting" $ \path -> do
         collector <- Save.newSaveCollector

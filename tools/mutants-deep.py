@@ -592,10 +592,18 @@ MUTANTS = [
     # it for a crash.
     ('save: a refused write not told from a crash',
      '../engine-src/Game/LambdaHack/Common/Save.hs',
-     '          Ex.handle (Ex.throwIO . SaveNotWritten) $ do\n',
-     '          id $ do\n',
+     'asNotWritten = Ex.handle (Ex.throwIO . SaveNotWritten)\n',
+     'asNotWritten = id\n',
      tasty('test', '$NF == "a write that is refused fails as a save not'
                    ' written"')),
+    # Any error during a write taken for a refused write: one in the scores,
+    # which are computed only then, would leave in place the save it came from.
+    ('save: an error in what is written taken for a refused write',
+     '../engine-src/Game/LambdaHack/Common/Save.hs',
+     'newtype SaveNotWritten = SaveNotWritten Ex.IOException\n',
+     'newtype SaveNotWritten = SaveNotWritten Ex.SomeException\n',
+     tasty('test', '$NF == "an error in what is written is no failed'
+                   ' write"')),
     # The end of the save thread not looked for: the end of the game waits for
     # it to take a save it is past taking.
     ('save: the end waiting on a failed save thread',
@@ -612,6 +620,12 @@ MUTANTS = [
      'Just Save.SaveNotWritten{} ->'
      ' Save.bkpAllSaves corule clientOptions\n',
      SAVE_LOCK),
+    # A failed write of the high scores failing as a crash does: testSaveLock
+    # finds the save under the bkp. prefix.
+    ('save: a failed write of the scores taken for a crash',
+     '../engine-src/Game/LambdaHack/Server/MonadServer.hs',
+     'liftIO $ Save.asNotWritten $\n',
+     'liftIO $\n', SAVE_LOCK),
     # What the file holds taken apart before the versions are compared: a save
     # of another layout is reported as damaged.
     ('save: the version checked after the decoding',

@@ -207,7 +207,7 @@ registerScore status fid = do
                 <+> T.unwords (tail (T.words (tshow sbandSpawned)))]
         else
           let nScoreDict = EM.insert gameModeId ntable scoreDict
-          in when worthMentioning $ liftIO $
+          in when worthMentioning $ liftIO $ Save.asNotWritten $
                encodeEOF path Self.version (nScoreDict :: HighScore.ScoreDict)
       theirVic (fi, fa) | isFoe fid fact fi
                           && not (isHorrorFact fa) = Just $ gvictims fa
