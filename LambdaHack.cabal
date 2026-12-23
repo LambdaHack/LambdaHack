@@ -157,6 +157,8 @@ common exe-options
 -- fortunately sometimes fits into idle time between turns):
 -- Avoid frequent GCs. Only idle-GC during a break in gameplay (5s), not between
 -- slow keystrokes.
+-- The browser's reactor, linked with -no-hs-main, ignores this, and passing it
+-- there gained nothing measurable for 100 MiB more memory.
   ghc-options:        "-with-rtsopts=-A99m -I5"
 
 library definition
