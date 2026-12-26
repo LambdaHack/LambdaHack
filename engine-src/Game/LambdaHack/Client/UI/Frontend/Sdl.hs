@@ -128,7 +128,6 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
  TTF.initialize
  let title = T.pack $ fromJust stitle
  -- Unlike @error@, @die@ does not move savefiles aside.
- ChosenFonts{..} <- either die return $ resolveFonts soptions
      -- If some auxiliary fonts are equal and at the same size, this wastefully
      -- opens them many times. However, native builds are efficient enough
      -- and slow machines should use the most frugal case (only square font)
@@ -269,35 +268,36 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
   finalFonts <-
     if not fullscreen
     then return initialFonts
-    else do
-      case resolveScalableMapFont soptions of
-        Left "No scalable map font defined" -> return initialFonts
-        Left err -> die err
-        Right _ -> do
-          baseCellSize <- measureScalableMapFont
-          let initialScale =
-                calculateFontScale
-                  (rheight coscreen, rwidth coscreen)
-                  (baseCellSize, baseCellSize)
-                  (outputH, outputW)
-              fontFits fontSize =
-                let halfSize = fontSize `div` 2
-                    boxSize = 2 * halfSize
-                in rwidth coscreen * boxSize <= outputW
-                  && rheight coscreen * boxSize <= outputH
-              loadFittingFonts attempts fontScale
-                | attempts <= 0 =
-                    die "Unable to find a font scale that fits the fullscreen output"
-                | otherwise = do
-                    fonts@(square, fontSize, _, prop, bold, mono) <-
-                      loadFonts resolveScalableFonts soptions (Just fontScale)
-                    if fontFits fontSize
-                    then return fonts
-                    else do
-                      mapM_ (maybe (return ()) TTF.free) [prop, bold, mono]
-                      TTF.free square
-                      loadFittingFonts (attempts - 1) (fontScale * 0.99)
-          loadFittingFonts (100 :: Int) initialScale
+    else case resolveScalableMapFont soptions of
+      Left "No scalable map font defined" -> return initialFonts
+      Left err -> die err
+      Right _ -> do
+        baseCellSize <- measureScalableMapFont
+        let (outputWidth, outputHeight) = outputSize
+            initialScale =
+              calculateFontScale
+                (rheight coscreen, rwidth coscreen)
+                (baseCellSize, baseCellSize)
+                (outputHeight, outputWidth)
+            fontFits fontSize =
+              let halfSize = fontSize `div` 2
+                  boxSize = 2 * halfSize
+              in rwidth coscreen * boxSize <= outputWidth
+                 && rheight coscreen * boxSize <= outputHeight
+            loadFittingFonts attempts fontScale
+              | attempts <= 0 =
+                  die "Unable to find a font scale that fits the fullscreen output"
+              | otherwise = do
+                  fonts@(square, fontSize, _, prop, bold, mono) <-
+                    loadFonts resolveScalableFonts soptions (Just fontScale)
+                  if fontFits fontSize
+                  then return fonts
+                  else do
+                    mapM_ (maybe (return ()) TTF.free) [prop, bold, mono]
+                    TTF.free square
+                    loadFittingFonts (attempts - 1) (fontScale * 0.99)
+        finalFonts <- loadFittingFonts (100 :: Int) initialScale
+        return finalFonts
   let (squareFont, squareFontSize, mapFontIsBitmap,
        spropFont, sboldFont, smonoFont) = finalFonts
       halfSize = squareFontSize `div` 2
@@ -345,9 +345,10 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
         SDL.clear srenderer  -- clear the other half of the double buffer?
         SDL.present srenderer
   clearScreen
+  let textureSize = if fullscreen then finalScreenV2 else screenV2
   let initTexture = do
         texture <- SDL.createTexture srenderer SDL.ARGB8888
-                                     SDL.TextureAccessTarget screenV2
+                                     SDL.TextureAccessTarget textureSize
         SDL.rendererRenderTarget srenderer SDL.$= Just texture
         SDL.rendererDrawBlendMode srenderer SDL.$= SDL.BlendNone
         SDL.rendererDrawColor srenderer SDL.$= blackRGBA
