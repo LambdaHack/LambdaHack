@@ -10,7 +10,7 @@ module Game.LambdaHack.Client.UI.Frontend.Fonts
   , resolveScalableMapFont, resolveScalableFonts, calculateFontScale
   ) where
 
-import Prelude (fromIntegral)
+import Prelude ()
 
 import Game.LambdaHack.Core.Prelude
 
