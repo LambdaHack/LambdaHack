@@ -535,6 +535,32 @@ smokeSdl:
 	$(call smokeSdlRun,-s "-screen 0 1024x768x24",--fullscreenMode BigBorderlessWindow)
 	$(call smokeFrames,~/.LambdaHack/stdout.txt)
 
+# The game keeps its picture in textures it draws into, which SDL's default
+# renderer on Windows empties at times, saying so in an event. Imitated
+# by tools/lost-picture.c, preloaded: the last picture has to be that of a game
+# which lost nothing, also where the loss comes at the end of a redraw,
+# the third picture shown after the window is exposed; and a game that loses
+# each picture has to go on.
+LOSTGAME=timeout 60 xvfb-run -a env HOME="$$T" LD_PRELOAD="$$T/lost-picture.so"
+testLostPicture:
+	mkdir -p /tmp/.X11-unix
+	B=$$(cabal list-bin exe:LambdaHack); \
+	T=$$(mktemp -d) || exit 1; \
+	trap 'rm -rf "$$T"' EXIT; \
+	$(CC) -Wall -Wextra -Werror -shared -fPIC -o "$$T/lost-picture.so" \
+	  tools/lost-picture.c $$(pkg-config --cflags sdl2) -ldl || exit 1; \
+	play() { \
+	  P=$$1; shift; \
+	  $(if $(wildcard $(MESAEGL)),__EGL_VENDOR_LIBRARY_FILENAMES=$(MESAEGL)) LIBGL_ALWAYS_SOFTWARE=1 \
+	  $(LOSTGAME) PICTURE="$$T/$$P" "$$@" "$$B" $(SMOKEOPTS) > /dev/null \
+	  || { echo "$$P: the game failed"; cat "$$T/.LambdaHack/stderr.txt"; return 1; }; \
+	}; \
+	same() { cmp "$$T/kept" "$$T/$$1" || { echo "$$1: another picture"; return 1; }; }; \
+	play kept && \
+	play lost LOSE=30 && same lost && \
+	play lost-in-redraw EXPOSE=30 LOSE=33 && same lost-in-redraw && \
+	play lost-each-time LOSE=0
+
 # The reactor's smoke plays the same frames under Node on the null frontend, so
 # it checks the reactor's build, its exports and a game to its end, and no event
 # loop of Wasm.hs. The report is on the driver's stdout, captured here.

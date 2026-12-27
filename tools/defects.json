@@ -2141,6 +2141,20 @@
    "harm": "unknown",
    "notes": "Found by the code review of 2026-12-22, on a toy package; the game was measured that day by `tools/bench-sdl.py --ghc ghc-9.10.3`, on this commit against the one before it. No workflow builds optimized by 9.10.",
    "discovery": "review"
+  },
+  {
+   "id": "Sdl-03",
+   "program": "engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs",
+   "name": "SDL's event saying that the picture was lost was passed over, and a redraw could throw it away, so cells stayed black until they changed or the window sent another event",
+   "family": "other:ignored-event",
+   "fix_rev": "self",
+   "trigger": "the event SDL_RENDER_TARGETS_RESET, which SDL's Direct3D 9 renderer, its default on Windows, sends once it has emptied the textures drawn into, as when the window changes size or the device is lost",
+   "ok": "the whole screen is redrawn before the next frame: make testLostPicture finds the last picture equal to that of a game which lost nothing",
+   "bug": "make testLostPicture ends in `lost: another picture`, the cells of the two status lines that had not changed since being black",
+   "proved": "ran",
+   "harm": "unknown",
+   "notes": "Found on 2026-12-27 by reading the source of SDL 2.32.0 for issue 310, whose black rectangles it may explain. Watched in both directions under Xvfb with tools/lost-picture.c, which imitates that renderer; nothing was run on Windows. A tier-1 record: the corpus root is tools/, and the run plays the game.",
+   "discovery": "review"
   }
  ]
 }

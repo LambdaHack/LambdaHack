@@ -292,6 +292,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
   spreviousFrame <- newIORef $ blankSingleFrame coscreen
   sforcedShutdown <- newIORef False
   scontinueSdlLoop <- newIORef True
+  pictureLostRef <- newIORef False
   sframeQueue <- newEmptyMVar
   sframeDrawn <- newEmptyMVar
   let sess = FrontendSession{..}
@@ -325,12 +326,20 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
         writeIORef spreviousFrame $ blankSingleFrame coscreen
         drawFrame coscreen soptions sess prevFrame
         SDL.pumpEvents
-        SDL.Raw.Event.flushEvents minBound maxBound
+        -- Only the events of the window, since one that says that the picture
+        -- was lost may have come while it was drawn here.
+        SDL.Raw.Event.flushEvent SDL.Raw.Enum.SDL_WINDOWEVENT
       loopSDL :: IO ()
       loopSDL = do
         me <- SDL.pollEvent  -- events take precedence over frames
         case me of
           Nothing -> do
+            -- Redrawn here and not when the event comes, since where each
+            -- picture is lost, the events would never let a frame be drawn.
+            pictureLost <- readIORef pictureLostRef
+            when pictureLost $ do
+              writeIORef pictureLostRef False
+              redraw
             mfr <- tryTakeMVar sframeQueue
             case mfr of
               Just fr -> do
@@ -396,6 +405,13 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
                 (\key -> saveKMP rf modifier key (pointTranslate p)) mkey
         SDL.WindowClosedEvent{} -> forceShutdown sess
         SDL.QuitEvent -> forceShutdown sess
+        -- The textures that keep the picture were emptied, as SDL's default
+        -- renderer on Windows does when the window changes size, or all textures
+        -- are gone.
+        SDL.UnknownEvent (SDL.UnknownEventData eventType)
+          | eventType `elem` [ SDL.Raw.Enum.SDL_RENDER_TARGETS_RESET
+                             , SDL.Raw.Enum.SDL_RENDER_DEVICE_RESET ] ->
+            writeIORef pictureLostRef True
         SDL.WindowRestoredEvent{} -> redraw  -- e.g., unminimize
         SDL.WindowExposedEvent{} -> redraw  -- needed on Windows
         SDL.WindowResizedEvent{} ->

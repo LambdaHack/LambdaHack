@@ -109,7 +109,7 @@ jobs:
         run: make smokeANSI
       - name: SDL smoke
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make smokeSdl
+        run: make smokeSdl testLostPicture
       # doctest is installed with --ignore-project, so that it is solved on its
       # own, not against this project.
       - name: Doctests

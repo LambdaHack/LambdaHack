@@ -114,12 +114,14 @@ REACTOR_REFUSED = driver('--stopAfterFrames notanumber', 1)
 # run.
 REACTOR_HELP = driver('--help', 0)
 # make doctest builds inside its recipe, so a failed build would end in the
-# target's own Error 1, and smokeANSI and smokeSdl run the binary they find
-# and build nothing: the judge of each builds first.
+# target's own Error 1, and smokeANSI, smokeSdl and testLostPicture run the
+# binary they find and build nothing: the judge of each builds first.
 DOCTEST = judge(NATIVE, 'doctest', built('cabal build'))
 SAVE_LOCK = judge(NATIVE, 'testSaveLock', built('cabal build exe:LambdaHack'))
 SMOKE_ANSI = judge(NATIVE, 'smokeANSI', built('cabal build exe:LambdaHack'))
 SMOKE_SDL = judge(NATIVE, 'smokeSdl', built('cabal build exe:LambdaHack'))
+LOST_PICTURE = judge(NATIVE, 'testLostPicture',
+                     built('cabal build exe:LambdaHack'))
 # smokeNodeBench builds the reactor through its prerequisite build-wasm, so
 # a failed build is that target's error and the judge's 2; a game its timeout
 # kills fails the target with timeout's own status, 124.
@@ -402,6 +404,22 @@ MUTANTS = [
      '    SDL.rendererLogicalSize srenderer SDL.$= Just screenV2\n',
      '    SDL.rendererLogicalSize srenderer SDL.$= Just screenV2\n'
      '    SDL.rendererIntegerScale srenderer SDL.$= True\n', SMOKE_SDL),
+    # Sdl-03 put back: SDL's word that the picture was lost passed over.
+    ('lost picture: the event passed over',
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs',
+     '            writeIORef pictureLostRef True\n',
+     '            return ()\n', LOST_PICTURE),
+    # The other half of Sdl-03: a redraw throwing that word away.
+    ('lost picture: the event thrown away at the end of a redraw',
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs',
+     '        SDL.Raw.Event.flushEvent SDL.Raw.Enum.SDL_WINDOWEVENT\n',
+     '        SDL.Raw.Event.flushEvents minBound maxBound\n', LOST_PICTURE),
+    # A redraw at the event itself: no frame is drawn where each picture is
+    # lost, and the last game of testLostPicture ends at its time bound.
+    ('lost picture: a redraw ahead of the frames',
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs',
+     '            writeIORef pictureLostRef True\n',
+     '            redraw\n', LOST_PICTURE),
     # The stub suite's width left at the hack's initial 80, the game's,
     # as UnitTestHelpers-02 records the harness once did for a test run
     # alone: AS7's fixture, 4 wide, is refused by executorCli's assertion.
