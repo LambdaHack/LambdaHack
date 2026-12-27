@@ -296,8 +296,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
                     mapM_ (maybe (return ()) TTF.free) [prop, bold, mono]
                     TTF.free square
                     loadFittingFonts (attempts - 1) (fontScale * 0.99)
-        finalFonts <- loadFittingFonts (100 :: Int) initialScale
-        return finalFonts
+        loadFittingFonts (100 :: Int) initialScale
   let (squareFont, squareFontSize, mapFontIsBitmap,
        spropFont, sboldFont, smonoFont) = finalFonts
       halfSize = squareFontSize `div` 2

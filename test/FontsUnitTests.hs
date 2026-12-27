@@ -23,10 +23,7 @@ import           Game.LambdaHack.Client.UI.Frontend
   , validateFullscreenFit
   )
 import           Game.LambdaHack.Client.UI.Frontend.Fonts
-  ( resolveScalableFonts
-  , resolveScalableMapFont
-  , calculateFontScale
-  )
+  (calculateFontScale, resolveScalableFonts, resolveScalableMapFont)
 import           Game.LambdaHack.Client.UI.UIOptions
 import           Game.LambdaHack.Client.UI.UIOptionsParse (mkUIOptions)
 import           Game.LambdaHack.Common.ClientOptions
