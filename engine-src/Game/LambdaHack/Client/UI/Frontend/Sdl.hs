@@ -265,38 +265,22 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
   srenderer <- SDL.createRenderer swindow (-1) rendererConfig
   (outputW, outputH) <- (fromEnum *** fromEnum) <$> outputSize srenderer
   let fullscreen = fromMaybe NotFullscreen sfullscreenMode /= NotFullscreen
-  finalFonts <-
+  (finalFonts, fontsReloaded) <-
     if not fullscreen
-    then return initialFonts
+    then return (initialFonts, False)
     else case resolveScalableMapFont soptions of
-      Left "No scalable map font defined" -> return initialFonts
+      Left "No scalable map font defined" ->
+        return (initialFonts, False)
       Left err -> die err
       Right _ -> do
         baseCellSize <- measureScalableMapFont
-        let (outputWidth, outputHeight) = outputSize
-            initialScale =
+        let fontScale =
               calculateFontScale
                 (rheight coscreen, rwidth coscreen)
                 (baseCellSize, baseCellSize)
-                (outputHeight, outputWidth)
-            fontFits fontSize =
-              let halfSize = fontSize `div` 2
-                  boxSize = 2 * halfSize
-              in rwidth coscreen * boxSize <= outputWidth
-                 && rheight coscreen * boxSize <= outputHeight
-            loadFittingFonts attempts fontScale
-              | attempts <= 0 =
-                  die "Unable to find a font scale that fits the fullscreen output"
-              | otherwise = do
-                  fonts@(square, fontSize, _, prop, bold, mono) <-
-                    loadFonts resolveScalableFonts soptions (Just fontScale)
-                  if fontFits fontSize
-                  then return fonts
-                  else do
-                    mapM_ (maybe (return ()) TTF.free) [prop, bold, mono]
-                    TTF.free square
-                    loadFittingFonts (attempts - 1) (fontScale * 0.99)
-        loadFittingFonts (100 :: Int) initialScale
+                (outputH, outputW)
+        fonts <- loadFonts resolveScalableFonts soptions (Just fontScale)
+        return (fonts, True)
   let (squareFont, squareFontSize, mapFontIsBitmap,
        spropFont, sboldFont, smonoFont) = finalFonts
       halfSize = squareFontSize `div` 2
@@ -329,7 +313,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
                       `swith` (offences, (outputW, outputH), viewport, scale))
                      ()
     T.hPutStr stdout $ T.unlines offences
-  when (fullscreen && not mapFontIsBitmap) $ do
+  when fontsReloaded $ do
     maybe (return ()) TTF.free initialPropFont
     maybe (return ()) TTF.free initialBoldFont
     maybe (return ()) TTF.free initialMonoFont
