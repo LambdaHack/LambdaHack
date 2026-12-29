@@ -7,7 +7,7 @@
 module Game.LambdaHack.Client.UI.Frontend.Fonts
   ( ChosenFont(..), cfIsBitmap, ChosenFonts(..), resolveFonts
   , hasAuxiliaryFonts, validateFonts, validateFullscreenFit, fontKind
-  , resolveScalableMapFont, resolveScalableFonts, calculateFontScale
+  , resolveScalableMapFont, calculateFontScale
   ) where
 
 import Prelude ()
@@ -238,13 +238,10 @@ showPixels :: Double -> Text
 showPixels d = let s = T.pack $ showFFloat (Just 1) d ""
                in fromMaybe s $ T.stripSuffix ".0" s
 
--- | Resolve a fontset using scalable fonts only.
-resolveScalableFonts :: ClientOptions -> Either String ChosenFonts
-resolveScalableFonts = resolveFontsWithBitmap False
-
 -- | Resolve the chosen fontset's scalable map font, independently of
 -- allFontsScale and any bitmap map font it may also define.
-resolveScalableMapFont :: ClientOptions -> Either String ChosenFont
+resolveScalableMapFont
+  :: ClientOptions -> Either String (Maybe ChosenFont)
 resolveScalableMapFont ClientOptions{schosenFontset, sfontsets, sfonts} = do
   fontsetID <- maybe (Left "No fontset chosen") Right schosenFontset
   fontset <- maybe (Left $ "Fontset not defined in config file"
@@ -252,18 +249,19 @@ resolveScalableMapFont ClientOptions{schosenFontset, sfontsets, sfonts} = do
                    Right
                    (lookup fontsetID sfontsets)
   let fontName = fontMapScalable fontset
-  when (T.null fontName) $
-    Left "No scalable map font defined"
-  definition <- maybe
-    (Left $ "Font not defined in config file" `showFailure` fontName)
-    Right
-    (lookup fontName sfonts)
-  case definition of
-    FontMapScalable fname size _ _ ->
-      return $ ChosenFont definition fname size fontName
-    _ ->
-      Left $ "Selected scalable map font is not scalable"
-             `showFailure` fontName
+  if T.null fontName
+  then return Nothing
+  else do
+    definition <- maybe
+      (Left $ "Font not defined in config file" `showFailure` fontName)
+      Right
+      (lookup fontName sfonts)
+    case definition of
+      FontMapScalable fname size _ _ ->
+        return $ Just $ ChosenFont definition fname size fontName
+      _ ->
+        Left $ "Selected scalable map font is not scalable"
+               `showFailure` fontName
 
 -- | Calculate the largest uniform font scale that allows the entire
 -- game grid to fit within the available screen resolution.

@@ -23,7 +23,7 @@ import           Game.LambdaHack.Client.UI.Frontend
   , validateFullscreenFit
   )
 import           Game.LambdaHack.Client.UI.Frontend.Fonts
-  (calculateFontScale, resolveScalableFonts, resolveScalableMapFont)
+  (calculateFontScale, resolveScalableMapFont)
 import           Game.LambdaHack.Client.UI.UIOptions
 import           Game.LambdaHack.Client.UI.UIOptionsParse (mkUIOptions)
 import           Game.LambdaHack.Common.ClientOptions
@@ -46,19 +46,27 @@ fontsUnitTests = testGroup "fontsUnitTests"
         @?= Right ("s.ttf", 16)
   , testCase "at another scale it is the scalable one, scaled" $
       mapFont options {sallFontsScale = Just 1.5} @?= Right ("s.ttf", 24)
-  , testCase "fullscreen font resolution prefers the scalable map font" $
-      scalableMap options @?= Right ("s.ttf", 16)
-  , testCase "fullscreen font resolution applies allFontsScale" $
-      scalableMap options {sallFontsScale = Just 1.5}
-        @?= Right ("s.ttf", 24)
-  , testCase "fullscreen font resolution refuses a bitmap-only fontset" $
-      isLeft (resolveScalableFonts
-        (withFontset fontset {fontMapScalable = ""} options))
-        @? "resolved"
   , testCase "the scalable map font is resolved at its base size" $
-      fmap fileAndSize (resolveScalableMapFont
+      fmap (fmap fileAndSize) (resolveScalableMapFont
         options {sallFontsScale = Just 1.5})
-        @?= Right ("s.ttf", 16)
+        @?= Right (Just ("s.ttf", 16))
+  , testCase "a fontset without a scalable map font resolves to none" $
+      resolveScalableMapFont
+        (withFontset fontset {fontMapScalable = ""} options)
+        @?= Right Nothing
+  , testCase "the scalable map font resolver refuses an undefined font" $
+      isLeft (resolveScalableMapFont
+        options {sfonts = filter ((/= "scalable") . fst) (sfonts options)})
+        @? "resolved"
+  , testCase "the scalable map font resolver refuses a non-scalable font" $
+      isLeft (resolveScalableMapFont
+        options {sfonts =
+          ("scalable", FontProportional "s.ttf" 16 HintingHeavy)
+          : filter ((/= "scalable") . fst) (sfonts options)})
+        @? "resolved"
+  , testCase "the scalable map font resolver refuses no chosen fontset" $
+      isLeft (resolveScalableMapFont options {schosenFontset = Nothing})
+        @? "resolved"
   , testCase "fullscreen font scale is limited by the tighter dimension" $
       calculateFontScale (24, 80) (16, 16) (1080, 1920) @?= 1.5
   , testCase "the auxiliary fonts are scaled and rounded as SDL loads them" $
@@ -192,7 +200,6 @@ fontsUnitTests = testGroup "fontsUnitTests"
                                          ["--allFontsScale=" ++ d])
   fileAndSize ChosenFont{..} = (cfFile, cfSize)
   mapFont = fmap (fileAndSize . cfMap) . resolveFonts
-  scalableMap = fmap (fileAndSize . cfMap) . resolveScalableFonts
   auxiliary = fmap (fmap (\(p, b, m) -> map fileAndSize [p, b, m])
                     . cfAuxiliary) . resolveFonts
   withFontset fs o = o {sfontsets = [("set", fs)]}

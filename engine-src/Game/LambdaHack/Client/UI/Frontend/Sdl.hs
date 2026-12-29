@@ -13,8 +13,8 @@ import Prelude ()
 import Game.LambdaHack.Core.Prelude
 
 import           Control.Concurrent
-import qualified Control.Exception as Ex
 import           Control.Exception (bracket)
+import qualified Control.Exception as Ex
 import qualified Data.Char as Char
 import qualified Data.EnumMap.Strict as EM
 import           Data.IORef
@@ -203,9 +203,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
          , sboldFont
          , smonoFont
          )
-     measureScalableMapFont = do
-       chosenFont <- either die return $
-         resolveScalableMapFont soptions
+     measureScalableMapFont chosenFont =
        bracket
          (loadFont chosenFont)
          (TTF.free . fst)
@@ -268,19 +266,20 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
   (finalFonts, fontsReloaded) <-
     if not fullscreen
     then return (initialFonts, False)
-    else case resolveScalableMapFont soptions of
-      Left "No scalable map font defined" ->
-        return (initialFonts, False)
-      Left err -> die err
-      Right _ -> do
-        baseCellSize <- measureScalableMapFont
-        let fontScale =
-              calculateFontScale
-                (rheight coscreen, rwidth coscreen)
-                (baseCellSize, baseCellSize)
-                (outputH, outputW)
-        fonts <- loadFonts resolveScalableFonts soptions (Just fontScale)
-        return (fonts, True)
+    else do
+      scalableMapFont <- either die return $
+        resolveScalableMapFont soptions
+      case scalableMapFont of
+        Nothing -> return (initialFonts, False)
+        Just chosenFont -> do
+          baseCellSize <- measureScalableMapFont chosenFont
+          let fontScale =
+                calculateFontScale
+                  (rheight coscreen, rwidth coscreen)
+                  (baseCellSize, baseCellSize)
+                  (outputH, outputW)
+          fonts <- loadFonts resolveFonts soptions (Just fontScale)
+          return (fonts, True)
   let (squareFont, squareFontSize, mapFontIsBitmap,
        spropFont, sboldFont, smonoFont) = finalFonts
       halfSize = squareFontSize `div` 2
