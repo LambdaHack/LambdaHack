@@ -127,7 +127,6 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
  SDL.logSetAllPriority $ toEnum $ fromMaybe 5 slogPriority
  TTF.initialize
  let title = T.pack $ fromJust stitle
- -- Unlike @error@, @die@ does not move savefiles aside.
      -- If some auxiliary fonts are equal and at the same size, this wastefully
      -- opens them many times. However, native builds are efficient enough
      -- and slow machines should use the most frugal case (only square font)
@@ -181,8 +180,9 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
      setHintMode sdlFont HintingLight = TTF.setHinting sdlFont TTF.Light
 
      -- Unlike @error@, @die@ does not move savefiles aside.
-     loadFonts resolve options fontScale = do
-       ChosenFonts{..} <- either die return $ resolve (options { sallFontsScale = fontScale })
+     loadFonts options fontScale = do
+       ChosenFonts{..} <- either die return $
+         resolveFonts (options { sallFontsScale = fontScale })
 
        (squareFont, squareFontSize) <- loadFont cfMap
        let mapFontIsBitmap = cfIsBitmap cfMap
@@ -210,7 +210,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
          $ \(_, cellSize) ->
              return $ 2 * (cellSize `div` 2)
 
- initialFonts <- loadFonts resolveFonts soptions sallFontsScale
+ initialFonts <- loadFonts soptions sallFontsScale
  let (initialSquareFont, initialSquareFontSize, _,
       initialPropFont, initialBoldFont, initialMonoFont) = initialFonts
      initialHalfSize = initialSquareFontSize `div` 2
@@ -278,7 +278,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
                   (rheight coscreen, rwidth coscreen)
                   (baseCellSize, baseCellSize)
                   (outputH, outputW)
-          fonts <- loadFonts resolveFonts soptions (Just fontScale)
+          fonts <- loadFonts soptions (Just fontScale)
           return (fonts, True)
   let (squareFont, squareFontSize, mapFontIsBitmap,
        spropFont, sboldFont, smonoFont) = finalFonts
@@ -327,10 +327,9 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
         SDL.clear srenderer  -- clear the other half of the double buffer?
         SDL.present srenderer
   clearScreen
-  let textureSize = if fullscreen then finalScreenV2 else screenV2
   let initTexture = do
         texture <- SDL.createTexture srenderer SDL.ARGB8888
-                                     SDL.TextureAccessTarget textureSize
+                                      SDL.TextureAccessTarget finalScreenV2
         SDL.rendererRenderTarget srenderer SDL.$= Just texture
         SDL.rendererDrawBlendMode srenderer SDL.$= SDL.BlendNone
         SDL.rendererDrawColor srenderer SDL.$= blackRGBA

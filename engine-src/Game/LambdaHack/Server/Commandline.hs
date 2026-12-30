@@ -286,7 +286,8 @@ allFontsScaleP = optional $
   option (auto >>= verifyScale)
          (  long "allFontsScale"
          <> metavar "D"
-         <> help "Scale all fonts by D in windowed mode and the WebAssembly frontend" )
+         <> help ("Scale all fonts by D in windowed mode and WebAssembly;"
+                  ++ " in ModeChange it selects the video mode") )
   where
     verifyScale d =
       if d > 0 && not (isInfinite d)

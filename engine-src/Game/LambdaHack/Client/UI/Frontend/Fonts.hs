@@ -57,11 +57,7 @@ data ChosenFonts = ChosenFonts
 -- reached: @applyUIOptions@ always chooses a fontset and a scale, and
 -- 'validateFonts' reports the config file's bugs at its load.
 resolveFonts :: ClientOptions -> Either String ChosenFonts
-resolveFonts = resolveFontsWithBitmap True
-
-resolveFontsWithBitmap :: Bool -> ClientOptions -> Either String ChosenFonts
-resolveFontsWithBitmap allowBitmap
-  ClientOptions{schosenFontset, sfontsets, sfonts, sallFontsScale} = do
+resolveFonts ClientOptions{schosenFontset, sfontsets, sfonts, sallFontsScale} = do
   fontsetID <- maybe (Left "No fontset chosen") Right schosenFontset
   fontset <- maybe (Left $ T.unpack $ "No fontset" <+> quote fontsetID
                                       <+> "is defined in the config file.")
@@ -85,7 +81,7 @@ resolveFontsWithBitmap allowBitmap
       noMapFont = "Neither bitmap nor scalable map font defined"
                   `showFailure` fontsetID
   cfMap <-
-    if allowBitmap && scale == 1.0
+    if scale == 1.0
     then lookupFont (fontMapBitmap fontset) >>= \case
       Just font -> Right font
       Nothing -> scalable >>= maybe (Left noMapFont) Right

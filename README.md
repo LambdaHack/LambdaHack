@@ -109,12 +109,12 @@ option `chosenFontset` governs not only the main game map font, but also
 the shape of the rectangular fonts, if any, in which longer texts are overlaid
 over the map.
 
-In SDL fullscreen modes, the game automatically scales the scalable map
-font to fit the available screen resolution. You don't need to adjust
-`allFontsScale` for fullscreen. In windowed mode, `allFontsScale` still
-controls the font size and window size. On retina displays in OS X, the
-operating system may scale the screen as a whole, softening letter edges
-that should rather be pixel-perfect and crisp.
+For high resolution displays, `allFontsScale` needs to be set, e.g., to 3
+for 4K displays, or the letters may be too small. In fullscreen, all fonts
+are scaled automatically to fit the screen, so there is no need to set it,
+except that with `ModeChange` it still determines the video mode requested.
+On retina displays in OS X, the screen may be automatically scaled as a
+whole, softening letter edges that should rather be pixel-perfect and crisp.
 
 If you don't have a numeric keypad, you can use the left-hand movement key setup
 (axwdqezc) or Vi editor keys (aka roguelike keys) or mouse. If numeric keypad
