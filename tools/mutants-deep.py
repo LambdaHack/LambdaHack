@@ -461,12 +461,12 @@ MUTANTS = [
      'fontMapBitmap = "8x8xBitmap", ', 'fontMapBitmap = "8x8xBitmapX", ',
      tasty('test', '$NF == "validateFonts finds no offence in the shipped'
                    ' config"')),
-    # The picture allowed a pixel over the output at any scale and no unit of
-    # the logical size: the one SDL3 rounds up is taken to exceed it.
-    ('fonts: the fullscreen picture allowed no more than a pixel over',
+    # The picture allowed to be a pixel wider than the output.
+    ('fonts: the fullscreen picture allowed a pixel over',
      '../engine-src/Game/LambdaHack/Client/UI/Frontend/Fonts.hs',
-     '     | drawnW > intToDouble outputW + max 1 scaleX\n',
-     '     | drawnW > intToDouble outputW + 1\n', tasty('test', 'rounded up')),
+     '     | drawnW > intToDouble outputW || drawnH',
+     '     | drawnW > intToDouble outputW + 1 || drawnH',
+     tasty('test', 'a pixel over the output exceeds it')),
     # Monospace text one column wider, which only the multi-font setup lays text
     # out in: the multi-font goldens of help, history and the item's description
     # fail, every single-font one standing.

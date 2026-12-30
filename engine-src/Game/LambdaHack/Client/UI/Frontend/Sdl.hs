@@ -300,9 +300,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
         drawn = ( intToDouble (fromEnum viewW) * realToFrac scaleX
                 , intToDouble (fromEnum viewH) * realToFrac scaleY )
         offences = validateFullscreenFit (rwidth coscreen, rheight coscreen)
-                                         scalableMapFont
-                                         (realToFrac scaleX, realToFrac scaleY)
-                                         drawn
+                                         scalableMapFont drawn
                                          (outputW, outputH)
         -- Asserted only in a benchmark, which the smokes play: sdl2-compat,
         -- the SDL2 interface to SDL3, reports a scale of 1 in some versions
