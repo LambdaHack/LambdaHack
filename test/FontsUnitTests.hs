@@ -69,6 +69,8 @@ fontsUnitTests = testGroup "fontsUnitTests"
         @? "resolved"
   , testCase "fullscreen font scale is limited by the tighter dimension" $
       calculateFontScale (24, 80) (16, 16) (1080, 1920) @?= 1.5
+  , testCase "fullscreen font scale is rounded down to a cell that fits" $
+     calculateFontScale (24, 80) (16, 16) (1152, 2048) @?= 1.5
   , testCase "the auxiliary fonts are scaled and rounded as SDL loads them" $
       auxiliary options {sallFontsScale = Just 1.5}
         @?= Right (Just [("p.ttf", 21), ("pb.ttf", 21), ("m.ttf", 16)])

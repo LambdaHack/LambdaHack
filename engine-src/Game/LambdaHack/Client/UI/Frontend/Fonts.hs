@@ -265,11 +265,13 @@ resolveScalableMapFont ClientOptions{schosenFontset, sfontsets, sfonts} = do
 
 -- | Calculate the largest uniform font scale that allows the entire
 -- game grid to fit within the available screen resolution.
--- The returned scale is not rounded. All dimensions must be positive.
+-- The returned scale is rounded down to an even cell size.
+-- All dimensions must be positive.
 calculateFontScale :: (Int, Int) -> (Int, Int) -> (Int, Int) -> Double
 calculateFontScale (nRows, nCols) (fontCellHeight, fontCellWidth)
                    (screenHeight, screenWidth) =
-  min scaleByWidth scaleByHeight
+  min (fitScale scaleByWidth fontCellWidth)
+      (fitScale scaleByHeight fontCellHeight)
  where
   scaleByWidth =
     intToDouble screenWidth
@@ -277,6 +279,9 @@ calculateFontScale (nRows, nCols) (fontCellHeight, fontCellWidth)
   scaleByHeight =
     intToDouble screenHeight
       / (intToDouble nRows * intToDouble fontCellHeight)
+  fitScale scale cellSize =
+    intToDouble (2 * floor (scale * intToDouble cellSize / 2))
+      / intToDouble cellSize
 
 -- | Whether the chosen fontset names auxiliary fonts, read off the fontset
 -- alone. The UI asks at every frame, and a frontend that draws with fonts
