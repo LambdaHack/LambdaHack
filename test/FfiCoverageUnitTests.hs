@@ -44,10 +44,10 @@ import           GHC.Wasm.Prim (JSString (..), fromJSString, toJSString)
 import qualified Data.ByteString.Char8 as BS
 import           GHC.IO.Encoding (getLocaleEncoding, setLocaleEncoding)
 #ifndef mingw32_HOST_OS
-import           System.Directory (createFileLink, listDirectory)
+import System.Directory (createFileLink, listDirectory)
 #endif
-import           System.IO (mkTextEncoding)
-import           System.Process (spawnProcess, terminateProcess, waitForProcess)
+import System.IO (mkTextEncoding)
+import System.Process (spawnProcess, terminateProcess, waitForProcess)
 #endif
 
 #ifdef USE_WASM
