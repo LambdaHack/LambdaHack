@@ -7,6 +7,7 @@
 module Game.LambdaHack.Client.UI.Frontend.Fonts
   ( ChosenFont(..), cfIsBitmap, ChosenFonts(..), resolveFonts
   , hasAuxiliaryFonts, validateFonts, validateFullscreenFit, fontKind
+  , resolveScalableMapFont, calculateFontScale
   ) where
 
 import Prelude ()
@@ -56,8 +57,7 @@ data ChosenFonts = ChosenFonts
 -- reached: @applyUIOptions@ always chooses a fontset and a scale, and
 -- 'validateFonts' reports the config file's bugs at its load.
 resolveFonts :: ClientOptions -> Either String ChosenFonts
-resolveFonts ClientOptions{schosenFontset, sfontsets, sfonts, sallFontsScale} =
- do
+resolveFonts ClientOptions{schosenFontset, sfontsets, sfonts, sallFontsScale} = do
   fontsetID <- maybe (Left "No fontset chosen") Right schosenFontset
   fontset <- maybe (Left $ T.unpack $ "No fontset" <+> quote fontsetID
                                       <+> "is defined in the config file.")
@@ -233,6 +233,51 @@ showScale d = let s = T.pack $ showFFloat Nothing d ""
 showPixels :: Double -> Text
 showPixels d = let s = T.pack $ showFFloat (Just 1) d ""
                in fromMaybe s $ T.stripSuffix ".0" s
+
+-- | Resolve the chosen fontset's scalable map font, independently of
+-- allFontsScale and any bitmap map font it may also define.
+resolveScalableMapFont
+  :: ClientOptions -> Either String (Maybe ChosenFont)
+resolveScalableMapFont ClientOptions{schosenFontset, sfontsets, sfonts} = do
+  fontsetID <- maybe (Left "No fontset chosen") Right schosenFontset
+  fontset <- maybe (Left $ "Fontset not defined in config file"
+                            `showFailure` fontsetID)
+                   Right
+                   (lookup fontsetID sfontsets)
+  let fontName = fontMapScalable fontset
+  if T.null fontName
+  then return Nothing
+  else do
+    definition <- maybe
+      (Left $ "Font not defined in config file" `showFailure` fontName)
+      Right
+      (lookup fontName sfonts)
+    case definition of
+      FontMapScalable fname size _ _ ->
+        return $ Just $ ChosenFont definition fname size fontName
+      _ ->
+        Left $ "Selected scalable map font is not scalable"
+               `showFailure` fontName
+
+-- | Calculate the largest uniform font scale that allows the entire
+-- game grid to fit within the available screen resolution.
+-- The returned scale is rounded down to an even cell size.
+-- All dimensions must be positive.
+calculateFontScale :: (Int, Int) -> (Int, Int) -> (Int, Int) -> Double
+calculateFontScale (nRows, nCols) (fontCellHeight, fontCellWidth)
+                   (screenHeight, screenWidth) =
+  min (fitScale scaleByWidth fontCellWidth)
+      (fitScale scaleByHeight fontCellHeight)
+ where
+  scaleByWidth =
+    intToDouble screenWidth
+      / (intToDouble nCols * intToDouble fontCellWidth)
+  scaleByHeight =
+    intToDouble screenHeight
+      / (intToDouble nRows * intToDouble fontCellHeight)
+  fitScale scale cellSize =
+    intToDouble (2 * floor (scale * intToDouble cellSize / 2))
+      / intToDouble cellSize
 
 -- | Whether the chosen fontset names auxiliary fonts, read off the fontset
 -- alone. The UI asks at every frame, and a frontend that draws with fonts

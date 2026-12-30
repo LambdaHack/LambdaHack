@@ -43,9 +43,11 @@ import           GHC.Wasm.Prim (JSString (..), fromJSString, toJSString)
 #else
 import qualified Data.ByteString.Char8 as BS
 import           GHC.IO.Encoding (getLocaleEncoding, setLocaleEncoding)
-import           System.Directory (createFileLink, listDirectory)
-import           System.IO (mkTextEncoding)
-import           System.Process (spawnProcess, terminateProcess, waitForProcess)
+#ifndef mingw32_HOST_OS
+import System.Directory (createFileLink, listDirectory)
+#endif
+import System.IO (mkTextEncoding)
+import System.Process (spawnProcess, terminateProcess, waitForProcess)
 #endif
 
 #ifdef USE_WASM
@@ -186,6 +188,7 @@ nativeFileTests =
         case r of
           Left (_ :: Ex.SomeException) -> return ()
           Right _ -> assertFailure "a save with a wrong checksum was decoded"
+#ifndef mingw32_HOST_OS
   , testCase "encodeEOF leaves no temporary file on a full disk" $
       withScratch $ \path -> do
         createFileLink "/dev/full" $ path "full.tmp"
@@ -194,6 +197,7 @@ nativeFileTests =
         let noise = take 100000 $ iterate (\n -> n * 75 `mod` 65537) 1 :: [Int]
         failsWithIO $ File.encodeEOF (path "full") version noise
         listDirectory (path "") >>= (@?= [])
+#endif
   , testCase "withLockFile runs nothing while the lock is held, then runs" $
       withScratch $ \path -> do
         let lock :: IO a -> IO (Maybe a)

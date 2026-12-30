@@ -13,6 +13,7 @@ import Prelude ()
 import Game.LambdaHack.Core.Prelude
 
 import           Control.Concurrent
+import           Control.Exception (bracket)
 import qualified Control.Exception as Ex
 import qualified Data.Char as Char
 import qualified Data.EnumMap.Strict as EM
@@ -126,8 +127,6 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
  SDL.logSetAllPriority $ toEnum $ fromMaybe 5 slogPriority
  TTF.initialize
  let title = T.pack $ fromJust stitle
- -- Unlike @error@, @die@ does not move savefiles aside.
- ChosenFonts{..} <- either die return $ resolveFonts soptions
      -- If some auxiliary fonts are equal and at the same size, this wastefully
      -- opens them many times. However, native builds are efficient enough
      -- and slow machines should use the most frugal case (only square font)
@@ -179,27 +178,52 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
          else TTF.load fontFileName fontSize
      setHintMode _ HintingHeavy = return ()  -- default
      setHintMode sdlFont HintingLight = TTF.setHinting sdlFont TTF.Light
- (squareFont, squareFontSize) <- loadFont cfMap
- let mapFontIsBitmap = cfIsBitmap cfMap
-     halfSize = squareFontSize `div` 2
-     boxSize = 2 * halfSize  -- map font determines cell size for all others
- -- Real size of these fonts ignored.
- (spropFont, sboldFont, smonoFont) <- case cfAuxiliary of
-   Nothing -> return (Nothing, Nothing, Nothing)
-   Just (prop, bold, mono) -> do
-     propFont <- fst <$> loadFont prop
-     boldFont <- fst <$> loadFont bold
-     monoFont <- fst <$> loadFont mono
-     return (Just propFont, Just boldFont, Just monoFont)
+
+     -- Unlike @error@, @die@ does not move savefiles aside.
+     loadFonts options fontScale = do
+       ChosenFonts{..} <- either die return $
+         resolveFonts (options { sallFontsScale = fontScale })
+
+       (squareFont, squareFontSize) <- loadFont cfMap
+       let mapFontIsBitmap = cfIsBitmap cfMap
+       -- Real size of these fonts ignored.
+       (spropFont, sboldFont, smonoFont) <- case cfAuxiliary of
+         Nothing -> return (Nothing, Nothing, Nothing)
+         Just (prop, bold, mono) -> do
+           propFont <- fst <$> loadFont prop
+           boldFont <- fst <$> loadFont bold
+           monoFont <- fst <$> loadFont mono
+           return (Just propFont, Just boldFont, Just monoFont)
+
+       return
+         ( squareFont
+         , squareFontSize
+         , mapFontIsBitmap
+         , spropFont
+         , sboldFont
+         , smonoFont
+         )
+     measureScalableMapFont chosenFont =
+       bracket
+         (loadFont chosenFont)
+         (TTF.free . fst)
+         $ \(_, cellSize) ->
+             return $ 2 * (cellSize `div` 2)
+
+ initialFonts <- loadFonts soptions sallFontsScale
+ let (initialSquareFont, initialSquareFontSize, _,
+      initialPropFont, initialBoldFont, initialMonoFont) = initialFonts
+     initialHalfSize = initialSquareFontSize `div` 2
+     initialBoxSize = 2 * initialHalfSize
  -- The hacky log priority 0 tells SDL frontend to init and quit at once,
  -- for testing on CIs without graphics access.
  if slogPriority == Just 0 then do
   rf <- createRawFrontend coscreen (\_ -> return ()) (return ())
   putMVar rfMVar rf
-  maybe (return ()) TTF.free spropFont
-  maybe (return ()) TTF.free sboldFont
-  maybe (return ()) TTF.free smonoFont
-  TTF.free squareFont
+  maybe (return ()) TTF.free initialPropFont
+  maybe (return ()) TTF.free initialBoldFont
+  maybe (return ()) TTF.free initialMonoFont
+  TTF.free initialSquareFont
   TTF.quit
   SDL.quit
  else do
@@ -218,8 +242,8 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
 --    throwIfNull "SDL.Input.Mouse.createSystemCursor" "SDL_createSystemCursor"
 --    $ Raw.createSystemCursor Raw.SDL_SYSTEM_CURSOR_CROSSHAIR
 --  SDL.activeCursor SDL.$= unsafeCoerce xhairCursor
-  let screenV2 = SDL.V2 (toEnum $ rwidth coscreen * boxSize)
-                        (toEnum $ rheight coscreen * boxSize)
+  let screenV2 = SDL.V2 (toEnum $ rwidth coscreen * initialBoxSize)
+                        (toEnum $ rheight coscreen * initialBoxSize)
       windowConfig = SDL.defaultWindow
         { SDL.windowInitialSize = screenV2
         , SDL.windowMode = case fromMaybe NotFullscreen sfullscreenMode of
@@ -237,13 +261,36 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
         }
   swindow <- SDL.createWindow title windowConfig
   srenderer <- SDL.createRenderer swindow (-1) rendererConfig
-  unless (fromMaybe NotFullscreen sfullscreenMode == NotFullscreen) $ do
-    -- This is essential to preserve game map aspect ratio in fullscreen, etc.,
-    -- if the aspect ratios of video mode and game map view don't match.
-    SDL.rendererLogicalSize srenderer SDL.$= Just screenV2
-    -- The picture SDL now draws, read off SDL's own viewport and scale,
-    -- checked against the output by 'validateFullscreenFit'.
-    (outputW, outputH) <- (fromEnum *** fromEnum) <$> outputSize srenderer
+  (outputW, outputH) <- (fromEnum *** fromEnum) <$> outputSize srenderer
+  let fullscreen = fromMaybe NotFullscreen sfullscreenMode /= NotFullscreen
+  (finalFonts, fontsReloaded) <-
+    if not fullscreen
+    then return (initialFonts, False)
+    else do
+      scalableMapFont <- either die return $
+        resolveScalableMapFont soptions
+      case scalableMapFont of
+        Nothing -> return (initialFonts, False)
+        Just chosenFont -> do
+          baseCellSize <- measureScalableMapFont chosenFont
+          let fontScale =
+                calculateFontScale
+                  (rheight coscreen, rwidth coscreen)
+                  (baseCellSize, baseCellSize)
+                  (outputH, outputW)
+          fonts <- loadFonts soptions (Just fontScale)
+          return (fonts, True)
+  let (squareFont, squareFontSize, mapFontIsBitmap,
+       spropFont, sboldFont, smonoFont) = finalFonts
+      halfSize = squareFontSize `div` 2
+      boxSize = 2 * halfSize
+      finalScreenV2 =
+        SDL.V2 (toEnum $ rwidth coscreen * boxSize)
+               (toEnum $ rheight coscreen * boxSize)
+  when fullscreen $ do
+    SDL.rendererLogicalSize srenderer SDL.$= Just finalScreenV2
+    SDL.rendererIntegerScale srenderer SDL.$= True
+    -- Check the picture SDL now draws against the renderer output.
     Just viewport@(SDL.Rectangle _ (SDL.V2 viewW viewH)) <-
       SDL.get $ SDL.rendererViewport srenderer
     scale@(SDL.V2 scaleX scaleY) <- SDL.get $ SDL.rendererScale srenderer
@@ -265,6 +312,11 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
                       `swith` (offences, (outputW, outputH), viewport, scale))
                      ()
     T.hPutStr stdout $ T.unlines offences
+  when fontsReloaded $ do
+    maybe (return ()) TTF.free initialPropFont
+    maybe (return ()) TTF.free initialBoldFont
+    maybe (return ()) TTF.free initialMonoFont
+    TTF.free initialSquareFont
   let clearScreen = do
         -- Display black screen ASAP to hide any garbage. This is also needed
         -- to clear trash on the margins in fullscreen. No idea why the double
@@ -277,7 +329,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
   clearScreen
   let initTexture = do
         texture <- SDL.createTexture srenderer SDL.ARGB8888
-                                     SDL.TextureAccessTarget screenV2
+                                      SDL.TextureAccessTarget finalScreenV2
         SDL.rendererRenderTarget srenderer SDL.$= Just texture
         SDL.rendererDrawBlendMode srenderer SDL.$= SDL.BlendNone
         SDL.rendererDrawColor srenderer SDL.$= blackRGBA
