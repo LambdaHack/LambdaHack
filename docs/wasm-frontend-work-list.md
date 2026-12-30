@@ -130,7 +130,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | R5 | performance pass | exploratory | 2.5, 3.3; R4 + 3.1 for the browser-side instrument | landed -- 056a82eed |
 | R5c | the wasm game-logic tax: where the reactor's 7x of native's time goes, and a fix for what is worth fixing | exploratory | R5 | landed -- 1c2a7eadb |
 | R6 | screenshot/overlay coherence | small | 1.2, 2.2 | retired -- B.10 |
-| R7 | pixel-perfect bitmap map fonts on the canvas, scaled whole by integers, the scalable font only off `allFontsScale` 1.0 | medium | 0.4; 1.5 for the scale; R4 for a player-chosen fontset; R10 | not applied |
+| R7 | pixel-perfect bitmap map fonts on the canvas, scaled whole by integers, the scalable font only off `allFontsScale` 1.0 | medium | 0.4; 1.5 for the scale; R4 for a player-chosen fontset; R10; R18 for the scale in fullscreen | not applied |
 | R8 | the LambdaHack issue #281 workaround retired: no black ring around a cell without a coloured highlight | small | 0.2, 2.2 | landed -- d474dc271 |
 | R9 | German keyboards: a cheap way to play comfortably on QWERTZ, by key config, engine or help texts | exploratory | 2.5 (parity); R4 for a preset picked in the browser | not applied |
 | R10 | a pixel-exact outline map font regenerated from the `.bdf`, and the map font chosen by scale in both frontends: the `.bdf`'s pixels at 1:1 and every n:1, `16x16xw.woff` at the other scales | medium | 2.5 | not applied |
@@ -141,6 +141,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | R15 | a frame and its overlays crossing the FFI in one call, not in two that each JS host joins again | small | 2.3 for the two calls; 2.4 for the overlays the page gate counts; 0.3 for the stubs, the coverage case and the reactor driver | not applied |
 | R16 | the reactor the page loads: its function names stripped and `wasm-opt`'s size and speed settings measured; and V8's wasm inlining set in our runs under node as default Chrome sets it | small | R5c, whose profiling comes first | not applied |
 | R17 | the save's compression off the page's thread, and periodic autosave back on in the browser if under the 100ms bar | medium | R1; 0.3 for a test driver that settles an async import | not applied |
+| R18 | the page's canvas laid out in fullscreen at the scale SDL2 fits its fonts by, every font at the size it is shown at, in place of 1.3's transform | medium | 1.3; 1.5 for the scale | not applied |
 | capability constants | named constants in place of behavioral CPP | --- | --- | not applied |
 | sum-typed selection | one frontend field replacing four `Bool`s | mechanical, moderate churn | --- | not applied |
 | RawFrontend contract | haddock contract, tasty harness, add-a-frontend checklist | medium | haddock and checklist: nothing; native harness after 0.1, which creates its module; wasm case with 0.3 | not applied |
@@ -345,8 +346,8 @@ Parity work stays in one checkout.
 ## Items
 
 Each item's design and rulings are in the record, under the same heading, R5c's,
-R8's, R9's, R10's, R11's, R12's, R13's, R14's, R15's, R16's and R17's
-under B.21, B.12, B.13, B.15, B.16, B.17, B.18, B.19, B.20, B.22 and B.23,
+R8's, R9's, R10's, R11's, R12's, R13's, R14's, R15's, R16's, R17's and R18's
+under B.21, B.12, B.13, B.15, B.16, B.17, B.18, B.19, B.20, B.22, B.23 and B.24,
 and 1.7's and 1.8's at Appendix C's gaps (2) and (3), with their rulings
 in the Log; what is here is how it lands.
 
@@ -1680,9 +1681,8 @@ from the atlas at `allFontsScale` 1.0, the canvas scaled whole by integers,
 and from the outline font otherwise, `make build-ts` copying the atlas beside
 the woff; (3) the outcome line and the ledger flip, for R7a. R7b, ruled
 in the record, takes no commit here: it follows R7a's landing as a change
-of the font choice alone. LambdaHack issue #249's SDL2 change, landed
-as `3c985d6fb`, adds to (2) the record's ruling of 2026-11-24, the outline font
-laid out at the fullscreen fit, and re-cuts Owns and Done by it.
+of the font choice alone. In fullscreen, `allFontsScale` reads here as the scale
+R18 lays the canvas out at.
 
 **Owns** --- `ts-src/src/terminal.ts`, `ts-src/src/terminal-core.ts`
 and its test, `ts-src/src/fullscreen.ts`, `Makefile` (the atlas copy
@@ -2067,6 +2067,45 @@ format changes with it, saves in lz-string's format then being no saves,
 by the ruling of 2026-12-03 against backward compatibility, and the stored size
 against the browsers' quota is measured again.
 
+**R18 --- The page's fullscreen laid out at SDL2's fit.** Design and ruling
+in the record, at B.24.
+
+**Split** --- three commits. (1) the fit and the size of each face at a scale,
+as pure functions in `ts-src/src/fullscreen-core.ts` that nothing consumes yet,
+pinned to `calculateFontScale` and to `resolveFonts`'s rounding by a table
+that a freshness case in `test/FontsUnitTests.hs` writes
+into `ts-src/src/generated/`, as 2.1's does for the proportional pen. (2)
+the startup payload carrying the auxiliary fonts' sizes unscaled, and the page
+laying its canvas out at the fit in fullscreen and at `allFontsScale`
+in a window, laid out anew where the viewport changes, every face at its size
+for the scale in use; 1.3's `fitScale`, its `--fit` property and its CSS
+transform go. (3) the page gate entering fullscreen in its Chromium leg,
+headless Firefox refusing it to a WebDriver click, and requiring the canvas
+to be shown at its own size in cells of the fit's, with a mutant
+in `tools/mutants-deep.py`; it carries the outcome line.
+
+**Owns** --- `ts-src/src/fullscreen-core.ts`, `ts-src/src/fullscreen.ts`
+and `ts-src/src/terminal.ts` with their tests, `ts-src/src/loader.ts`,
+`GameDefinition/index.html`,
+`engine-src/Game/LambdaHack/Client/UI/Frontend/Wasm.hs` and what `Fonts.hs` has
+to export for it, `test/FontsUnitTests.hs`, the table under a name the executing
+session mints, its `tools/doc-refs-allow.txt` entry added before the name
+is written anywhere, `LambdaHack.cabal` for its `extra-source-files` line,
+`ts-src/page-gate.mjs`, `tools/mutants-deep.py`
+and `docs/wasm-frontend-unified-plan.md`. R10, R11, R13 and R14 write
+`terminal.ts` too, so whichever lands first shapes the others' diffs.
+
+**Done** --- `native`, `ts`, `wasm`, `reactor`, `deploy`, `page`, `docs`, plus
+the page made fullscreen by its button under Xvfb, in Firefox and in Chromium,
+on the three fullscreen screens of `make smokeSdl`: the canvas shown at its own
+size, in cells of 24, 12 and 24 device pixels, and back at its first size once
+fullscreen is left.
+
+**Hands back** --- *display*: the page in fullscreen in Firefox, its text
+as sharp as in a window. The substitute is in **Done**.
+
+**Decide first** --- nothing; the ruling is the record's.
+
 ## Multi-frontend practices (adopted)
 
 **Capability constants instead of behavioral CPP.** Design and rulings
@@ -2404,7 +2443,7 @@ R3 GHCJS rip-out --- one code commit, after 2.5 (parity); Dom.hs/JSFile.hs stay
 R5 --- after 2.5 and 3.3, R5a after R4, measurement first
 R5c --- after R5; its profile on Mikolaj's answer to its Decide first
     (a), the rest on his ruling over the profile and (b)
-R7 --- after 0.4, 1.5 and R10; R7b after R7a
+R7 --- after 0.4, 1.5, R10 and R18; R7b after R7a
 R9 --- late: after 2.5 (parity), R9a's measurement first, R9b on Mikolaj's
     ruling
 R10 --- after 2.5, before R7, whose atlas may then serve the .fnt fonts alone
@@ -2417,6 +2456,7 @@ R15 --- its probe first, any time; its change on Mikolaj's answers to its
 R16 --- late: after R5c's profiling; its (2) on Mikolaj's ruling over (1)
 R17 --- after R1, and after 0.3's driver settles an async import; its (1)
     on Mikolaj's answer to its Decide first (a)
+R18 --- any time before R7, in either order with R10 to R14
 GHC 10 --- just before the last row lands: Mikolaj reminded to update the
     stock wasm toolchain and the tail-call one to GHC 10 (B.21)
 ```
