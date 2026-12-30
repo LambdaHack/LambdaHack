@@ -396,14 +396,19 @@ MUTANTS = [
     # A time bound shorter than the game.
     ('smokeNodeBench: a game past the time bound', '../Makefile',
      'NODEBENCHTIMEOUT=600\n', 'NODEBENCHTIMEOUT=0.1\n', SMOKE_NODE_BOUND),
-    # SDL's integer scale on in fullscreen, as PR #309 has it: the picture
-    # leaves the wider screen unfilled, and Sdl.hs's startup assertion ends
-    # the first fullscreen run.
-    ('smokeSdl: SDL fullscreen at whole-number scales',
+    # Fullscreen drawn in the fonts loaded for a window: the picture leaves
+    # the wider screen unfilled, and Sdl.hs's startup assertion ends the first
+    # fullscreen run.
+    ('smokeSdl: SDL fullscreen in the fonts of a window',
      '../engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs',
-     '    SDL.rendererLogicalSize srenderer SDL.$= Just screenV2\n',
-     '    SDL.rendererLogicalSize srenderer SDL.$= Just screenV2\n'
-     '    SDL.rendererIntegerScale srenderer SDL.$= True\n', SMOKE_SDL),
+     '    if not fullscreen\n', '    if True\n', SMOKE_SDL),
+    # The cell rounded to the nearest even size: the picture is wider than
+    # the last screen alone, and the same assertion ends the last run.
+    ('smokeSdl: SDL fullscreen in cells rounded to nearest',
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/Fonts.hs',
+     '    intToDouble (2 * floor (scale * intToDouble cellSize / 2))\n',
+     '    intToDouble (2 * round (scale * intToDouble cellSize / 2))\n',
+     SMOKE_SDL),
     # Sdl-03 put back: SDL's word that the picture was lost passed over.
     ('lost picture: the event passed over',
      '../engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs',

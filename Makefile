@@ -520,10 +520,11 @@ smokeANSI:
 # an earlier game's report pass for this one's. Xvfb needs /tmp/.X11-unix, which
 # the dev machine's /tmp lacks, and segfaults there in GLX init through NVIDIA's
 # EGL unless EGL is pinned to Mesa. The game plays windowed on xvfb-run's
-# default screen, then in fullscreen on a screen wider than the windowed picture
-# and on one narrower, where Sdl.hs's startup asserts that the picture fits its
-# output and fills it. The assertion's message is in ~/.LambdaHack/stderr.txt,
-# shown where a run fails and deleted first for the same reason.
+# default screen, then in fullscreen on a screen wider than the windowed
+# picture, on one narrower and on one where a cell rounded to the nearest size
+# is too wide, and Sdl.hs's startup asserts that the picture fits its output and
+# fills it. The assertion's message is in ~/.LambdaHack/stderr.txt, shown where
+# a run fails and deleted first for the same reason.
 MESAEGL=/usr/share/glvnd/egl_vendor.d/50_mesa.json
 smokeSdlRun=rm -f ~/.LambdaHack/stdout.txt ~/.LambdaHack/stderr.txt && $(if $(wildcard $(MESAEGL)),__EGL_VENDOR_LIBRARY_FILENAMES=$(MESAEGL)) LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a $(1) $$(cabal list-bin exe:LambdaHack) $(SMOKEOPTS) $(2) > /dev/null || { cat ~/.LambdaHack/stderr.txt; exit 1; }
 smokeSdl:
@@ -533,6 +534,8 @@ smokeSdl:
 	$(call smokeSdlRun,-s "-screen 0 1920x1080x24",--fullscreenMode BigBorderlessWindow)
 	$(call smokeFrames,~/.LambdaHack/stdout.txt)
 	$(call smokeSdlRun,-s "-screen 0 1024x768x24",--fullscreenMode BigBorderlessWindow)
+	$(call smokeFrames,~/.LambdaHack/stdout.txt)
+	$(call smokeSdlRun,-s "-screen 0 2048x1152x24",--fullscreenMode BigBorderlessWindow)
 	$(call smokeFrames,~/.LambdaHack/stdout.txt)
 
 # The game keeps its picture in textures it draws into, which SDL's default
