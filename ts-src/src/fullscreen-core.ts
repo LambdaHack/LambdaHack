@@ -1,8 +1,8 @@
-// Pure arithmetic for the fullscreen toggle: the scale that fits the fixed-size
-// cell grid to the viewport with its aspect ratio kept, the browser analogue
-// of SDL2's rendererLogicalSize letterboxing (Sdl.hs, the fullscreen branch
-// of startup); the page's CSS centres the scaled grid. No DOM; the wiring is
-// fullscreen.ts.
+// Pure arithmetic for the fullscreen toggle: the scale that fits the
+// fixed-size cell grid to the viewport with its aspect ratio kept. The page
+// resamples the grid by it, where SDL2 loads its fonts at the size that fits
+// (calculateFontScale in Fonts.hs); the page's CSS centres the scaled grid. No
+// DOM; the wiring is fullscreen.ts.
 
 /**
  * The uniform scale that fits a gridW x gridH box into a viewW x viewH

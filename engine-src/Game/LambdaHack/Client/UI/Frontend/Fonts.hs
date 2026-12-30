@@ -57,7 +57,10 @@ data ChosenFonts = ChosenFonts
 -- reached: @applyUIOptions@ always chooses a fontset and a scale, and
 -- 'validateFonts' reports the config file's bugs at its load.
 resolveFonts :: ClientOptions -> Either String ChosenFonts
-resolveFonts ClientOptions{schosenFontset, sfontsets, sfonts, sallFontsScale} = do
+resolveFonts ClientOptions{ schosenFontset
+                          , sfontsets
+                          , sfonts
+                          , sallFontsScale } = do
   fontsetID <- maybe (Left "No fontset chosen") Right schosenFontset
   fontset <- maybe (Left $ T.unpack $ "No fontset" <+> quote fontsetID
                                       <+> "is defined in the config file.")
@@ -235,13 +238,15 @@ showPixels d = let s = T.pack $ showFFloat (Just 1) d ""
                in fromMaybe s $ T.stripSuffix ".0" s
 
 -- | Resolve the chosen fontset's scalable map font, independently of
--- allFontsScale and any bitmap map font it may also define.
+-- allFontsScale and any bitmap map font it may also define. No refusal
+-- can be reached: SDL resolves the fontset by 'resolveFonts' first,
+-- and 'validateFonts' reports the config file's bugs at its load.
 resolveScalableMapFont
   :: ClientOptions -> Either String (Maybe ChosenFont)
 resolveScalableMapFont ClientOptions{schosenFontset, sfontsets, sfonts} = do
   fontsetID <- maybe (Left "No fontset chosen") Right schosenFontset
   fontset <- maybe (Left $ "Fontset not defined in config file"
-                            `showFailure` fontsetID)
+                           `showFailure` fontsetID)
                    Right
                    (lookup fontsetID sfontsets)
   let fontName = fontMapScalable fontset

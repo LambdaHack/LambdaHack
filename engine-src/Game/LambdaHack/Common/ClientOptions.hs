@@ -30,7 +30,8 @@ data ClientOptions = ClientOptions
   { schosenFontset    :: Maybe Text
       -- ^ Font set chosen by the player for the whole UI.
   , sallFontsScale    :: Maybe Double
-      -- ^ The scale applied to all fonts, resizing the whole UI.
+      -- ^ The scale applied to all fonts, resizing the whole UI, except
+      -- in SDL's fullscreen modes, where the fonts are scaled to fit the screen.
   , sfonts            :: [(Text, FontDefinition)]
       -- ^ Available fonts as defined in config file.
   , sfontsets         :: [(Text, FontSet)]

@@ -283,7 +283,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
   let (squareFont, squareFontSize, mapFontIsBitmap,
        spropFont, sboldFont, smonoFont) = finalFonts
       halfSize = squareFontSize `div` 2
-      boxSize = 2 * halfSize
+      boxSize = 2 * halfSize  -- map font determines cell size for all others
       finalScreenV2 =
         SDL.V2 (toEnum $ rwidth coscreen * boxSize)
                (toEnum $ rheight coscreen * boxSize)
@@ -329,7 +329,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
   clearScreen
   let initTexture = do
         texture <- SDL.createTexture srenderer SDL.ARGB8888
-                                      SDL.TextureAccessTarget finalScreenV2
+                                     SDL.TextureAccessTarget finalScreenV2
         SDL.rendererRenderTarget srenderer SDL.$= Just texture
         SDL.rendererDrawBlendMode srenderer SDL.$= SDL.BlendNone
         SDL.rendererDrawColor srenderer SDL.$= blackRGBA

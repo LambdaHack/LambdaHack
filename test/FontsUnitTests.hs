@@ -70,7 +70,7 @@ fontsUnitTests = testGroup "fontsUnitTests"
   , testCase "fullscreen font scale is limited by the tighter dimension" $
       calculateFontScale (24, 80) (16, 16) (1080, 1920) @?= 1.5
   , testCase "fullscreen font scale is rounded down to a cell that fits" $
-     calculateFontScale (24, 80) (16, 16) (1152, 2048) @?= 1.5
+      calculateFontScale (24, 80) (16, 16) (1152, 2048) @?= 1.5
   , testCase "the auxiliary fonts are scaled and rounded as SDL loads them" $
       auxiliary options {sallFontsScale = Just 1.5}
         @?= Right (Just [("p.ttf", 21), ("pb.ttf", 21), ("m.ttf", 16)])
@@ -148,7 +148,7 @@ fontsUnitTests = testGroup "fontsUnitTests"
   -- its integer scale off, and at scale 1 with it on, as in PR #309.
   , testCase "validateFullscreenFit: scale 1.5 at 1920x1080 fills it" $
       -- Also the picture of the scalable font loaded for cells of 24, which
-      -- is what PR #309 meant to draw there.
+      -- is what fullscreen draws there.
       fullscreenFit True 1.5 (1920, 576) (1920, 1080) @?= []
   , testCase "validateFullscreenFit: scale 0.8 at 1024x768 fills it" $
       fullscreenFit True 0.8 (1279 * 0.8, 383 * 0.8) (1024, 768) @?= []
@@ -162,8 +162,8 @@ fontsUnitTests = testGroup "fontsUnitTests"
         @?= [ "The fullscreen picture, drawn at 1280x384 pixels, exceeds"
               <> " the output of 1024x768 pixels." ]
   -- A bitmap-only fontset, 8x8xb's cells of 10, at 1920x1080: letterboxed
-  -- at scale 2.4 it fills the output, and at PR #309's 2 it does not and is
-  -- exempt.
+  -- at scale 2.4 it would fill the output, and at 2, as SDL's integer scale
+  -- draws it, it does not and is exempt.
   , testCase "validateFullscreenFit: a bitmap-only fontset at 2.4 or 2 fits" $
       forM_ [2.4, 2] $ \scale ->
         fullscreenFit False scale (800 * scale, 240 * scale) (1920, 1080)
