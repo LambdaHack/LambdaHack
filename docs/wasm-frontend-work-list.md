@@ -1152,13 +1152,12 @@ it (`MonadClientUI.hs:= Frontend.supportsMultiFont`), and the new
 ANSI, Teletype, null and lazy alike, so a dispatch true only for `Sdl.hs`
 reproduces it exactly --- which is why (1) may land at any time. (2) the browser
 matching SDL exactly on a fontset that does not resolve: its startup dies
-with `resolveFonts`'s reason,
-as `Sdl.hs:ChosenFonts{..} <- either die return $ resolveFonts soptions` does,
-where before (2) it reports the reason and goes on with every text in the map
-font, so that `getFontSetup`, which resolves the fontset under the browser too
-once (3) lands, never meets one the startup let through; the test modules
-that start the browser frontend on `defClientOptions`, whose fontset does
-not resolve, each through its `startupUnderTest`
+with `resolveFonts`'s reason, as `Sdl.hs:ChosenFonts{..} <- either die return $`
+does, where before (2) it reports the reason and goes on with every text
+in the map font, so that `getFontSetup`, which resolves the fontset
+under the browser too once (3) lands, never meets one the startup let through;
+the test modules that start the browser frontend on `defClientOptions`, whose
+fontset does not resolve, each through its `startupUnderTest`
 (`FrontendContractUnitTests.hs:startupUnderTest coscreen = Wasm.startup coscreen`
 and
 `FfiCoverageUnitTests.hs:import FrontendContractUnitTests (smallScreen, startupUnderTest)`),
@@ -1681,10 +1680,9 @@ from the atlas at `allFontsScale` 1.0, the canvas scaled whole by integers,
 and from the outline font otherwise, `make build-ts` copying the atlas beside
 the woff; (3) the outcome line and the ledger flip, for R7a. R7b, ruled
 in the record, takes no commit here: it follows R7a's landing as a change
-of the font choice alone. LambdaHack issue #249's SDL2 change, once landed, adds
-to (2) the record's ruling of 2026-11-24, the outline font laid out
-at the fullscreen fit, and re-cuts Owns and Done by it; should R7 have landed
-first, that ruling is an item of its own.
+of the font choice alone. LambdaHack issue #249's SDL2 change, landed
+as `3c985d6fb`, adds to (2) the record's ruling of 2026-11-24, the outline font
+laid out at the fullscreen fit, and re-cuts Owns and Done by it.
 
 **Owns** --- `ts-src/src/terminal.ts`, `ts-src/src/terminal-core.ts`
 and its test, `ts-src/src/fullscreen.ts`, `Makefile` (the atlas copy

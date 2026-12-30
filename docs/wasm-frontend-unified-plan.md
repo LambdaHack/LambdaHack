@@ -757,6 +757,10 @@ only that the plan was written is one the next reader has to skip.
 - 2026-12-22 -- ruled by Mikolaj (R1's Rulings): a second instance of the game
   on the same saves refused, natively by a locked file and in the browser
   by a lock of the Web Locks API.
+- 2026-12-30 -- LambdaHack issue #249's SDL2 change landed (`3c985d6fb`, PR
+  #309): in its fullscreen modes SDL2 loads the fonts at the largest scale
+  at which the grid fits the screen, rounded down to an even cell, and scales
+  the frame by whole numbers alone, so R7's ruling of 2026-11-24 is in effect.
 
 ## Repo facts the plan builds on
 
@@ -1469,9 +1473,10 @@ one.*
 
 **Scaling is part of parity, not a nicety:** SDL fullscreen sets
 `rendererLogicalSize` so the whole frame scales up to fill the screen
-with aspect ratio preserved (`Sdl.hs:unless (fromMaybe NotFullscreen`); a bare
-`requestFullscreen()` would just center the fixed 16px grid in a sea of black.
-While fullscreen, scale `#screen` to fit --- e.g. a CSS
+with aspect ratio preserved
+([Sdl.hs#L240-L243](https://github.com/LambdaHack/LambdaHack/blob/8ea5dc0d4addf526c8dc30995be0694c2cbb6fc2/engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs#L240-L243));
+a bare `requestFullscreen()` would just center the fixed 16px grid in a sea
+of black. While fullscreen, scale `#screen` to fit --- e.g. a CSS
 `transform: scale(min(vw/gridW, vh/gridH))` computed
 on `fullscreenchange`/`resize` (transform keeps the DOM layout untouched;
 bitmap-font blur at non-integer scales is the same trade-off SDL's scaler
@@ -3297,47 +3302,46 @@ before it is written anywhere.
 **R7 --- Pixel-perfect bitmap map fonts.** The native build draws the map
 with the fontset's bitmap font whenever `allFontsScale` is 1.0 and
 with the scalable one otherwise (`Fonts.hs:if scale == 1.0`), and in fullscreen
-scales the whole frame to the display through `rendererLogicalSize`
-(`Sdl.hs:unless (fromMaybe NotFullscreen`), which README warns softens
-the square font's edges. Measured 2026-09-14: under Xvfb, with the `dejavu`
-fontset, whose bitmap slot is the `.bdf`, and `allFontsScale = 2.0` in the user
-config, the native build renders the outline woff at 32px, antialiased ---
-in the game's own `Ctrl+Shift+P` screenshot the lit map pixels form uniform 2x2
-blocks 44 percent of the time, where a doubled bitmap gives all of them ---
-and identically with `dejavuBold`, whose both slots were then the woff;
-the crisp doubled `.bdf` is not what SDL2 does today, only what it should,
-and this item brings it to the browser first. The browser has drawn the map only
-in the outline `16x16xw.woff`, because a `@font-face` reads the sfnt formats
-alone, TrueType, OpenType, WOFF and WOFF2, and neither BDF nor Windows FNT ---
-which is why that woff was made in 2019 from the same bitmap. A canvas draws
-images, so a bitmap font is a glyph atlas: decode the BDF, plain text, once ---
-at build time into a PNG and a codepoint table, committed and freshness-checked
-like 0.2's generated files --- and paint each cell with `drawImage` from it,
-which is what SDL2 does with the surfaces FreeType renders. Pixel-perfect
-under four rules. The backing store is in device pixels and every blit lands
-at integer device coordinates with image smoothing off, so a 16x16 tile occupies
-sixteen device pixels a side. Integer scales only, the largest that fits,
-the rest letterbox: a bitmap at 1.5x is a contradiction, and the letterbox
-is SDL2's own logical-size rule. A fractional `devicePixelRatio`, browser zoom
-at 1.25 or 1.5, is handled by working in device pixels throughout, the cell
-an integer number of them and the canvas's CSS size whatever that divides to,
-recomputed on zoom and resize, so the map sits on device pixels exactly and only
-the page around it is fractional. And fullscreen re-renders at the fitting
-integer scale rather than through 1.3's transform, which stays for the outline
-font, where resampling is what SDL2 does too. The `.fnt` files are Windows
-raster fonts FreeType reads for SDL2; Mikolaj converts them to BDF, so one
-decoder serves every bitmap font under `GameDefinition/fonts/`. Two stages. R7a
-follows SDL2's font choice and improves on its scaling: the bitmap whenever
-`allFontsScale` is 1.0 and the scalable font otherwise, and the canvas scaled
-as a whole by the largest integer factor that fits, pixel for pixel,
-under browser zoom and fullscreen alike, where SDL2's fullscreen scaling
-softens. R7b, later: keep the bitmap beyond that at every integer
-`allFontsScale`, where SDL2 takes the outline font today, and the outline font
-at every other factor. On the DOM route none of this was reachable at any price,
-a span having no way to hold a glyph bitmap. R10 (B.15) lands first and draws
-the `.bdf`'s pixels at every integer scale in both frontends with an outline
-font, which is R7b's choice, so what R7's atlas then draws is the work list's R7
-**Decide first**.
+puts the largest scale at which the grid fits the screen in place
+of `allFontsScale` (`Fonts.hs:calculateFontScale :: (Int, Int)`), since
+LambdaHack issue #249's SDL2 change. Measured 2026-09-14: under Xvfb,
+with the `dejavu` fontset, whose bitmap slot is the `.bdf`,
+and `allFontsScale = 2.0` in the user config, the native build renders
+the outline woff at 32px, antialiased --- in the game's own `Ctrl+Shift+P`
+screenshot the lit map pixels form uniform 2x2 blocks 44 percent of the time,
+where a doubled bitmap gives all of them --- and identically with `dejavuBold`,
+whose both slots were then the woff; the crisp doubled `.bdf` is not what SDL2
+does today, only what it should, and this item brings it to the browser first.
+The browser has drawn the map only in the outline `16x16xw.woff`, because
+a `@font-face` reads the sfnt formats alone, TrueType, OpenType, WOFF and WOFF2,
+and neither BDF nor Windows FNT --- which is why that woff was made in 2019
+from the same bitmap. A canvas draws images, so a bitmap font is a glyph atlas:
+decode the BDF, plain text, once --- at build time into a PNG and a codepoint
+table, committed and freshness-checked like 0.2's generated files --- and paint
+each cell with `drawImage` from it, which is what SDL2 does with the surfaces
+FreeType renders. Pixel-perfect under four rules. The backing store is in device
+pixels and every blit lands at integer device coordinates with image smoothing
+off, so a 16x16 tile occupies sixteen device pixels a side. Integer scales only,
+the largest that fits, the rest letterbox: a bitmap at 1.5x is a contradiction,
+and the letterbox is SDL2's own logical-size rule. A fractional
+`devicePixelRatio`, browser zoom at 1.25 or 1.5, is handled by working in device
+pixels throughout, the cell an integer number of them and the canvas's CSS size
+whatever that divides to, recomputed on zoom and resize, so the map sits
+on device pixels exactly and only the page around it is fractional.
+And fullscreen re-renders at the scale that fits rather than through 1.3's
+transform, the outline font too, by the ruling of 2026-11-24 below. The `.fnt`
+files are Windows raster fonts FreeType reads for SDL2; Mikolaj converts them
+to BDF, so one decoder serves every bitmap font under `GameDefinition/fonts/`.
+Two stages. R7a follows SDL2's font choice: the bitmap whenever the scale,
+`allFontsScale` in a window and the fitting one in fullscreen, is 1.0
+and the scalable font otherwise, and under browser zoom the canvas scaled
+as a whole by the largest integer factor that fits, pixel for pixel. R7b, later:
+keep the bitmap beyond that at every integer `allFontsScale`, where SDL2 takes
+the outline font today, and the outline font at every other factor. On the DOM
+route none of this was reachable at any price, a span having no way to hold
+a glyph bitmap. R10 (B.15) lands first and draws the `.bdf`'s pixels at every
+integer scale in both frontends with an outline font, which is R7b's choice,
+so what R7's atlas then draws is the work list's R7 **Decide first**.
 
 **Rulings** --- ruled 2026-10-20 by Mikolaj: R7b's criterion for crisper
 is the integer one, applied by arithmetic, with no side-by-side owed ---
@@ -3358,18 +3362,17 @@ faintly at 1:1, its hinting snapping most, and at 2:1 too, by the measurement
 above; the `.bdf` is crisp in SDL2. The page gate counts the browser's blends
 at 1:1 and 2:1 and fails on a tint, not on a blend, a tint being the subpixel
 antialiasing an opaque canvas gave every glyph until terminal-02's fix. Ruled
-2026-11-24 by Mikolaj, to take effect when LambdaHack issue #249's SDL2 change
-lands, under which SDL2 draws the fonts in its fullscreen modes at the largest
-scale at which the grid fits the screen's pixels rather than resampling
-the frame: the page then lays the canvas out in fullscreen at the same fit,
-the outline font included, instead of scaling it by 1.3's transform, which R7
-above keeps for the outline font because resampling is what SDL2 does too,
-a reason that change removes. The fit is one pure function beside
-`resolveFonts`, the browser's TypeScript copy pinned to it by a generated table
-as the proportional pen's is (2.1), and the startup payload carries
+2026-11-24 by Mikolaj, in effect since LambdaHack issue #249's SDL2 change
+landed on 2026-12-30 as `3c985d6fb`, under which SDL2 draws the fonts
+in its fullscreen modes at the largest scale at which the grid fits the screen's
+pixels rather than resampling the frame: the page lays the canvas out
+in fullscreen at the same fit, the outline font included, instead of scaling
+it by 1.3's transform, which R7 had kept for the outline font because resampling
+was what SDL2 did too. The fit is one pure function beside `resolveFonts`,
+`calculateFontScale`, the browser's TypeScript copy pinned to it by a generated
+table as the proportional pen's is (2.1), and the startup payload carries
 the auxiliary fonts' sizes unscaled, or the page rescales them by the fit's
-ratio to `allFontsScale`. Should R7 have landed first, this is an item
-of its own.
+ratio to `allFontsScale`.
 
 ## Multi-frontend practices (adopted)
 
