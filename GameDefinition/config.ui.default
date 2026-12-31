@@ -127,6 +127,19 @@ dejavuMono = FontSet {fontMapScalable = "16x16xwScalable", fontMapBitmap = "16x1
 ; E.g., uncomment to make all messages white:
 ; Msg = White
 
+[message_interrupts_running]
+; Prefixes of message class constructor names paired with True or False.
+; The first prefix that matches wins; unmatched classes keep their defaults.
+; E.g., uncomment to stop heard events from interrupting a run:
+; MsgHeard = False
+
+[message_disturbs_resting]
+; Same prefix matching for whether a message interrupts resting or a macro.
+; Without an entry here, most classes follow their running setting. The usual
+; exceptions are pointman swaps, item discovery and nearby-heard messages.
+; E.g., uncomment to allow item discovery to disturb resting:
+; MsgItemDiscovery = True
+
 [version]
 ; If an outdated config file mentions fonts that are not bundled with the game
 ; any more, the game crashes. To prevent that, one of the first three components

@@ -30,6 +30,7 @@ import           Game.LambdaHack.Client.State
 import           Game.LambdaHack.Client.UI.MonadClientUI
 import           Game.LambdaHack.Client.UI.Msg
 import           Game.LambdaHack.Client.UI.SessionUI
+import           Game.LambdaHack.Client.UI.UIOptions
 import           Game.LambdaHack.Common.Actor
 import           Game.LambdaHack.Common.ActorState
 import           Game.LambdaHack.Common.Faction
@@ -112,7 +113,10 @@ continueRunDir params = case params of
            , runMembers = aid : _
            , runInitial } -> do
     report <- getsSession $ newReport . shistory
-    let msgInterrupts = anyInReport interruptsRunning report
+    sUIOptions <- getsSession sUIOptions
+    let interruptOverrides = uMessageInterruptsRunning sUIOptions
+        msgInterrupts =
+          anyInReport (interruptsRunningWith interruptOverrides) report
     if msgInterrupts then return $ Left "message shown"
     else do
       cops@COps{coTileSpeedup} <- getsState scops

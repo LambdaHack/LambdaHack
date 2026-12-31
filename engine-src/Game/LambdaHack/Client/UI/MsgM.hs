@@ -41,7 +41,8 @@ msgAddDuplicate msgClass t = do
   let displayHints = fromMaybe curTutorial overrideTut
       msg = toMsgShared (uMessageColors sUIOptions) msgClass t
       (nusedHints, nhistory, duplicate) =
-        addToReport usedHints displayHints condInMelee history msg time
+        addToReport usedHints displayHints condInMelee
+                    (uMessageInterruptsRunning sUIOptions) history msg time
   unless smuteMessages $ do
     modifySession $ \sess -> sess {shistory = nhistory, susedHints = nusedHints}
     when sniffMessages $ clientPrintUI t
@@ -63,7 +64,8 @@ msgAddDistinct msgClass (t1, t2) = do
   let displayHints = fromMaybe curTutorial overrideTut
       msg = toMsgDistinct (uMessageColors sUIOptions) msgClass t1 t2
       (nusedHints, nhistory, _) =
-        addToReport usedHints displayHints condInMelee history msg time
+        addToReport usedHints displayHints condInMelee
+                    (uMessageInterruptsRunning sUIOptions) history msg time
   unless smuteMessages $ do
     modifySession $ \sess -> sess {shistory = nhistory, susedHints = nusedHints}
     when sniffMessages $ clientPrintUI t1

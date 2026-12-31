@@ -36,6 +36,7 @@ import           Game.LambdaHack.Client.UI.Overlay
 import           Game.LambdaHack.Client.UI.PointUI
 import           Game.LambdaHack.Client.UI.SessionUI
 import           Game.LambdaHack.Client.UI.Slideshow
+import           Game.LambdaHack.Client.UI.UIOptions
 import           Game.LambdaHack.Common.ActorState
 import           Game.LambdaHack.Common.ClientOptions
 import           Game.LambdaHack.Common.Faction
@@ -112,14 +113,18 @@ promptGetKey dm ovs onBlank frontKeyKeys = do
   report <- getsSession $ newReport . shistory
   sreqQueried <- getsSession sreqQueried
   macroFrame <- getsSession smacroFrame
-  let interrupted =
+  sUIOptions <- getsSession sUIOptions
+  let interruptOverrides = uMessageInterruptsRunning sUIOptions
+      disturbOverrides = uMessageDisturbsResting sUIOptions
+      interrupted =
         -- If server is not querying for request, then the key is needed due to
         -- a special event, not ordinary querying the player for command,
         -- so interrupt.
         not sreqQueried
         -- Any alarming message interupts macros, except when the macro
         -- displays help and ends, which is a helpful thing to do.
-        || (anyInReport disturbsResting report
+        || (anyInReport
+              (disturbsRestingWith interruptOverrides disturbOverrides) report
             && keyPending macroFrame /= KeyMacro [K.mkKM "F1"])
   km <- case keyPending macroFrame of
     KeyMacro (km : kms) | not interrupted

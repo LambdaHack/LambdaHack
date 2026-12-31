@@ -5,7 +5,8 @@ module Game.LambdaHack.Client.UI.Msg
     Msg, MsgShared, toMsgShared, toMsgDistinct
   , MsgClassShowAndSave(..), MsgClassShow(..), MsgClassSave(..)
   , MsgClassIgnore(..), MsgClassDistinct(..)
-  , MsgClass, interruptsRunning, disturbsResting
+  , MsgClass, interruptsRunning, interruptsRunningWith
+  , disturbsResting, disturbsRestingWith
     -- * Report
   , Report, nullVisibleReport, consReport, renderReport, anyInReport
     -- * History
@@ -268,14 +269,36 @@ interruptsRunning = \case
     MsgStatusWarning -> False
     _ -> True
 
+messageOverride :: [(String, Bool)] -> MsgClass -> Maybe Bool
+messageOverride prefixes msgClass =
+  snd <$> find ((`isPrefixOf` showSimpleMsgClass msgClass) . fst) prefixes
+
+-- | Running interruption with config-file prefix overrides. The first matching
+-- prefix wins and unmatched classes use 'interruptsRunning'.
+interruptsRunningWith :: [(String, Bool)] -> MsgClass -> Bool
+interruptsRunningWith prefixes msgClass =
+  fromMaybe (interruptsRunning msgClass) $ messageOverride prefixes msgClass
+
+restingException :: MsgClass -> Bool
+restingException = \case
+  MsgClassShowAndSave MsgPointmanSwap -> True  -- handled separately
+  MsgClassShowAndSave MsgItemDiscovery -> True  -- medium importance
+  MsgClassShowAndSave MsgHeardNearby -> True  -- handled separately
+  _ -> False
+
+-- | Resting disturbance with independent resting overrides. Without one,
+-- preserve the three exceptions and otherwise follow the running setting.
+disturbsRestingWith :: [(String, Bool)] -> [(String, Bool)] -> MsgClass -> Bool
+disturbsRestingWith interruptPrefixes disturbPrefixes msgClass =
+  case messageOverride disturbPrefixes msgClass of
+    Just disturb -> disturb
+    Nothing ->
+      if restingException msgClass
+      then False
+      else interruptsRunningWith interruptPrefixes msgClass
+
 disturbsResting :: MsgClass -> Bool
-disturbsResting = \case
-  MsgClassShowAndSave x -> case x of
-    MsgPointmanSwap -> False  -- handled separately
-    MsgItemDiscovery -> False  -- medium importance
-    MsgHeardNearby -> False  -- handled separately; no disturbance if old
-    _ -> interruptsRunning $ MsgClassShowAndSave x
-  msgClass -> interruptsRunning msgClass
+disturbsResting = disturbsRestingWith [] []
 
 scrapsRepeats :: MsgClass -> Bool
 scrapsRepeats = \case
@@ -530,9 +553,10 @@ scrapRepetition History{ newReport = Report newMsgs
 
 -- | Add a message to the new report of history, eliminating a possible
 -- duplicate and noting its existence in the result.
-addToReport :: S.Set Msg -> Bool -> Bool -> History -> Msg -> Time
+addToReport :: S.Set Msg -> Bool -> Bool -> [(String, Bool)]
+            -> History -> Msg -> Time
             -> (S.Set Msg, History, Bool)
-addToReport usedHints displayHints inMelee
+addToReport usedHints displayHints inMelee interruptOverrides
             oldHistory@History{newReport = Report r, ..} msgRaw time =
   -- When each turn we lose HP, stuff that wouldn't interrupt
   -- running should go at most to message log, not onto the screen,
@@ -541,7 +565,8 @@ addToReport usedHints displayHints inMelee
         MsgClassShow{} -> True
         _ -> False
       msg = if inMelee
-               && not (interruptsRunning (msgClass msgRaw))
+               && not (interruptsRunningWith
+                         interruptOverrides (msgClass msgRaw))
                && not (isMsgClassShow $ msgClass msgRaw)
             then msgRaw {msgShow = []}
             else msgRaw
