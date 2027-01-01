@@ -19,11 +19,14 @@ import {
   cellPosition,
   cellRunOps,
   faceBaseline,
+  lineBox,
+  MEASURED_PX,
   pointerPoint,
   wheelTurn,
   type CellMetrics,
   type DrawOp,
   type Face,
+  type LineBox,
   type WheelState,
 } from "./terminal-core.js";
 import {
@@ -147,10 +150,10 @@ export function mountTerminal(
   // The startup payload's fonts, and how many of them are still loading.
   let fontSpecs: OverlayFonts = {};
   let facesLoading = 0;
-  // The face the context's font is set to, if known, and the baselines of the
-  // faces measured at the current layout.
+  // The face the context's font is set to, if known, and the line boxes of the
+  // faces measured since a font last settled.
   let currentFace: Face | null = null;
-  let baselines: Partial<Record<Face, number>> = {};
+  let lineBoxes: Partial<Record<Face, LineBox>> = {};
 
   const canvas = document.createElement("canvas");
   canvas.width = 0;
@@ -224,7 +227,6 @@ export function mountTerminal(
     canvas.style.height = `${canvas.height / dpr}px`;
     ctx.font = font;
     currentFace = "map";
-    baselines = {};
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     ctx.lineWidth = 1;
@@ -239,17 +241,21 @@ export function mountTerminal(
     }
   }
 
-  // The CSS font a face is drawn in at the current layout, in device pixels:
-  // the map font at FONT_PX times the scale, not rounded as Fonts.hs rounds
-  // it, since R13 (docs/wasm-frontend-unified-plan.md, B.18) is to say how a
+  // The size a face is drawn at at the current layout, in device pixels: the
+  // map font at FONT_PX times the scale, not rounded as Fonts.hs rounds it,
+  // since R13 (docs/wasm-frontend-unified-plan.md, B.18) is to say how a
   // fractional size is; the others at the sizes the startup payload gives them,
   // scaled as Fonts.hs scales them; and a face it does not name at the map
   // font's size.
-  function faceFont(face: Face): string {
+  function faceSize(face: Face): number {
     const { scale, unit } = laidOut;
     const spec = face === "map" ? undefined : fontSpecs[face];
-    const size = spec ? scaleFontSize(scale, spec.size) : FONT_PX * scale;
-    return `${size * unit}px ${FACE_FAMILY[face]}, monospace`;
+    return (spec ? scaleFontSize(scale, spec.size) : FONT_PX * scale) * unit;
+  }
+
+  // The CSS font of a face, at the size it is drawn at unless given another.
+  function faceFont(face: Face, size = faceSize(face)): string {
+    return `${size}px ${FACE_FAMILY[face]}, monospace`;
   }
 
   function setFace(face: Face): void {
@@ -258,21 +264,21 @@ export function mountTerminal(
     currentFace = face;
   }
 
-  // A face's baseline in a cell at the current layout, from the loaded face as
-  // the map font's is.
+  // An overlay face's baseline in a cell at the current layout.
   function baselineOf(face: Face): number {
-    let baseline = baselines[face];
-    if (baseline === undefined) {
-      setFace(face);
-      const tm = ctx.measureText("M");
-      baseline = faceBaseline(
-        metrics!.boxSize,
-        tm.fontBoundingBoxAscent,
-        tm.fontBoundingBoxDescent,
-      );
-      baselines[face] = baseline;
+    let box = lineBoxes[face];
+    if (!box) {
+      ctx.font = faceFont(face, MEASURED_PX);
+      currentFace = null;
+      box = lineBox(ctx.measureText("M"));
+      lineBoxes[face] = box;
     }
-    return baseline;
+    const size = faceSize(face);
+    return faceBaseline(
+      metrics!.boxSize,
+      box.ascent * size,
+      box.descent * size,
+    );
   }
 
   // A text's natural width in a face, in device pixels.
@@ -586,11 +592,11 @@ export function mountTerminal(
 
   // Declare the startup payload's fonts and start them loading, each from its
   // file beside the page, fetched once however many faces name it; as each
-  // settles, loaded or not, the faces' baselines are measured again.
+  // settles, loaded or not, the faces' line boxes are measured again.
   function setFonts(fonts: OverlayFonts): void {
     fontSpecs = fonts;
     currentFace = null;
-    baselines = {};
+    lineBoxes = {};
     const files = new Map<string, Promise<ArrayBuffer>>();
     for (const face of OVERLAY_FACES) {
       const spec = fonts[face];
@@ -615,7 +621,7 @@ export function mountTerminal(
         )
         .finally(() => {
           facesLoading--;
-          baselines = {};
+          lineBoxes = {};
           schedulePaint();
         });
     }

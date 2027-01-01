@@ -2225,6 +2225,20 @@
    "harm": "latent",
    "notes": "Found on 2027-01-01 by that case, the first to compare the two tables, and watched that day in the game under Xvfb. Old: v0.10.3.0 drops the Shift too. The eight keys do nothing in a menu now while Shift is held, as in the browser. A tier-1 record: the corpus root is tools/, and the case is the test suite's.",
    "discovery": "property"
+  },
+  {
+   "id": "terminal-08",
+   "program": "ts-src/src/terminal.ts",
+   "name": "an overlay's face was placed by the ascent and the descent that the canvas gives at the size it is drawn at, in whole pixels that each browser rounds its own way, so that the proportional and the mono text of the default fontset sat a pixel above SDL2's baseline at 1:1, in Firefox and Chromium, and at 2:1 in Chromium",
+   "family": "environment-decides",
+   "fix_rev": "self",
+   "trigger": "any screen with proportional or mono text, as the help text of the `?` key, at 1:1",
+   "ok": "the figures are measured at 8000 pixels and scaled: the cases of lineBox in terminal-core.test.ts and the case `puts an overlay's text on a baseline measured at a large size` in terminal-paint.test.ts pass, and every row of text of 28 screens of a seeded game has SDL2's baseline",
+   "bug": "over the same screens 157 of the 376 rows with text had their baseline above SDL2's, in Firefox at 1:1 and in Chromium at 1:1; the case in terminal-paint.test.ts got 17 where SDL2's rule gives 18",
+   "proved": "ran",
+   "harm": "fired",
+   "notes": "Found 2026-10-26 by 2.5's comparison of seeded captures with SDL2 and filed as R11. Both directions were watched on 2027-01-01, over the page with the browser code of before and after, in Firefox 163 and Chromium 156 under Xvfb. At 67 and 73 pixels Firefox's figures of DejaVu and Hack still give a height one too large. A tier-1 record: the corpus root is tools/, and the cases are vitest's.",
+   "discovery": "review"
   }
  ]
 }

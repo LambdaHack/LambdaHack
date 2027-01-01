@@ -182,6 +182,35 @@ export function faceBaseline(
   return Math.floor((boxSize - height) / 2) + Math.ceil(ascent);
 }
 
+/** A face's ascent and descent at a size of one pixel. */
+export interface LineBox {
+  ascent: number;
+  descent: number;
+}
+
+/**
+ * The size in pixels to measure a face at for its lineBox. A canvas gives an
+ * ascent and a descent in whole pixels, each browser rounding its own way,
+ * which at the size a face is drawn at may put its baseline a pixel off SDL2's.
+ */
+export const MEASURED_PX = 8000;
+
+/**
+ * A face's line box from what a canvas measures at MEASURED_PX. Firefox lays
+ * text out at 2000 pixels where more is asked for, and the height it gives the
+ * em is the size it used; Chromium uses the size asked for and gives none.
+ */
+export function lineBox(
+  tm: Pick<TextMetrics, "fontBoundingBoxAscent" | "fontBoundingBoxDescent"> &
+    Partial<Pick<TextMetrics, "emHeightAscent" | "emHeightDescent">>,
+): LineBox {
+  const em = (tm.emHeightAscent ?? MEASURED_PX) + (tm.emHeightDescent ?? 0);
+  return {
+    ascent: tm.fontBoundingBoxAscent / em,
+    descent: tm.fontBoundingBoxDescent / em,
+  };
+}
+
 /**
  * One canvas drawing command over a rectangle, in device pixels: filling it; a
  * glyph centred in it, its baseline that far below its top, cropped to it as

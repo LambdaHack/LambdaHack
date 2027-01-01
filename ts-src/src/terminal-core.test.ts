@@ -11,6 +11,7 @@ import {
   cellMetrics,
   cellRunOps,
   faceBaseline,
+  lineBox,
   pointerPoint,
   SPACE,
 } from "./terminal-core.js";
@@ -179,6 +180,68 @@ describe("faceBaseline (a face's line box centred in the cell, as in Sdl.hs)", (
     const m = cellMetrics(14, 3);
     expect(faceBaseline(m.boxSize, 14, 3)).toBe(m.baseline);
   });
+});
+
+// What measureText gave for the shipped faces at MEASURED_PX, Hack's the same
+// as DejaVu's, and the rows that SDL_ttf 2.22 puts their baselines on: a size,
+// the cell of the map font at the same scale and the row.
+describe("lineBox (a face's figures from a large measure)", () => {
+  const firefox = (
+    fontBoundingBoxAscent: number,
+    fontBoundingBoxDescent: number,
+    emHeightAscent: number,
+    emHeightDescent: number,
+  ) => ({
+    fontBoundingBoxAscent,
+    fontBoundingBoxDescent,
+    emHeightAscent,
+    emHeightDescent,
+  });
+  const chromium = (
+    fontBoundingBoxAscent: number,
+    fontBoundingBoxDescent: number,
+  ) => ({ fontBoundingBoxAscent, fontBoundingBoxDescent });
+  const faces = [
+    {
+      face: "DejaVu",
+      measures: [firefox(1857, 472, 1594.676, 405.324), chromium(7426, 1887)],
+      rows: [
+        [13, 16, 13],
+        [15, 16, 13],
+        [20, 24, 19],
+        [26, 32, 25],
+        [30, 32, 26],
+      ],
+    },
+    {
+      face: "BinarySansPro",
+      measures: [firefox(2048, 800, 1438.202, 561.798), chromium(8192, 3200)],
+      rows: [
+        [16, 16, 13],
+        [24, 24, 19],
+        [32, 32, 26],
+      ],
+    },
+    {
+      face: "BinaryCodePro",
+      measures: [firefox(1968, 546, 1565.632, 434.368), chromium(7872, 2184)],
+      rows: [
+        [14, 16, 13],
+        [21, 24, 19],
+        [28, 32, 26],
+      ],
+    },
+  ];
+  it.each(faces)(
+    "puts $face on SDL2's baseline in Firefox and Chromium",
+    ({ measures, rows }) => {
+      for (const { ascent, descent } of measures.map(lineBox))
+        for (const [size, cell, baseline] of rows)
+          expect(faceBaseline(cell, ascent * size, descent * size)).toBe(
+            baseline,
+          );
+    },
+  );
 });
 
 describe("cellRunOps (the draw ops of a cell run)", () => {

@@ -13,9 +13,11 @@ const { words: OVERLAYS, width: W } = overlayWire.cases.find(
 const H = 3;
 
 let fills = 0;
-// The faces texts were drawn in, and the size in pixels each was last drawn at.
+// The faces texts were drawn in, and the size in pixels each was last drawn at
+// and the row of the baseline.
 let faces: string[] = [];
 let sizes: Record<string, number> = {};
+let baselines: Record<string, number> = {};
 // Every face's line box is as high as the font is large, but for a pixel that
 // rounding takes, as in a zoomed Firefox, from a size that 16 doesn't divide.
 const ctx = {
@@ -26,10 +28,11 @@ const ctx = {
     width: 8,
   }),
   fillRect: () => void fills++,
-  fillText: () => {
+  fillText: (_text: string, _x: number, y: number) => {
     const [, face] = /lambdaHack(\w+)/.exec(ctx.font)!;
     faces.push(face);
     sizes[face] = parseFloat(ctx.font);
+    baselines[face] = y;
   },
   strokeRect() {},
   save() {},
@@ -46,7 +49,7 @@ const animate = () => {
 const settle = () => new Promise((ok) => setTimeout(ok));
 
 beforeEach(() => {
-  [fills, faces, sizes, frames] = [0, [], {}, []];
+  [fills, faces, sizes, baselines, frames] = [0, [], {}, {}, []];
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
     ctx as unknown as CanvasRenderingContext2D,
   );
@@ -191,6 +194,13 @@ describe("the size of the canvas and the fonts", () => {
       map: 48,
       prop: 40,
     });
+  });
+  it("puts an overlay's text on a baseline measured at a large size", async () => {
+    // A line box of 20 rows in a cell of 22, its ascent of 16.25 rounded up.
+    // Measured at the 20 pixels it is drawn at, the ascent comes out as 16, and
+    // the baseline a row higher.
+    await play(1.5);
+    expect(baselines.PropRegular).toBe(18);
   });
   it("in fullscreen is the largest that fits, in whole device pixels", async () => {
     const size = await play(1);

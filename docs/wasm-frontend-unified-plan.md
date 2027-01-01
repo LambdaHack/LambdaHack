@@ -4393,8 +4393,8 @@ from 2.5's finding (6): at a zoom whose cell is not a whole number of device
 pixels, proportional lines run longer against the grid at 80% and shorter
 at 120%, and not at 125%. `cellMetrics`
 (`terminal-core.ts:export function cellMetrics(`) rounds the map font's height
-into the cell, while `faceFont`
-(`terminal.ts:function faceFont(face: Face): string {`) sizes every face
+into the cell, while `faceSize`
+(`terminal.ts:function faceSize(face: Face): number {`) sizes every face
 in a window at its size times `devicePixelRatio`, unrounded, so at a fractional
 ratio the faces and the grid scale apart. SDL2 rounds each face's pixel size
 at a fractional `allFontsScale`

@@ -969,6 +969,19 @@ MUTANTS = [
      '../ts-src/src/terminal.ts',
      '    cols = 0;\n', '',
      vitest('ts-src/src/terminal-paint.test.ts', 'gets the last frame whole')),
+    # An overlay's face measured at the size it is drawn at in the case, where
+    # its ascent comes out a pixel short: the baseline is a row too high.
+    ('terminal-core: a face measured at a small size',
+     '../ts-src/src/terminal-core.ts',
+     'export const MEASURED_PX = 8000;\n', 'export const MEASURED_PX = 20;\n',
+     vitest('ts-src/src/terminal-paint.test.ts', 'measured at a large size')),
+    # Firefox taken to have laid the text out at the size it was asked for: its
+    # ascents and descents come out a quarter of what they are.
+    ("terminal-core: the size that Firefox measured at ignored",
+     '../ts-src/src/terminal-core.ts',
+     '(tm.emHeightAscent ?? MEASURED_PX) + (tm.emHeightDescent ?? 0)',
+     'MEASURED_PX',
+     vitest('ts-src/src/terminal-core.test.ts', 'on SDL2.s baseline')),
     # The movements of the wheel not added up: one too small for a notch is
     # lost.
     ('terminal-core: the small movements of the wheel dropped',
