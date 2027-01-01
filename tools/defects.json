@@ -2155,6 +2155,20 @@
    "harm": "unknown",
    "notes": "Found on 2026-12-27 by reading the source of SDL 2.32.0 for issue 310, whose black rectangles it may explain. Watched in both directions under Xvfb with tools/lost-picture.c, which imitates that renderer; nothing was run on Windows. A tier-1 record: the corpus root is tools/, and the run plays the game.",
    "discovery": "review"
+  },
+  {
+   "id": "Sdl-04",
+   "program": "engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs",
+   "name": "a fullscreen game kept the fonts fitted to the monitor it started on, so on a smaller one the picture was cropped and on a larger one it left the screen unfilled",
+   "family": "other:stale-state",
+   "fix_rev": "self",
+   "trigger": "the window of a fullscreen game moved to a monitor of another size",
+   "ok": "the fonts are loaded again to fit the new size: make testLostPicture finds the last picture equal to that of a game played on such a monitor from the start",
+   "bug": "make testLostPicture ends in `moved: another picture`",
+   "proved": "ran",
+   "harm": "unknown",
+   "notes": "Came with the scaling of the fonts to the screen, 3c985d6fb, before which SDL rescaled the picture. Found on 2027-01-01 by playing the game on SDL 2.32.0 with its dummy video driver given two monitors, for issue 310, whose reporter did not mention it. Watched in both directions there and under Xvfb with tools/lost-picture.c; nothing was run on Windows. A tier-1 record: the corpus root is tools/, and the run plays the game.",
+   "discovery": "review"
   }
  ]
 }

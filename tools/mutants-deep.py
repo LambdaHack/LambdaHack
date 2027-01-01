@@ -401,7 +401,8 @@ MUTANTS = [
     # fullscreen run.
     ('smokeSdl: SDL fullscreen in the fonts of a window',
      '../engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs',
-     '    if not fullscreen\n', '    if True\n', SMOKE_SDL),
+     '        fonts <- loadFonts soptions fontScale\n',
+     '        fonts <- loadFonts soptions sallFontsScale\n', SMOKE_SDL),
     # The cell rounded to the nearest even size: the picture is wider than
     # the last screen alone, and the same assertion ends the last run.
     ('smokeSdl: SDL fullscreen in cells rounded to nearest',
@@ -425,6 +426,10 @@ MUTANTS = [
      '../engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs',
      '            writeIORef pictureLostRef True\n',
      '            redraw\n', LOST_PICTURE),
+    # Sdl-04 put back: the fonts not fitted again to the size of the screen.
+    ('moved window: the picture not fitted again',
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs',
+     '        if fullscreen\n', '        if False\n', LOST_PICTURE),
     # The stub suite's width left at the hack's initial 80, the game's,
     # as UnitTestHelpers-02 records the harness once did for a test run
     # alone: AS7's fixture, 4 wide, is refused by executorCli's assertion.

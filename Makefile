@@ -543,8 +543,12 @@ smokeSdl:
 # by tools/lost-picture.c, preloaded: the last picture has to be that of a game
 # which lost nothing, also where the loss comes at the end of a redraw,
 # the third picture shown after the window is exposed; and a game that loses
-# each picture has to go on.
-LOSTGAME=timeout 60 xvfb-run -a env HOME="$$T" LD_PRELOAD="$$T/lost-picture.so"
+# each picture has to go on. A fullscreen game whose window is moved to another
+# monitor, imitated there too, has to end with the picture of a game played
+# on a monitor of that size. Xvfb has no window manager to make the window
+# as large as SDL takes it to be, and OpenGL reads no pixel past its edge,
+# so these two games are drawn by the software renderer.
+LOSTGAME=timeout 60 xvfb-run -a -s "-screen 0 $$SCREEN" env HOME="$$T" LD_PRELOAD="$$T/lost-picture.so"
 testLostPicture:
 	mkdir -p /tmp/.X11-unix
 	B=$$(cabal list-bin exe:LambdaHack); \
@@ -555,14 +559,19 @@ testLostPicture:
 	play() { \
 	  P=$$1; shift; \
 	  $(if $(wildcard $(MESAEGL)),__EGL_VENDOR_LIBRARY_FILENAMES=$(MESAEGL)) LIBGL_ALWAYS_SOFTWARE=1 \
-	  $(LOSTGAME) PICTURE="$$T/$$P" "$$@" "$$B" $(SMOKEOPTS) > /dev/null \
+	  $(LOSTGAME) PICTURE="$$T/$$P" "$$@" "$$B" $(SMOKEOPTS) --fullscreenMode $$MODE > /dev/null \
 	  || { echo "$$P: the game failed"; cat "$$T/.LambdaHack/stderr.txt"; return 1; }; \
 	}; \
-	same() { cmp "$$T/kept" "$$T/$$1" || { echo "$$1: another picture"; return 1; }; }; \
+	same() { cmp "$$T/$$KEPT" "$$T/$$1" || { echo "$$1: another picture"; return 1; }; }; \
+	SCREEN=1280x1024x24 MODE=NotFullscreen KEPT=kept; \
 	play kept && \
 	play lost LOSE=30 && same lost && \
 	play lost-in-redraw EXPOSE=30 LOSE=33 && same lost-in-redraw && \
-	play lost-each-time LOSE=0
+	play lost-each-time LOSE=0 && \
+	SCREEN=1024x768x24 MODE=BigBorderlessWindow KEPT=small && \
+	play small SDL_RENDER_DRIVER=software && \
+	SCREEN=1920x1080x24 && \
+	play moved SDL_RENDER_DRIVER=software MOVE=30 && same moved
 
 # The reactor's smoke plays the same frames under Node on the null frontend, so
 # it checks the reactor's build, its exports and a game to its end, and no event

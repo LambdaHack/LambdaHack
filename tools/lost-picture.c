@@ -1,12 +1,15 @@
 /* What SDL's Direct3D 9 renderer, its default on Windows, does to a game when
  * the window changes size or the device is lost, imitated on any renderer:
  * the textures drawn into are emptied and SDL_RENDER_TARGETS_RESET is sent.
- * Built and preloaded into the game by `make testLostPicture`.
+ * And what the move of a fullscreen window to another monitor does to its
+ * size. Built and preloaded into the game by `make testLostPicture`.
  *
  * LOSE     the number of the SDL_RenderPresent after which that happens,
  *          or 0 for each of them
  * EXPOSE   the number of the one after which the window reports being exposed,
  *          on which the game redraws the screen
+ * MOVE     the number of the one after which the window gets the size
+ *          of a monitor of 1024x768
  * PICTURE  the file that gets the pixels of each picture about to be shown,
  *          so that the last one stays
  */
@@ -55,9 +58,12 @@ static void save_picture(SDL_Renderer *renderer, const char *path) {
   int w, h;
   if (SDL_GetRendererOutputSize(renderer, &w, &h)) die("output size");
   size_t size = (size_t)w * h * 4;
-  void *pixels = malloc(size);
-  if (!pixels) die("malloc");
-  if (SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_ARGB8888, pixels,
+  /* In fullscreen SDL reads only the part that the game draws in, and puts it
+   * in its place if given the rectangle of it all. */
+  void *pixels = calloc(size, 1);
+  if (!pixels) die("calloc");
+  SDL_Rect all = {0, 0, w, h};
+  if (SDL_RenderReadPixels(renderer, &all, SDL_PIXELFORMAT_ARGB8888, pixels,
                            w * 4))
     die("reading the picture");
   FILE *file = fopen(path, "wb");
@@ -93,4 +99,11 @@ void SDL_RenderPresent(SDL_Renderer *renderer) {
     if (SDL_PushEvent(&event) != 1) die("sending the event of the exposure");
   }
   if (is_at("LOSE")) lose_picture(renderer);
+  if (is_at("MOVE")) {
+    /* SDL sizes no window in fullscreen, so the window leaves it here,
+     * of which the game learns only the size. */
+    SDL_Window *window = SDL_RenderGetWindow(renderer);
+    if (SDL_SetWindowFullscreen(window, 0)) die("leaving fullscreen");
+    SDL_SetWindowSize(window, 1024, 768);
+  }
 }
