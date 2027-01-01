@@ -1,0 +1,29 @@
+{
+  "source": "test/OverlayLayoutUnitTests.hs, the freshness case",
+  "rows": [
+    {"cellHeight": 2, "glyphHeight": 0, "offsetY": 1},
+    {"cellHeight": 2, "glyphHeight": 1, "offsetY": 0},
+    {"cellHeight": 2, "glyphHeight": 2, "offsetY": 0},
+    {"cellHeight": 2, "glyphHeight": 3, "offsetY": -1},
+    {"cellHeight": 2, "glyphHeight": 4, "offsetY": -1},
+    {"cellHeight": 2, "glyphHeight": 5, "offsetY": -2},
+    {"cellHeight": 16, "glyphHeight": 0, "offsetY": 8},
+    {"cellHeight": 16, "glyphHeight": 13, "offsetY": 1},
+    {"cellHeight": 16, "glyphHeight": 14, "offsetY": 1},
+    {"cellHeight": 16, "glyphHeight": 15, "offsetY": 0},
+    {"cellHeight": 16, "glyphHeight": 16, "offsetY": 0},
+    {"cellHeight": 16, "glyphHeight": 17, "offsetY": -1},
+    {"cellHeight": 16, "glyphHeight": 18, "offsetY": -1},
+    {"cellHeight": 16, "glyphHeight": 19, "offsetY": -2},
+    {"cellHeight": 16, "glyphHeight": 32, "offsetY": -8},
+    {"cellHeight": 30, "glyphHeight": 0, "offsetY": 15},
+    {"cellHeight": 30, "glyphHeight": 27, "offsetY": 1},
+    {"cellHeight": 30, "glyphHeight": 28, "offsetY": 1},
+    {"cellHeight": 30, "glyphHeight": 29, "offsetY": 0},
+    {"cellHeight": 30, "glyphHeight": 30, "offsetY": 0},
+    {"cellHeight": 30, "glyphHeight": 31, "offsetY": -1},
+    {"cellHeight": 30, "glyphHeight": 32, "offsetY": -1},
+    {"cellHeight": 30, "glyphHeight": 33, "offsetY": -2},
+    {"cellHeight": 30, "glyphHeight": 60, "offsetY": -15}
+  ]
+}

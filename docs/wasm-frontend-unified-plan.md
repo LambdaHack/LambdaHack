@@ -4356,20 +4356,19 @@ in a 16-pixel cell both browsers put the baseline at 12 and SDL2 at 13. The fix
 takes a face's ascent and descent as SDL_ttf has them. The canvas's metrics
 differ by browser, so no correction of them is proposed.
 
-Approved by Mikolaj on 2027-01-01, to be done with it: one pure function
-in `OverlayLayout.hs` says where a glyph goes in its cell. `Sdl.hs` works
-that out in two places, `scaleSurfaceToTexture`
-(`Sdl.hs:scaleSurfaceToTexture xsize textSurfaceRaw = do`)
-and `scaleSurfaceToTextureProp`
-(`Sdl.hs:scaleSurfaceToTextureProp width sh textSurfaceRaw = do`), and in each
-of them separately for a glyph larger than the cell and for a smaller one. All
-of it comes to one offset, half of the cell's size less the glyph's, rounded
-down for the rows and up for the columns, and negative where the glyph
-is cropped. `Sdl.hs` then uses the function in both places, and a table
-that the Haskell suite writes pins `faceBaseline` to it for the rows, where only
-numbers written by hand test it now. The columns stay as they are: a canvas
-centres a glyph by fractions of a pixel and SDL2 by whole ones, which is no part
-of 2.5's finding (2).
+Approved by Mikolaj on 2027-01-01, to be done with it: one place
+in `OverlayLayout.hs` says where a glyph goes in its cell. `Sdl.hs` worked
+that out in two functions, one for a glyph of the map or of mono text and one
+for a chunk of proportional text, and in each of them separately for a glyph
+larger than the cell and for a smaller one. All of it comes to one offset, half
+of the cell's size less the glyph's, rounded down for the rows
+(`OverlayLayout.hs:glyphOffsetY cellHeight glyphHeight`) and up for the columns
+(`OverlayLayout.hs:glyphOffsetX cellWidth glyphWidth`), and negative where
+the glyph is cropped. `Sdl.hs` uses the two, and a table that the Haskell suite
+writes, `ts-src/src/generated/glyph-offset.json`, pins `faceBaseline`
+to the rows, where only numbers written by hand tested it before. The columns
+stay as they are: a canvas centres a glyph by fractions of a pixel and SDL2
+by whole ones, which is no part of 2.5's finding (2).
 
 **B.17 The zoom chords in both frontends, as R12.** Filed 2026-10-26 by Mikolaj,
 from 2.5's finding (5): `C-+`, `C--` and `C-0` zoom the page and reach the game

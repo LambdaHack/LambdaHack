@@ -9,6 +9,9 @@
 -- writes into @ts-src/src/generated/@ (@docs/wasm-frontend-unified-plan.md@,
 -- 2.1) pins any re-implementation of those two to them, such as the browser
 -- carries.
+-- 'glyphOffsetX' and 'glyphOffsetY' place a glyph in its cell, one of the map
+-- as well as one of an overlay, and a second table pins the browser's rows
+-- to the latter (B.16).
 -- A frontend across an FFI is handed the layout as the words
 -- 'encodeFrameLayout' writes, which fixtures the suite writes there too
 -- pin its decoder to (2.3).
@@ -22,6 +25,8 @@ module Game.LambdaHack.Client.UI.Frontend.OverlayLayout
     -- * The proportional pen, which advances by measured widths
   , PropCursor, startPropLine, propCutoff, PropFit(..), propFit
   , walkPropLine, trimmedMarkerRun
+    -- * A glyph's place in its cell
+  , glyphOffsetX, glyphOffsetY
     -- * The layout on the wire to a frontend across an FFI
   , encodeFrameLayout
     -- * Operations both internal and used in unit tests
@@ -330,6 +335,22 @@ trimmedMarkerRun LayoutMetrics{lmWidth} row =
           , crRow = row
           , crCol = lmWidth - 1
           , crCells = [Color.trimmedLineAttrW32] }
+
+-- | How far right of its cell's left edge the surface a glyph is rendered
+-- on goes, given the two widths: centred, the odd pixel of a margin left
+-- of it. Negative where the surface is wider than the cell, whose edges then
+-- crop it, the odd pixel off its right.
+glyphOffsetX :: Int -> Int -> Int
+glyphOffsetX cellWidth glyphWidth = (cellWidth - glyphWidth) `divUp` 2
+
+-- | How far below its cell's top the surface of a glyph, or of a chunk
+-- of proportional text, goes, given the two heights: centred, the odd pixel
+-- of a margin below it, and negative where the surface is higher than the cell,
+-- the odd pixel cropped off its top. Rounded the other way than 'glyphOffsetX'.
+--
+-- All of a font's surfaces are equally high, so its glyphs share a baseline.
+glyphOffsetY :: Int -> Int -> Int
+glyphOffsetY cellHeight glyphHeight = (cellHeight - glyphHeight) `div` 2
 
 -- | A frame's overlays as the words a frontend across an FFI decodes,
 -- the browser in @ts-src/src/overlay-core.ts@: one scalar to a word,

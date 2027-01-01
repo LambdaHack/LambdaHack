@@ -565,44 +565,22 @@ drawFrame coscreen ClientOptions{..} sess@FrontendSession{..} curFrame = do
           -- reset back to black
       chooseAndDrawHighlight !col !row !border =
         mapM_ (drawHighlight col row) border
+      -- A glyph's surface as the texture of its cell, of the given width.
       -- This also frees the surface it gets.
       scaleSurfaceToTexture :: Int -> SDL.Surface -> IO SDL.Texture
-      scaleSurfaceToTexture xsize textSurfaceRaw = do
+      scaleSurfaceToTexture width textSurfaceRaw = do
         Vect.V2 sw sh <- SDL.surfaceDimensions textSurfaceRaw
-        let width = min xsize $ fromEnum sw
-            height = min boxSize $ fromEnum sh
-            xsrc = max 0 (fromEnum sw - width) `div` 2
-            ysrc = max 0 (fromEnum sh - height) `divUp` 2
-            srcR = SDL.Rectangle (vp xsrc ysrc)
-                                 (Vect.V2 (toEnum width) (toEnum height))
-            xtgt = (xsize - width) `divUp` 2
-            ytgt = (boxSize - height) `div` 2
-            tgtR = vp xtgt ytgt
-            tt2 = Vect.V2 (toEnum xsize) (toEnum boxSize)
-        textSurface <- SDL.createRGBSurface tt2 SDL.ARGB8888
-        SDL.surfaceFillRect textSurface Nothing blackRGBA
-        -- We crop surface rather than texture to set the resulting
-        -- texture as @TextureAccessStatic@ via @createTextureFromSurface@,
-        -- which otherwise we wouldn't be able to do.
-        void $ SDL.surfaceBlit textSurfaceRaw (Just srcR)
-                               textSurface (Just tgtR)
-        SDL.freeSurface textSurfaceRaw
-        textTexture <- SDL.createTextureFromSurface srenderer textSurface
-        SDL.freeSurface textSurface
-        return textTexture
+        cropSurfaceToTexture width (glyphOffsetX width $ fromEnum sw) sh
+                             textSurfaceRaw
+      -- A texture of the given width, as high as a cell, with the surface's
+      -- left edge at the given x, cropped by the texture's edges.
       -- This also frees the surface it gets, whose height is given.
-      scaleSurfaceToTextureProp :: Int -> CInt -> SDL.Surface -> IO SDL.Texture
-      scaleSurfaceToTextureProp width sh textSurfaceRaw = do
-        let height = min boxSize $ fromEnum sh
-            xsrc = 0
-            ysrc = max 0 (fromEnum sh - height) `divUp` 2
-            srcR = SDL.Rectangle (vp xsrc ysrc)
-                                 (Vect.V2 (toEnum width) (toEnum height))
-            xtgt = 0
-            ytgt = (boxSize - height) `div` 2
-            tgtR = vp xtgt ytgt
-            tt2Prop = Vect.V2 (toEnum width) (toEnum boxSize)
-        textSurface <- SDL.createRGBSurface tt2Prop SDL.ARGB8888
+      cropSurfaceToTexture :: Int -> Int -> CInt -> SDL.Surface
+                           -> IO SDL.Texture
+      cropSurfaceToTexture width x sh textSurfaceRaw = do
+        let tt2 = Vect.V2 (toEnum width) (toEnum boxSize)
+            offset = vp x (glyphOffsetY boxSize $ fromEnum sh)
+        textSurface <- SDL.createRGBSurface tt2 SDL.ARGB8888
         SDL.surfaceFillRect textSurface Nothing blackRGBA
         -- We crop surface rather than texture to set the resulting
         -- texture as @TextureAccessStatic@ via @createTextureFromSurface@,
@@ -610,8 +588,7 @@ drawFrame coscreen ClientOptions{..} sess@FrontendSession{..} curFrame = do
         -- This is not essential for proportional font, for which we have
         -- no texture atlas, but it's consistent with other fonts
         -- and the bottleneck is the square font, anyway.
-        void $ SDL.surfaceBlit textSurfaceRaw (Just srcR)
-                               textSurface (Just tgtR)
+        void $ SDL.surfaceBlit textSurfaceRaw Nothing textSurface (Just offset)
         SDL.freeSurface textSurfaceRaw
         textTexture <- SDL.createTextureFromSurface srenderer textSurface
         SDL.freeSurface textSurface
@@ -697,7 +674,7 @@ drawFrame coscreen ClientOptions{..} sess@FrontendSession{..} curFrame = do
         return (fromEnum sw, (textSurfaceRaw, sh))
       drawPropChunk :: Int -> PropFit -> (SDL.Surface, CInt) -> IO ()
       drawPropChunk !row PropFit{..} (textSurfaceRaw, sh) = do
-        textTexture <- scaleSurfaceToTextureProp pfWidthPx sh textSurfaceRaw
+        textTexture <- cropSurfaceToTexture pfWidthPx 0 sh textSurfaceRaw
         let tgtR = SDL.Rectangle (vp pfXPx (row * boxSize))
                                  (Vect.V2 (toEnum pfWidthPx) (toEnum boxSize))
         -- Potentially overwrite some of the screen.

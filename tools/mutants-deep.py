@@ -784,6 +784,27 @@ MUTANTS = [
     ('placement: walkPropLine without its cutoff guard',
      '../engine-src/Game/LambdaHack/Client/UI/Frontend/OverlayLayout.hs',
      '  go !cur _ | propCutoff lm cur = return ()\n', '', placement(7)),
+    # A glyph's offset in its cell rounded the other way, in columns or in rows:
+    # each fails both of its cases in offsetTests, a centred glyph's and a
+    # cropped one's.
+    ('glyph offset: the columns rounded down',
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/OverlayLayout.hs',
+     'glyphOffsetX cellWidth glyphWidth = (cellWidth - glyphWidth) `divUp` 2\n',
+     'glyphOffsetX cellWidth glyphWidth = (cellWidth - glyphWidth) `div` 2\n',
+     tasty('test', 'glyphOffsetX', every=2)),
+    ('glyph offset: the rows rounded up',
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/OverlayLayout.hs',
+     'glyphOffsetY cellHeight glyphHeight = (cellHeight - glyphHeight) `div` 2'
+     '\n',
+     'glyphOffsetY cellHeight glyphHeight ='
+     ' (cellHeight - glyphHeight) `divUp` 2\n',
+     tasty('test', 'glyphOffsetY', every=2)),
+    # The browser cropping the odd row of a tall line box off its bottom: only
+    # the table that the Haskell suite writes has each such cell.
+    ('terminal-core: the odd row cropped off the bottom',
+     '../ts-src/src/terminal-core.ts',
+     'Math.floor((boxSize - height) / 2)', 'Math.trunc((boxSize - height) / 2)',
+     vitest('ts-src/src/terminal-core.test.ts', 'where SDL2 puts a surface')),
     # A proportional text op a pixel right of its fill, so that the fills alone
     # no longer cover every cell the overlays draw over: overlayOps' case
     # pinning each op but a fill to a fill's rectangle fails.

@@ -169,8 +169,9 @@ export function cellMetrics(
 /**
  * A face's baseline below the top of a cell boxSize device pixels high, given
  * the loaded face's ascent and descent: its line box centred in the cell as
- * Sdl.hs's scaleSurfaceToTexture centres a glyph's surface, the odd row of a
- * taller box cropped off the top and that of a shorter one left below it.
+ * OverlayLayout.hs's glyphOffsetY centres a glyph's surface, pinned to it by
+ * the table the test suite writes into generated/glyph-offset.json, the odd row
+ * of a taller box cropped off the top and that of a shorter one left below it.
  */
 export function faceBaseline(
   boxSize: number,
@@ -182,12 +183,12 @@ export function faceBaseline(
 }
 
 /**
- * One canvas drawing command over a rectangle, in device pixels: filling
- * it; a glyph centred in it, its baseline that far below its top, cropped
- * to it as Sdl.hs's scaleSurfaceToTexture crops a glyph to its cell; a
- * run of glyphs from its left edge, cropped to it likewise, as Sdl.hs's
- * scaleSurfaceToTextureProp crops a proportional chunk; or a one-pixel ring
- * along its inner edge, which is SDL2's drawRect. Text is drawn in a face.
+ * One canvas drawing command over a rectangle, in device pixels: filling it; a
+ * glyph centred in it, its baseline that far below its top, cropped to it as
+ * Sdl.hs's scaleSurfaceToTexture crops a glyph to its cell; a run of glyphs
+ * from its left edge, cropped to it likewise, as Sdl.hs's cropSurfaceToTexture
+ * crops a proportional chunk; or a one-pixel ring along its inner edge, which
+ * is SDL2's drawRect. Text is drawn in a face.
  */
 export type DrawOp =
   | {

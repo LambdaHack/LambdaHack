@@ -1,7 +1,8 @@
 -- | Tests for OverlayLayout, the overlay layout shared by the frontends,
--- and the freshness cases for the files in @ts-src/src/generated/@ that pin
--- any re-implementation of its proportional pen and any decoder of its
--- words on the wire (@docs/wasm-frontend-unified-plan.md@, 2.1 and 2.3).
+-- and the freshness cases for the files in @ts-src/src/generated/@
+-- that pin any re-implementation of its proportional pen and of a
+-- glyph's place in its cell and any decoder of its words on the wire
+-- (@docs/wasm-frontend-unified-plan.md@, 2.1, B.16 and 2.3).
 module OverlayLayoutUnitTests (overlayLayoutUnitTests) where
 
 import Prelude ()
@@ -40,6 +41,8 @@ import           Game.LambdaHack.Client.UI.Frontend
   , chunkPropLine
   , decodeFrameLayout
   , encodeFrameLayout
+  , glyphOffsetX
+  , glyphOffsetY
   , layOutFrame
   , layOutMono
   , layOutSquare
@@ -68,8 +71,8 @@ import FreshnessCase
 
 overlayLayoutUnitTests :: TestTree
 overlayLayoutUnitTests = testGroup "overlayLayoutUnitTests" $
-  chunkingTests ++ layoutTests ++ placementTests ++ propertyTests
-  ++ wireTests ++ freshnessTests
+  chunkingTests ++ layoutTests ++ placementTests ++ offsetTests
+  ++ propertyTests ++ wireTests ++ freshnessTests
 
 chunkingTests :: [TestTree]
 chunkingTests =
@@ -197,6 +200,18 @@ placementTests =
       w : rest -> ((w, ()), (rest, fits))
       [] -> error "placeLine: a chunk measured with no width left"
     draw fit () = St.modify' $ second (fit :)
+
+offsetTests :: [TestTree]
+offsetTests =
+  [ testCase "glyphOffsetX: centred, the odd pixel left of the glyph" $
+      map (glyphOffsetX 16) [10, 11, 16] @?= [3, 3, 0]
+  , testCase "glyphOffsetX: cropped, the odd pixel off the glyph's right" $
+      map (glyphOffsetX 16) [17, 18, 19] @?= [0, -1, -1]
+  , testCase "glyphOffsetY: centred, the odd pixel below the glyph" $
+      map (glyphOffsetY 16) [10, 11, 16] @?= [3, 2, 0]
+  , testCase "glyphOffsetY: cropped, the odd pixel off the glyph's top" $
+      map (glyphOffsetY 16) [17, 18, 19] @?= [-1, -1, -2]
+  ]
 
 propertyTests :: [TestTree]
 propertyTests =
@@ -397,13 +412,14 @@ assertAsserts l = do
     Left (_ :: AssertionFailed) -> return ()
     Right _ -> assertFailure $ "no assertion failed in " ++ show l
 
--- | The freshness cases for the table pinning re-implementations
--- of 'propCutoff' and 'propFit' and for the fixtures pinning decoders
--- of 'encodeFrameLayout''s words. None in a browser build, which runs under
--- @make test-wasm@, away from the files.
+-- | The freshness cases for the table pinning re-implementations of
+-- 'propCutoff' and 'propFit', for the one pinning those of 'glyphOffsetY' and
+-- for the fixtures pinning decoders of 'encodeFrameLayout''s words. None in a
+-- browser build, which runs under @make test-wasm@, away from the files.
 freshnessTests :: [TestTree]
 #ifndef USE_BROWSER
 freshnessTests = [ freshnessCase source "prop-fit.json" propFitJson
+                 , freshnessCase source "glyph-offset.json" glyphOffsetJson
                  , freshnessCase source "overlay-wire.json" overlayWireJson ]
 
 source :: FilePath
@@ -445,6 +461,21 @@ propFitJson = jsonDocument source [("rows", map row sample)]
               in [ ("stop", jsonBool False), ("x", tshow pfXPx)
                  , ("widthPx", tshow pfWidthPx)
                  , ("marker", maybe "null" cellRunJson pfMarker) ]
+
+-- | The rows a glyph's surface goes down in its cell: @(cellHeight,
+-- glyphHeight, offsetY)@, for cells from the lowest there is, each with
+-- surfaces from none to twice as high, every height about the cell's among
+-- them, both parities on either side of it.
+glyphOffsetJson :: Text
+glyphOffsetJson = jsonDocument source [("rows", map row sample)]
+ where
+  sample = [ (cell, glyph)
+           | cell <- [2, 16, 30]
+           , glyph <- nub $ sort $ filter (>= 0)
+                      $ [0, 2 * cell] ++ [cell - 3 .. cell + 3] ]
+  row (cell, glyph) =
+    jsonObject [ ("cellHeight", tshow cell), ("glyphHeight", tshow glyph)
+               , ("offsetY", tshow $ glyphOffsetY cell glyph) ]
 
 -- | The wire's fixtures: frames' overlays as 'encodeFrameLayout' writes
 -- them, each case named, with the width of the screen they are laid out

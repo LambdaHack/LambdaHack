@@ -21,6 +21,7 @@ import {
   PALETTE,
 } from "./generated/palette.js";
 import fixtures from "./generated/fixtures.json";
+import glyphOffsets from "./generated/glyph-offset.json";
 
 // AttrCharW32 layout (Definition/Color.hs): code = w>>16, fg = (w>>8)&0xFF, bg
 // = w&0xFF. Written out here, not imported as encodeCell: it is decodeCell's
@@ -158,6 +159,22 @@ describe("faceBaseline (a face's line box centred in the cell, as in Sdl.hs)", (
   it("crops a taller face, its odd row off the top", () => {
     expect(faceBaseline(16, 15, 4)).toBe(13);
   });
+  // The rows are generated from OverlayLayout.glyphOffsetY by
+  // test/OverlayLayoutUnitTests.hs: a mismatch means that terminal-core.ts
+  // drifted from OverlayLayout.hs.
+  it.each(glyphOffsets.rows)(
+    "puts a line box $glyphHeight high in a cell of $cellHeight" +
+      " where SDL2 puts a surface",
+    ({ cellHeight, glyphHeight, offsetY }) => {
+      // The ascent from the whole of the line box to none of it.
+      for (let ascent = 0; ascent <= glyphHeight; ascent++) {
+        const descent = glyphHeight - ascent;
+        expect(faceBaseline(cellHeight, ascent, descent) - ascent).toBe(
+          offsetY,
+        );
+      }
+    },
+  );
   it("is the map font's baseline in its own cell", () => {
     const m = cellMetrics(14, 3);
     expect(faceBaseline(m.boxSize, 14, 3)).toBe(m.baseline);

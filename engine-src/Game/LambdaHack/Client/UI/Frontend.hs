@@ -23,7 +23,8 @@ module Game.LambdaHack.Client.UI.Frontend
   , CellLayer(..), CellRun(..), FrameLayout(..)
   , layOutFrame, layOutSquare, layOutMono, propLineStartFits
   , PropCursor, startPropLine, propCutoff, PropFit(..), propFit
-  , walkPropLine, trimmedMarkerRun, encodeFrameLayout
+  , walkPropLine, trimmedMarkerRun, glyphOffsetX, glyphOffsetY
+  , encodeFrameLayout
 #ifdef EXPOSE_INTERNAL
     -- * Internal operations
   , FrontSetup, getKey, fchanFrontend, display, defaultMaxFps, microInSec
