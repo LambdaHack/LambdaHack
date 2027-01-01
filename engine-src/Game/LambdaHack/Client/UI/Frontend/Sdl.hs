@@ -80,7 +80,8 @@ type FontAtlas = EM.EnumMap Color.AttrCharW32 SDL.Texture
 -- | The fonts, all loaded at one scale.
 data LoadedFonts = LoadedFonts
   { squareFont      :: TTF.Font
-  , squareFontSize  :: Int
+  , halfSize        :: Int
+      -- ^ half the side of a cell, which the map font determines
   , mapFontIsBitmap :: Bool
   , spropFont       :: Maybe TTF.Font
   , sboldFont       :: Maybe TTF.Font
@@ -168,7 +169,8 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
            return sizeAdd
        realSize <- TTF.height sdlFont
        let !_A = assert (realSize > 0) ()  -- sanity
-       return (sdlFont, realSize + cellSizeAdd)
+       -- If this is the map font, half the side of a cell.
+       return (sdlFont, (realSize + cellSizeAdd) `div` 2)
      loadFontFile fname fontSize = do
        let fontFileName = T.unpack fname
        if isRelative fontFileName
@@ -192,7 +194,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
        ChosenFonts{..} <- either die return $
          resolveFonts (options { sallFontsScale = fontScale })
 
-       (squareFont, squareFontSize) <- loadFont cfMap
+       (squareFont, halfSize) <- loadFont cfMap
        let mapFontIsBitmap = cfIsBitmap cfMap
        -- Real size of these fonts ignored.
        (spropFont, sboldFont, smonoFont) <- case cfAuxiliary of
@@ -212,13 +214,11 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
        bracket
          (loadFont chosenFont)
          (TTF.free . fst)
-         $ \(_, cellSize) ->
-             return $ 2 * (cellSize `div` 2)
+         $ \(_, halfCell) -> return $ 2 * halfCell
 
  initialFonts <- loadFonts soptions sallFontsScale
- let pictureSize LoadedFonts{squareFontSize} =
-       -- map font determines cell size for all others
-       let boxSize = 2 * (squareFontSize `div` 2)
+ let pictureSize LoadedFonts{halfSize} =
+       let boxSize = 2 * halfSize
        in SDL.V2 (toEnum $ rwidth coscreen * boxSize)
                  (toEnum $ rheight coscreen * boxSize)
  -- The hacky log priority 0 tells SDL frontend to init and quit at once,
@@ -343,8 +343,7 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
   putMVar rfMVar rf
   let pointTranslate :: (Enum i) => Vect.Point Vect.V2 i -> IO PointUI
       pointTranslate (SDL.P (SDL.V2 x y)) = do
-        LoadedFonts{squareFontSize} <- readIORef sloadedFonts
-        let halfSize = squareFontSize `div` 2
+        LoadedFonts{halfSize} <- readIORef sloadedFonts
         return $! PointUI (fromEnum x `div` halfSize)
                           (fromEnum y `div` (2 * halfSize))
       -- Whether the picture was fitted to an output of another size, as when
@@ -444,16 +443,13 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
         SDL.MouseWheelEvent mouseWheelEvent -> do
           modifier <- modTranslate <$> SDL.getModState
           let SDL.V2 _ y = SDL.mouseWheelEventPos mouseWheelEvent
-              mkey = case (compare y 0, SDL.mouseWheelEventDirection
-                                          mouseWheelEvent) of
-                (EQ, _) -> Nothing
-                (LT, SDL.ScrollNormal) -> Just K.WheelSouth
-                (GT, SDL.ScrollNormal) -> Just K.WheelNorth
-                (LT, SDL.ScrollFlipped) -> Just K.WheelNorth
-                (GT, SDL.ScrollFlipped) -> Just K.WheelSouth
+              -- With the sign that a browser gives it.
+              deltaY = case SDL.mouseWheelEventDirection mouseWheelEvent of
+                SDL.ScrollNormal -> - y
+                SDL.ScrollFlipped -> y
           p <- SDL.getAbsoluteMouseLocation
-          maybe (return ())
-                (\key -> saveKMP rf modifier key =<< pointTranslate p) mkey
+          forM_ (decideWheel $ intToDouble $ fromEnum deltaY) $ \key ->
+            saveKMP rf modifier key =<< pointTranslate p
         SDL.WindowClosedEvent{} -> forceShutdown sess
         SDL.QuitEvent -> forceShutdown sess
         -- The textures that keep the picture were emptied, as SDL's default
@@ -554,8 +550,7 @@ drawFrame :: ScreenContent    -- ^ e.g., game screen size
 drawFrame coscreen ClientOptions{..} sess@FrontendSession{..} curFrame = do
   LoadedFonts{..} <- readIORef sloadedFonts
   prevFrame <- readIORef spreviousFrame
-  let halfSize = squareFontSize `div` 2
-      boxSize = 2 * halfSize
+  let boxSize = 2 * halfSize
       screenWidth = rwidth coscreen
       lm = mkLayoutMetrics halfSize screenWidth
       tt2Square = Vect.V2 (toEnum boxSize) (toEnum boxSize)

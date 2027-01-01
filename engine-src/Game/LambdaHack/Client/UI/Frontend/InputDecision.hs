@@ -1,8 +1,8 @@
 -- | The input decisions made once for the SDL and browser frontends: given
 -- a key press already translated, the modifier it is sent with, whether it
 -- empties the key queue and whether the browser keeps its default action;
--- and, for the browser alone, the key a DOM wheel delta or button code
--- stands for.
+-- the key a turn of the wheel stands for; and, for the browser alone, the one
+-- a DOM button code stands for.
 module Game.LambdaHack.Client.UI.Frontend.InputDecision
   ( KeyDecision(..), decideKey, decideWheel, decideMouseButton
   ) where
