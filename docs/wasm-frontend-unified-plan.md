@@ -769,6 +769,9 @@ only that the plan was written is one the next reader has to skip.
   fit, every font at the size it is shown at, 1.3's transform gone. A screenshot
   taken there shows the picture at that size, as SDL2's does, though without
   the margins that SDL2's has, where 1.2's ruling (b) had the unscaled frame.
+- 2027-01-01 -- added to R11 (B.16), approved by Mikolaj: one Haskell function
+  places a glyph in its cell for both frontends, a generated table pinning
+  the browser's copy to it.
 
 ## Repo facts the plan builds on
 
@@ -4347,6 +4350,21 @@ and Chromium's 12 and 3, where SDL_ttf has 13 and 3 (2.5's note), so
 in a 16-pixel cell both browsers put the baseline at 12 and SDL2 at 13. The fix
 takes a face's ascent and descent as SDL_ttf has them. The canvas's metrics
 differ by browser, so no correction of them is proposed.
+
+Approved by Mikolaj on 2027-01-01, to be done with it: one pure function
+in `OverlayLayout.hs` says where a glyph goes in its cell. `Sdl.hs` works
+that out in two places, `scaleSurfaceToTexture`
+(`Sdl.hs:scaleSurfaceToTexture xsize textSurfaceRaw = do`)
+and `scaleSurfaceToTextureProp`
+(`Sdl.hs:scaleSurfaceToTextureProp width sh textSurfaceRaw = do`), and in each
+of them separately for a glyph larger than the cell and for a smaller one. All
+of it comes to one offset, half of the cell's size less the glyph's, rounded
+down for the rows and up for the columns, and negative where the glyph
+is cropped. `Sdl.hs` then uses the function in both places, and a table
+that the Haskell suite writes pins `faceBaseline` to it for the rows, where only
+numbers written by hand test it now. The columns stay as they are: a canvas
+centres a glyph by fractions of a pixel and SDL2 by whole ones, which is no part
+of 2.5's finding (2).
 
 **B.17 The zoom chords in both frontends, as R12.** Filed 2026-10-26 by Mikolaj,
 from 2.5's finding (5): `C-+`, `C--` and `C-0` zoom the page and reach the game

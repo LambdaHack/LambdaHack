@@ -1843,14 +1843,19 @@ under a system's full hinting (B.15).
 in the record, at B.16.
 
 **Owns** --- `ts-src/src/terminal-core.ts` and its test,
-`ts-src/src/terminal.ts`, and, as **Decide first** (a) settles it, 0.2's
-generator in the Haskell suite and the generated file it writes,
-and `docs/wasm-frontend-unified-plan.md`. R13 and R14 write other lines
-of `terminal.ts` and `terminal-core.ts`.
+`ts-src/src/terminal.ts`; for the one placing of a glyph (B.16),
+`engine-src/Game/LambdaHack/Client/UI/Frontend/OverlayLayout.hs`,
+`engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs`,
+`test/OverlayLayoutUnitTests.hs` and the table it writes; as **Decide first**
+(a) settles it, 0.2's generator in the Haskell suite and the generated file
+it writes; and `docs/wasm-frontend-unified-plan.md`. R13 and R14 write other
+lines of `terminal.ts` and `terminal-core.ts`, and R10, R12 and R15 of `Sdl.hs`,
+where they write it.
 
-**Done** --- `ts`, `wasm`, `deploy`, `page`, `docs`, plus 2.5's seeded
-comparison, as its Rulings describe it, run again: proportional and mono text
-on the rows SDL2 draws it on, in both browsers at 1:1 and 2:1.
+**Done** --- `native`, `ts`, `wasm`, `deploy`, `page`, `docs`, plus
+`faceBaseline` passing the cases of the new table, and 2.5's seeded comparison,
+as its Rulings describe it, run again: proportional and mono text on the rows
+SDL2 draws it on, in both browsers at 1:1 and 2:1.
 
 **Hands back** --- hands back nothing: the comparison is a session's, by 2.5's
 ruling of 2026-10-26.
