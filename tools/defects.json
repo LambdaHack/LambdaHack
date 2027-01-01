@@ -2197,6 +2197,20 @@
    "harm": "fired",
    "notes": "Reported by Mikolaj on 2027-01-01, in Firefox: a held Escape changed quickly between the main menu and the map and did not leave fullscreen. That its repeats come there as presses is inferred from that, and why they do is not known. Both directions were watched that day in Firefox 163 under Xvfb, with the presses of `xdotool key --repeat` and with `xset r off`; a key that X repeats made Firefox leave by itself after a second and a half, under ibus too. A tier-1 record: the corpus root is tools/, and the case is vitest's.",
    "discovery": "in-use"
+  },
+  {
+   "id": "Sdl-05",
+   "program": "engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs",
+   "name": "CapsLock and the menu key reached the game as unknown keys, while the browser's key table has both among the dead keys",
+   "family": "two-spellings",
+   "fix_rev": "self",
+   "trigger": "CapsLock, or the menu key, pressed in the SDL game",
+   "ok": "keyTranslate gives K.DeadKey for both, which saveKMP drops, and the case `SDL's keys and the browser's agree on a US keyboard, bar some` passes",
+   "bug": "the game said `unknown command 'Keycode {unwrapKeycode = 1073741881}'` at CapsLock and the same with 1073741925 at the menu key, and the case listed both among the differences",
+   "proved": "ran",
+   "harm": "latent",
+   "notes": "Found on 2027-01-01 by that case, the first to compare the two tables, and watched that day in the game under Xvfb. Old: v0.10.3.0 has no clause for either key. A tier-1 record: the corpus root is tools/, and the case is the test suite's.",
+   "discovery": "property"
   }
  ]
 }

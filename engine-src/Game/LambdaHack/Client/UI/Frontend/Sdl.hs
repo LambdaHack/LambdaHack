@@ -885,6 +885,8 @@ keyTranslate shiftPressed n = case n of
   KeycodeRGUI     -> K.DeadKey
   KeycodeMode     -> K.DeadKey
   KeycodeNumLockClear -> K.DeadKey
+  KeycodeCapsLock -> K.DeadKey
+  KeycodeApplication -> K.DeadKey  -- the menu key
   KeycodeUnknown  -> K.Unknown "KeycodeUnknown"
   _ -> let i = fromEnum $ unwrapKeycode n
        in if | 97 <= i && i <= 122

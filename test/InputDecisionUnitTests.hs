@@ -246,11 +246,6 @@ knownDifferences =
   -- No command is bound to this key.
   ++ [ ("PrintScreen", shift, K.PrintScreen, K.Unknown "PrintScreen")
      | shift <- [False, True] ]
-  -- These are unknown commands in SDL and dead keys in the browser.
-  ++ [ ("ContextMenu", shift, keyTranslate shift KeycodeApplication, K.DeadKey)
-     | shift <- [False, True] ]
-  ++ [ ("CapsLock", shift, keyTranslate shift KeycodeCapsLock, K.DeadKey)
-     | shift <- [False, True] ]
   -- The keys of the keypad don't depend on NumLock in SDL.
   ++ [ ([c], False, key, K.Char c)
      | (c, key) <- [ ('1', K.End), ('2', K.Down), ('3', K.PgDn), ('4', K.Left)
