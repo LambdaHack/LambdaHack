@@ -96,14 +96,14 @@ carries an outcome line.
 >   is deliberate: the pointman records have no such case and need no such word.
 >
 > The distinction a reader will trip on is **open** against **not applied**,
-> because the work list's ledger sorts by item number and not by it: R11 and R10
+> because the work list's ledger sorts by item number and not by it: R14 and R10
 > are two rows of one table and mean different things --- the browser's
-> proportional and mono text sits a pixel above SDL2's baseline today, while
-> R10's font regenerated from the `.bdf` is one nobody has made. The first
-> is a bug report, the second a specification, and only the second may be edited
-> to match a tree that moved. The rule fires at the item and the state lives
-> in the ledger, so before editing any claim in an item's body, read that item's
-> row in the work list: `landed` means leave it alone. The state *label*
+> proportional text drifts from SDL2's along a line today, while R10's font
+> regenerated from the `.bdf` is one nobody has made. The first is a bug report,
+> the second a specification, and only the second may be edited to match a tree
+> that moved. The rule fires at the item and the state lives in the ledger,
+> so before editing any claim in an item's body, read that item's row
+> in the work list: `landed` means leave it alone. The state *label*
 > is deliberately not repeated at the item --- a second copy of the column
 > is what drifts out of step with it. Two things are not that copy: the outcome
 > line, which is the landing's own frozen record rather than a label,
@@ -772,6 +772,9 @@ only that the plan was written is one the next reader has to skip.
 - 2027-01-01 -- added to R11 (B.16), approved by Mikolaj: one Haskell function
   places a glyph in its cell for both frontends, a generated table pinning
   the browser's copy to it.
+- 2027-01-01 -- R11 landed: the browser draws proportional and mono text
+  on SDL2's baseline, from figures that the canvas gives at a large size,
+  as ruled by Mikolaj that day.
 
 ## Repo facts the plan builds on
 
@@ -4346,15 +4349,31 @@ whose atlas may then serve the `.fnt` fonts alone, they having no outline form,
 which R7's **Decide first** asks.
 
 **B.16 Proportional and mono text on SDL2's baseline, as R11.** Filed 2026-10-26
-by Mikolaj, from 2.5's finding (2): the browsers draw proportional and mono text
+by Mikolaj, from 2.5's finding (2): the browsers drew proportional and mono text
 a pixel higher than SDL2 does. `faceBaseline`
 (`terminal-core.ts:export function faceBaseline(`) centres a face's line box
-in the cell from the canvas's `fontBoundingBoxAscent`
-and `fontBoundingBoxDescent`, which round to Firefox's ascent 13 and descent 4
-and Chromium's 12 and 3, where SDL_ttf has 13 and 3 (2.5's note), so
-in a 16-pixel cell both browsers put the baseline at 12 and SDL2 at 13. The fix
-takes a face's ascent and descent as SDL_ttf has them. The canvas's metrics
-differ by browser, so no correction of them is proposed.
+in the cell, and was given the canvas's `fontBoundingBoxAscent`
+and `fontBoundingBoxDescent` at the size the face is drawn at, which round
+to Firefox's ascent 13 and descent 4 and Chromium's 12 and 3, where SDL_ttf has
+13 and 3 (2.5's note), so in a 16-pixel cell both browsers put the baseline
+at 12 and SDL2 at 13.
+
+*Landed in `a63b14e92`, after `5d1c5fdc0`, the one placing below. Ruled
+by Mikolaj on 2027-01-01: a face's ascent and descent come from the canvas,
+measured at a large size and scaled, and not from the font's file nor
+from a table of SDL_ttf's figures. He chose 2000 pixels; 8000 are asked
+for (`terminal-core.ts:export const MEASURED_PX = 8000;`), since a Firefox whose
+pixel ratio is 1.5 or 3 lays text out at 1992 pixels when asked for 2000,
+and at 2000, whatever the ratio, when asked for more. The height it gives the em
+is the size it used; Chromium gives none and uses the size asked for, up
+to 10000. Against SDL_ttf 2.22.0, the shipped overlay faces at every size from 6
+to 96 pixels: in Chromium the same baseline at each, and in Firefox at all
+but 67 and 73 pixels of the DejaVu faces and of Hack, where the height comes out
+one too large. 2.5's seeded comparison run again, 28 screens in Firefox 163
+and Chromium 156: in both, at 1:1 and 2:1, each of the 376 rows of cells
+with ink has its baseline where SDL2's has it, where before 157 of them had
+it higher at 1:1 in both browsers, 156 at 2:1 in Chromium and none at 2:1
+in Firefox.*
 
 Approved by Mikolaj on 2027-01-01, to be done with it: one place
 in `OverlayLayout.hs` says where a glyph goes in its cell. `Sdl.hs` worked

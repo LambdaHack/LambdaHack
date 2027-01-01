@@ -134,7 +134,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | R8 | the LambdaHack issue #281 workaround retired: no black ring around a cell without a coloured highlight | small | 0.2, 2.2 | landed -- d474dc271 |
 | R9 | German keyboards: a cheap way to play comfortably on QWERTZ, by key config, engine or help texts | exploratory | 2.5 (parity); R4 for a preset picked in the browser | not applied |
 | R10 | a pixel-exact outline map font regenerated from the `.bdf`, and the map font chosen by scale in both frontends: the `.bdf`'s pixels at 1:1 and every n:1, `16x16xw.woff` at the other scales | medium | 2.5 | not applied |
-| R11 | proportional and mono text on SDL2's baseline in the browser, not a pixel above it | small | --- | open |
+| R11 | proportional and mono text on SDL2's baseline in the browser, not a pixel above it | small | --- | landed -- a63b14e92 |
 | R12 | the zoom chords: in the browser kept from the game, which answers them with an unknown command, and in SDL2 zooming too or saying the zoom is the browser's | small; medium with SDL2's zoom | --- | open |
 | R13 | faces sized to the rounded cell at a fractional zoom, as the grid is; below 1, the 8-pixel map fonts by default, the browser switching at a higher scale than SDL2 | small; medium with the 8-pixel default | R7 for the 8-pixel fonts in the browser | open |
 | R14 | proportional text at SDL_ttf's whole-pixel advances in the browser, not drifting along a line | small | --- | open |
@@ -1846,11 +1846,10 @@ in the record, at B.16.
 `ts-src/src/terminal.ts`; for the one placing of a glyph (B.16),
 `engine-src/Game/LambdaHack/Client/UI/Frontend/OverlayLayout.hs`,
 `engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs`,
-`test/OverlayLayoutUnitTests.hs` and the table it writes; as **Decide first**
-(a) settles it, 0.2's generator in the Haskell suite and the generated file
-it writes; and `docs/wasm-frontend-unified-plan.md`. R13 and R14 write other
-lines of `terminal.ts` and `terminal-core.ts`, and R10, R12 and R15 of `Sdl.hs`,
-where they write it.
+`test/OverlayLayoutUnitTests.hs`, the table it writes and `LambdaHack.cabal`
+for its `extra-source-files` line; and `docs/wasm-frontend-unified-plan.md`. R13
+and R14 write other lines of `terminal.ts` and `terminal-core.ts`, and R10, R12
+and R15 of `Sdl.hs`, where they write it.
 
 **Done** --- `native`, `ts`, `wasm`, `deploy`, `page`, `docs`, plus
 `faceBaseline` passing the cases of the new table, and 2.5's seeded comparison,
@@ -1860,10 +1859,8 @@ SDL2 draws it on, in both browsers at 1:1 and 2:1.
 **Hands back** --- hands back nothing: the comparison is a session's, by 2.5's
 ruling of 2026-10-26.
 
-**Decide first** --- (a) where a face's ascent and descent come from: SDL_ttf's
-figures, written for each face and size into 0.2's generated files
-by the Haskell suite, which links SDL, or the font's `hhea` table, read
-in the browser and rounded as SDL_ttf rounds it (B.16).
+**Decide first** --- nothing; (a), where a face's ascent and descent come from,
+answered by Mikolaj on 2027-01-01: the canvas, measured at a large size (B.16).
 
 **R12 --- The zoom chords in both frontends.** Design and ruling in the record,
 at B.17.
