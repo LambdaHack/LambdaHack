@@ -765,6 +765,10 @@ only that the plan was written is one the next reader has to skip.
   nothing is built: the page's canvas laid out in fullscreen at SDL2's fit,
   every font at the size it is shown at, instead of stretched by 1.3's
   transform.
+- 2027-01-01 -- R18 landed: in fullscreen the page lays its canvas out at SDL2's
+  fit, every font at the size it is shown at, 1.3's transform gone. A screenshot
+  taken there shows the picture at that size, as SDL2's does, though without
+  the margins that SDL2's has, where 1.2's ruling (b) had the unscaled frame.
 
 ## Repo facts the plan builds on
 
@@ -1412,7 +1416,11 @@ in Haskell**, shared with SDL2:
 then `225533cd1`, the page gate's Chromium leg, and `37cd2f315`, fullscreen
 with the keyboard locked, which a Firefox player's `Ctrl+P` needs. Beyond
 this body: `decideKey` keeps every Control chord but zoom's from the browser,
-and F11 leaves fullscreen in both browsers.*
+and F11 leaves fullscreen in both browsers.* *Noted 2027-01-01: Firefox does
+not notice a held Escape where the key does not repeat or where each repeat
+comes as the key let go and pressed again, as a report of Mikolaj's that day
+points to, so the page times the key as well
+(`fullscreen.ts:held ??= setTimeout(leaveFullscreen, 2000);`).*
 
 *Its hand-back confirmed by Mikolaj on 2026-10-22, in Firefox.*
 
@@ -1441,7 +1449,9 @@ sibling module under `Client/UI/Frontend/`, as the body now states;
 `Frontend.Common` is untouched. (d) 0.3's per-commit rule binds `js_printScreen`
 --- the field's "nothing headless executes `Wasm.hs`" premise retired with 0.3's
 reactor-driver ruling --- via the stub-and-injected-`Ctrl+P` case Split (2) now
-carries.
+carries. *Noted 2027-01-01: since R18 (B.24) the canvas has in fullscreen
+the size it is shown at, so the PNG has that size there, by the same bare
+`toBlob`.*
 
 ### 1.3 Fullscreen toggle with scaling (small, no Haskell)
 
@@ -1474,6 +1484,9 @@ and aspect-correct, and the blur at a non-integer scale acceptable. A scale read
 from a docked developer console is the fit to the viewport the console leaves
 --- 1.19792 there, 460 px of height over the grid's 384 --- not the fullscreen
 one.*
+
+*Noted 2027-01-01: the transform is gone since R18 (B.24), which lays the canvas
+out at the size it is shown at.*
 
 **Scaling is part of parity, not a nicety:** SDL fullscreen sets
 `rendererLogicalSize` so the whole frame scales up to fill the screen
@@ -2294,6 +2307,9 @@ nothing and measure nothing, which an `overlay-core.test.ts` case asserts.*
 own run, Firefox and Chromium reported all four faces loaded,
 and with `Hack-Bold.ttf.woff` missing only the mono face failed, the page still
 running.*
+
+*Noted 2027-01-01: since R18 (B.24) the payload carries the sizes at scale 1,
+and the page scales and rounds them.*
 
 Text drawn on canvas is not selectable or visible to screen readers;
 that trade-off is accepted for overlay text (Appendix B) and, since B.10,
@@ -3332,20 +3348,20 @@ and the letterbox is SDL2's own logical-size rule. A fractional
 pixels throughout, the cell an integer number of them and the canvas's CSS size
 whatever that divides to, recomputed on zoom and resize, so the map sits
 on device pixels exactly and only the page around it is fractional.
-And fullscreen re-renders at the scale that fits rather than through 1.3's
-transform, the outline font too, which R18 (B.24) brings. The `.fnt` files
-are Windows raster fonts FreeType reads for SDL2; Mikolaj converts them to BDF,
-so one decoder serves every bitmap font under `GameDefinition/fonts/`. Two
-stages. R7a follows SDL2's font choice: the bitmap whenever the scale,
-`allFontsScale` in a window and the fitting one in fullscreen, is 1.0
-and the scalable font otherwise, and under browser zoom the canvas scaled
-as a whole by the largest integer factor that fits, pixel for pixel. R7b, later:
-keep the bitmap beyond that at every integer `allFontsScale`, where SDL2 takes
-the outline font today, and the outline font at every other factor. On the DOM
-route none of this was reachable at any price, a span having no way to hold
-a glyph bitmap. R10 (B.15) lands first and draws the `.bdf`'s pixels at every
-integer scale in both frontends with an outline font, which is R7b's choice,
-so what R7's atlas then draws is the work list's R7 **Decide first**.
+And fullscreen renders at the scale that fits, the outline font too, as it does
+since R18 (B.24). The `.fnt` files are Windows raster fonts FreeType reads
+for SDL2; Mikolaj converts them to BDF, so one decoder serves every bitmap font
+under `GameDefinition/fonts/`. Two stages. R7a follows SDL2's font choice:
+the bitmap whenever the scale, `allFontsScale` in a window and the fitting one
+in fullscreen, is 1.0 and the scalable font otherwise, and under browser zoom
+the canvas scaled as a whole by the largest integer factor that fits, pixel
+for pixel. R7b, later: keep the bitmap beyond that at every integer
+`allFontsScale`, where SDL2 takes the outline font today, and the outline font
+at every other factor. On the DOM route none of this was reachable at any price,
+a span having no way to hold a glyph bitmap. R10 (B.15) lands first and draws
+the `.bdf`'s pixels at every integer scale in both frontends with an outline
+font, which is R7b's choice, so what R7's atlas then draws is the work list's R7
+**Decide first**.
 
 **Rulings** --- ruled 2026-10-20 by Mikolaj: R7b's criterion for crisper
 is the integer one, applied by arithmetic, with no side-by-side owed ---
@@ -4083,7 +4099,8 @@ Consequences: 0.4 is the painter; 1.2 shrinks to the helper and one call; R6
 retires; 2.2 loses its alignment and crop pitfalls and draws its three sections
 through the painter's core; 1.3's transform stays for the outline font, R7
 replacing it for bitmap fonts; B.7's grid-construction bullet is moot;
-and the bitmap map fonts, which no DOM can show at all, become R7.
+and the bitmap map fonts, which no DOM can show at all, become R7. *Noted
+2027-01-01: since R18 (B.24) the transform is gone for every font.*
 
 *Measured 2026-10-22 by 0.4's Split (0), on the painter of `9eb0c2c3c`
 with the probe below applied, under Phase 2's protocol but for two things.
@@ -4343,10 +4360,11 @@ for those chords, which `Wasm.hs` reads and so delivers nothing for them. Ruled
 the same day by Mikolaj: SDL2 handles the chords too, zooming the map by them,
 or, if not, saying at the keypress that the zoom is available only
 in the browser, in place of the game's `unknown command`
-(`UI.hs:let msgKey = "unknown command '"`). SDL2 sizes its fonts
-by `allFontsScale` once, at startup, so its zoom means reloading every font
-at a new scale and resizing the window. `Dom.hs`, which delivered the chords
-too, stays as it is.
+(`UI.hs:let msgKey = "unknown command '"`). In a window SDL2 sizes its fonts
+by `allFontsScale` once, at startup, so its zoom there means reloading every
+font at a new scale, as it does in fullscreen whenever the size of the output
+changes (`Sdl.hs:when outputChanged fitPicture`), and resizing the window.
+`Dom.hs`, which delivered the chords too, stays as it is.
 
 **B.18 Faces sized to the rounded cell, as R13.** Filed 2026-10-26 by Mikolaj,
 from 2.5's finding (6): at a zoom whose cell is not a whole number of device
@@ -4539,15 +4557,30 @@ an origin's localStorage.
 **B.24 The page's fullscreen laid out at SDL2's fit, as R18.** Filed 2026-12-30
 by Mikolaj, in place of a ruling of his of 2026-11-24 under R7, which
 was to take effect once LambdaHack issue #249's SDL2 change landed, as it did
-in `3c985d6fb`. In its fullscreen modes SDL2 now loads its fonts at the largest
-scale at which the grid fits the screen's pixels, rounded down to an even cell
+in `3c985d6fb`. In fullscreen SDL2 now loads its fonts at the largest scale
+at which the grid fits the screen's pixels, rounded down to an even cell
 (`Fonts.hs:calculateFontScale :: (Int, Int)`), and resamples nothing. The page
-still paints its canvas at `allFontsScale` and stretches it by 1.3's CSS
-transform ([index.html#L61][index-61]), which blurs the letters at a scale
-that is not whole. R7 had kept that transform for the outline font because SDL2
+painted its canvas at `allFontsScale` and stretched it by 1.3's CSS transform
+([index.html#L61][index-61]), which blurred the letters at a scale that
+is not whole. R7 had kept that transform for the outline font because SDL2
 resampled too, a reason now gone. So in fullscreen the page lays the canvas out
 at the same fit, the outline font included, and in a window at `allFontsScale`
-as today. What the executing session needs to know:
+as before.
+
+*Landed in `5f5f6f49e`, the Split's (3), after its (1) and (2), `3cedba530`
+and `0b5f8e425`. Beyond this body: the screen is measured by the box
+of the fullscreen element, since a zoomed viewport may be a fraction of a CSS
+pixel wider than `innerWidth` says; the cell in fullscreen is the one the fit
+gives and not the map font's line box, which at 24 pixels came out as 23
+in a zoomed Firefox; and the canvas is centred by margins, since a transform
+could put its pixels between those of the screen. Under Xvfb, by a click
+on the page's button, in Firefox and in Chromium alike: cells of 24, 12 and 24
+device pixels on screens of 1920x1080, 1024x768 and 2048x1152, the canvas shown
+at its own size, and its first size back once fullscreen was left. Mikolaj's
+look in Firefox, the item's Hands back, on 2027-01-01: the grid filling
+the screen's width or height, its text as sharp as in a window.*
+
+What the executing session needs to know:
 
 - The fit is taken in device pixels, the viewport's size times
   `devicePixelRatio`, and depends on the grid's columns and rows, which the page
@@ -4560,11 +4593,12 @@ as today. What the executing session needs to know:
 - The page draws the map in `16x16xw.woff` whatever the fontset, so the fit
   holds for every fontset, where SDL2 leaves `8x8xb` and `8x8x`, which name
   no scalable map font, at 1.0 and enlarges their bitmap by a whole number.
-- The startup payload carries the auxiliary fonts' sizes already multiplied
+- The startup payload carried the auxiliary fonts' sizes already multiplied
   by `allFontsScale` and rounded (`Fonts.hs:round $ scale * intToDouble size`),
-  so rescaling them by the fit's ratio would round twice. The payload carries
-  them unscaled instead, and the page rounds as Haskell's `round` does, a half
-  to the even number, a case the table has to hold: 14 pixels at 0.75 are 10.
+  so rescaling them by the fit's ratio would have rounded twice. The payload
+  carries them unscaled instead, and the page rounds as Haskell's `round` does,
+  a half to the even number, a case the table has to hold: 14 pixels at 0.75
+  are 10.
 - The mouse needs nothing: `terminal.ts:function pointUnder(` maps an event
   by the canvas's box on the page and its backing store, whatever their sizes.
 - A screenshot in fullscreen then saves the picture at the size shown, as SDL2's

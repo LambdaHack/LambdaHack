@@ -141,7 +141,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | R15 | a frame and its overlays crossing the FFI in one call, not in two that each JS host joins again | small | 2.3 for the two calls; 2.4 for the overlays the page gate counts; 0.3 for the stubs, the coverage case and the reactor driver | not applied |
 | R16 | the reactor the page loads: its function names stripped and `wasm-opt`'s size and speed settings measured; and V8's wasm inlining set in our runs under node as default Chrome sets it | small | R5c, whose profiling comes first | not applied |
 | R17 | the save's compression off the page's thread, and periodic autosave back on in the browser if under the 100ms bar | medium | R1; 0.3 for a test driver that settles an async import | not applied |
-| R18 | the page's canvas laid out in fullscreen at the scale SDL2 fits its fonts by, every font at the size it is shown at, in place of 1.3's transform | medium | 1.3; 1.5 for the scale | not applied |
+| R18 | the page's canvas laid out in fullscreen at the scale SDL2 fits its fonts by, every font at the size it is shown at, in place of 1.3's transform | medium | 1.3; 1.5 for the scale | landed -- 5f5f6f49e |
 | capability constants | named constants in place of behavioral CPP | --- | --- | not applied |
 | sum-typed selection | one frontend field replacing four `Bool`s | mechanical, moderate churn | --- | not applied |
 | RawFrontend contract | haddock contract, tasty harness, add-a-frontend checklist | medium | haddock and checklist: nothing; native harness after 0.1, which creates its module; wasm case with 0.3 | not applied |
@@ -812,7 +812,7 @@ and `docs/wasm-frontend-unified-plan.md` wherever this item's own body quotes
 the banner: 1.4 is `open -- standing`, so a quote that no longer matches
 the page is an error to fix, not drift to leave alone. Every item that writes
 `index.html` writes the banner, the `#status` div or the `#screen` rule beside
-them --- 0.4, 1.2, 1.3, 1.6, R4, R5, R5c, R10 and the banner commits of 2.4
+them --- 0.4, 1.2, 1.3, 1.6, R4, R5, R5c, R10, R18 and the banner commits of 2.4
 and R1 --- and those that touch the quoted paragraph write `README.md` too:
 this item, 2.4, R1, R5 and R5c. `../lambdahack.github.io` is redeployed
 by **Done**, not owned.
@@ -1686,10 +1686,10 @@ of the font choice alone. In fullscreen, `allFontsScale` reads here as the scale
 R18 lays the canvas out at.
 
 **Owns** --- `ts-src/src/terminal.ts`, `ts-src/src/terminal-core.ts`
-and its test, `ts-src/src/fullscreen.ts`, `Makefile` (the atlas copy
-into the pages checkout), `GameDefinition/fonts/` (the converted BDFs),
-the decoder module and the atlas under names the executing session mints, their
-`tools/doc-refs-allow.txt` entries added before the names are written anywhere,
+and its test, `Makefile` (the atlas copy into the pages checkout),
+`GameDefinition/fonts/` (the converted BDFs), the decoder module and the atlas
+under names the executing session mints, their `tools/doc-refs-allow.txt`
+entries added before the names are written anywhere,
 and `docs/wasm-frontend-unified-plan.md`. R10 writes the map font's choice
 in `terminal.ts` and `terminal-core.ts`, and the `Makefile`'s font copy, before
 this item.
@@ -1791,13 +1791,14 @@ below 1 and, until the comparison handed back says otherwise, at the fractional
 scales above 1 --- in SDL2 `resolveFonts`, which today takes the `.bdf` at 1.0
 alone and `16x16xw.woff` at 2.0 as at 0.8, changed to take the `.bdf` itself
 or the new font at every integer `allFontsScale`, and in the browser a pure
-choice in `terminal-core.ts`, under its tests, by `allFontsScale` times
-`devicePixelRatio`, which zoom moves, applied by `terminal.ts`, so
-that at `allFontsScale` 1.0, on a display whose `devicePixelRatio` is 1 at 100%
-zoom, 100% and 200% zoom draw the new font and 80% `16x16xw.woff`; (3) the page
-gate's step 2 failing on a blend as on a tint, the greyscale blends it counts
-today being the existing font's off-grid edges, and its mutant; (4) the outcome
-line and the ledger flip.
+choice in `terminal-core.ts`, under its tests, by the scale of the map font
+in device pixels, which is `allFontsScale` times `devicePixelRatio`, which zoom
+moves, in a window and R18's fit in fullscreen, applied by `terminal.ts`,
+so that at `allFontsScale` 1.0, on a display whose `devicePixelRatio` is 1
+at 100% zoom, 100% and 200% zoom draw the new font and 80% `16x16xw.woff`; (3)
+the page gate's step 2 failing on a blend as on a tint, the greyscale blends
+it counts today being the existing font's off-grid edges, and its mutant; (4)
+the outcome line and the ledger flip.
 
 **Owns** --- the new font and the generator under names the executing session
 mints, their `tools/doc-refs-allow.txt` entries added before the names
@@ -1884,8 +1885,9 @@ The substitute gate in Done is the Xvfb run.
 
 **Decide first** --- (a) whether SDL2 zooms by the chords, as Mikolaj would have
 it, or says at the keypress that the zoom is available only in the browser:
-the zoom's cost in `Sdl.hs`, every font reloaded at a new scale and the window
-resized, found out first and put to him (B.17).
+the zoom's cost in `Sdl.hs`, every font reloaded at a new scale, as `fitPicture`
+reloads them in fullscreen, and the window resized, found out first and put
+to him (B.17).
 
 **R13 --- Faces sized to the rounded cell, and the 8-pixel fonts below 1.**
 Design and ruling in the record, at B.18.
