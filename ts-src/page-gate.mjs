@@ -6,10 +6,13 @@
 // self-play on a key, repaint on a key on a quiet screen and submit overlays,
 // refuse to play in a second tab meanwhile and in one denied its storage,
 // saying why in each, say that a game has ended or crashed and leave the keys
-// to the browser from then on, run nothing of the game after a crash, name
-// in the banner a script or the wasm that fails to load, and, loaded again
-// without the overlay fonts' files, warn of a font that failed and still draw
-// overlay text, in each browser. The two run side by side, so their lines
+// to the browser from then on, run nothing of the game after a crash, name in
+// the banner a script or the wasm that fails to load, and, loaded again without
+// the overlay fonts' files, warn of a font that failed and still draw overlay
+// text, in each browser. Chromium is besides clicked into fullscreen, which
+// headless Firefox refuses to a WebDriver click: the canvas must be shown there
+// at its own size, in the largest cells in which the grid fits the screen, and
+// be back at its first size after. The two run side by side, so their lines
 // interleave, each naming its browser. It is the one check in the repository
 // that asks whether the page players load works, and it runs locally, before
 // every browser landing, by ruling (docs/wasm-frontend-work-list.md, the
@@ -35,7 +38,8 @@
 // made while the context's font names an overlay family. The screen is read
 // back as a hash of the canvas's data URL, so a key's effect is a stopped frame
 // count or a changed hash rather than a claim about what it drew; the HUD rows'
-// pixels are read back too, against the generated palette.
+// pixels are read back too, against the generated palette; and of fullscreen,
+// the canvas's size, the one it is shown at and the viewport's.
 //
 // Non-vacuity: the gate's controls are mutants in tools/mutants-deep.py,
 // each judged by `make page-gate`, or those of its exit handling by
@@ -348,6 +352,23 @@ const HUD_PIXELS = `(() => {
 // The canvas's width, in device pixels.
 const CANVAS_WIDTH =
   'document.getElementById("screen").querySelector("canvas").width';
+// Whether the page is in fullscreen, and the size of the canvas, the size it is
+// shown at and the viewport's, in device pixels.
+const CANVAS = `(() => {
+  const c = document.getElementById("screen").querySelector("canvas");
+  const r = c.getBoundingClientRect();
+  const d = devicePixelRatio;
+  return JSON.stringify({
+    full: document.fullscreenElement !== null, size: [c.width, c.height],
+    shown: [r.width * d, r.height * d], view: [innerWidth * d, innerHeight * d],
+  });
+})()`;
+// The middle of the page's Fullscreen button, in CSS pixels.
+const FULLSCREEN_BUTTON = `(() => {
+  const r = document.getElementById("fsToggle").getBoundingClientRect();
+  return JSON.stringify({ x: Math.round(r.left + r.width / 2),
+                          y: Math.round(r.top + r.height / 2) });
+})()`;
 const HASH = `(() => { const el = document.getElementById("screen");
   const s = el?.querySelector("canvas")?.toDataURL() ?? ""; let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
@@ -511,7 +532,75 @@ async function gate(name, send) {
     devicePixelRatio: null,
   });
   await waitFor(async () => (await widthNow()) === width1, 10000, 250);
-  // 3. a key stops the self-play. With no save the game is the insert-coin
+  // 3. fullscreen, entered and left by the page's button: the canvas is shown
+  // at its own size, each of its pixels on one of the screen's, in cells
+  // of the largest even size at which the whole grid fits, as Fonts.hs's
+  // validateFullscreenFit asks of SDL's picture, and is back at its first size
+  // after.
+  if (name === "chromium") {
+    const [cols, rows] = JSON.parse(size);
+    const canvasNow = async () => JSON.parse(await evaluate(CANVAS));
+    const shownAsIs = (c) =>
+      c.shown.every((n, i) => Math.abs(n - c.size[i]) < 0.5);
+    const fits = (c) => {
+      const cell = c.size[0] / cols;
+      const within = (n) => n * cols <= c.view[0] && n * rows <= c.view[1];
+      return c.size[1] === cell * rows && within(cell) && !within(cell + 2);
+    };
+    const pressButton = async () =>
+      send("input.performActions", {
+        context,
+        actions: [
+          {
+            type: "pointer",
+            id: "mouse",
+            actions: [
+              {
+                type: "pointerMove",
+                ...JSON.parse(await evaluate(FULLSCREEN_BUTTON)),
+              },
+              { type: "pointerDown", button: 0 },
+              { type: "pointerUp", button: 0 },
+            ],
+          },
+        ],
+      });
+    let c = await canvasNow();
+    const before = JSON.stringify(c.size);
+    await pressButton();
+    const good = await waitFor(
+      async () => {
+        c = await canvasNow();
+        return c.full && shownAsIs(c) && fits(c);
+      },
+      10000,
+      250,
+    );
+    const state = JSON.stringify(c);
+    if (!good) {
+      fail(
+        `${name}: 10s after a click on the button the page is not in` +
+          ` fullscreen with the canvas at its own size in the largest cells` +
+          ` that fit: ${state}`,
+      );
+    } else console.log(`ok   ${name}: fullscreen fits the grid: ${state}`);
+    await pressButton();
+    const back = await waitFor(
+      async () => {
+        c = await canvasNow();
+        return !c.full && shownAsIs(c) && JSON.stringify(c.size) === before;
+      },
+      10000,
+      250,
+    );
+    if (!back) {
+      fail(
+        `${name}: fullscreen left, the canvas is not back at ${before}:` +
+          ` ${JSON.stringify(c)}`,
+      );
+    } else console.log(`ok   ${name}: fullscreen left, back at ${before}`);
+  }
+  // 4. a key stops the self-play. With no save the game is the insert-coin
   // screensaver, repainting until a key regains control, so the screen
   // changes with or without one; what only a key does is stop it. Frames
   // arrive in the second before '?', and a second with no frame follows
@@ -547,7 +636,7 @@ async function gate(name, send) {
       );
     }
   }
-  // 4. a key on a quiet screen changes it: with the game idle no timer
+  // 5. a key on a quiet screen changes it: with the game idle no timer
   // re-enters the RTS scheduler, which a key delivered by a sync export once
   // waited for. Escape leaves the help.
   if (!stopped) {
@@ -572,12 +661,12 @@ async function gate(name, send) {
       );
     }
   }
-  // 5. an overlay submission.
+  // 6. an overlay submission.
   const overlays = await evaluate("globalThis.__lhGate.overlays");
   if (overlays < 1) {
     fail(`${name}: no overlay submission after the key`);
   } else console.log(`ok   ${name}: overlays submitted: ${overlays}`);
-  // 6. a second tab of the page, opened while the first one plays: it says so
+  // 7. a second tab of the page, opened while the first one plays: it says so
   // and starts no game, and is closed again. bannerIn loads the page named
   // and waits for its banner to say the reason or for the frames that tell it
   // won't.
@@ -610,7 +699,7 @@ async function gate(name, send) {
     console.log(`ok   ${name}: a second tab refuses to play: ${tab.banner}`);
   }
   await send("browsingContext.close", { context: second.context });
-  // 7. a tab the browser denies its storage and, with it, any lock, as Firefox
+  // 8. a tab the browser denies its storage and, with it, any lock, as Firefox
   // and Chromium do: the page says so and starts no game.
   const denied = await send("browsingContext.create", { type: "tab" });
   await send("script.addPreloadScript", {
@@ -633,7 +722,7 @@ async function gate(name, send) {
     );
   }
   await send("browsingContext.close", { context: denied.context });
-  // 8. a game that has ended, here by refusing a URL parameter, leaves the keys
+  // 9. a game that has ended, here by refusing a URL parameter, leaves the keys
   // to the browser, F5 among them, which the banner's text asks for.
   const takesF5 = () =>
     evaluate(`(() => {
@@ -649,7 +738,7 @@ async function gate(name, send) {
   } else {
     console.log(`ok   ${name}: a game that has ended leaves F5 to the browser`);
   }
-  // 9. a fault that no promise of the game's carries, a throw out of the import
+  // 10. a fault that no promise of the game's carries, a throw out of the import
   // that submits the fifth frame, in a later task of the RTS than lhStart's
   // own: the page says that the game crashed, leaves the keys to the browser
   // and enters the reactor no more, which would run on and could write a save.
@@ -673,7 +762,7 @@ async function gate(name, send) {
     );
   }
   await send("script.removePreloadScript", { script });
-  // 10. a script or the wasm that fails to load: the page names it, the glue in
+  // 11. a script or the wasm that fails to load: the page names it, the glue in
   // the words of the browser, whose import of it fails.
   for (const [dir, reason] of [
     ["missing-bundle", "cannot load ./bundle."],
@@ -706,7 +795,7 @@ async function gate(name, send) {
     );
   } else console.log(`ok   ${name}: a download breaks off: ${broken.banner}`);
   await send("script.removePreloadScript", { script: breaking });
-  // 11. fonts that fail to load: loaded again without the overlay fonts' files,
+  // 12. fonts that fail to load: loaded again without the overlay fonts' files,
   // the page warns of a face that failed and still draws overlay text, the
   // frames held for those faces released as their loads fail.
   await load("missing-fonts/index.html");

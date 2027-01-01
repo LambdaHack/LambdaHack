@@ -303,6 +303,24 @@ MUTANTS = [
     ('page gate: the scripts and the wasm without hashes in their names',
      '../Makefile',
      '\tnode ts-src/hash-names.mjs "$(1)"\n', '\ttrue\n', PAGE_GATE),
+    # The canvas in fullscreen laid out as in a window, its cells of 16 pixels
+    # and not of the fit's.
+    ('page gate: fullscreen at the scale of a window',
+     '../ts-src/src/terminal.ts',
+     '    if (!full) return { scale: fontScale, unit: ratio };\n',
+     '    if (!full || full) return { scale: fontScale, unit: ratio };\n',
+     PAGE_GATE),
+    # The canvas in fullscreen shown by the page's CSS at another size than its
+    # own.
+    ('page gate: fullscreen stretching the canvas',
+     '../GameDefinition/index.html',
+     '        height: max-content;\n',
+     '        height: max-content;\n        transform: scale(1.01);\n',
+     PAGE_GATE),
+    # The button not pressed again: the page stays in fullscreen.
+    ('page gate: fullscreen not left', '../ts-src/page-gate.mjs',
+     '    await pressButton();\n    const back = await waitFor(\n',
+     '    const back = await waitFor(\n', PAGE_GATE),
     # The check looking for a flag that no GHC's settings have, as the stock
     # GHC's lack the one of the tail calls: the build refuses the toolchain.
     ('tail-call build: a toolchain without the flag', '../Makefile',
