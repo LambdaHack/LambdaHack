@@ -862,6 +862,21 @@ MUTANTS = [
      '    if (active() && e.target !== button) e.preventDefault();\n',
      '    if (active() && e.target === screen) e.preventDefault();\n',
      vitest('ts-src/src/fullscreen.test.ts', 'moves the focus only')),
+    # A held Escape left to the browser, as before the fix of fullscreen-06.
+    ('fullscreen: a held Escape not timed by the page',
+     '../ts-src/src/fullscreen.ts',
+     '      held ??= setTimeout(leaveFullscreen, 2000);\n', '',
+     vitest('ts-src/src/fullscreen.test.ts', 'held leaves it')),
+    # A repeat that comes as a new press taken for the key let go.
+    ('fullscreen: a repeat of Escape taken for its end',
+     '../ts-src/src/fullscreen.ts',
+     '      clearTimeout(letGo);\n', '',
+     vitest('ts-src/src/fullscreen.test.ts', 'repeating as presses')),
+    # Escape pressed and let go leaving fullscreen all the same.
+    ('fullscreen: Escape let go taken for held',
+     '../ts-src/src/fullscreen.ts',
+     '    if (e.key === "Escape") letGo = setTimeout(release, 100);\n', '',
+     vitest('ts-src/src/fullscreen.test.ts', 'let go sooner stays')),
     # A press on the screen left to the browser as well, as before the fix of
     # terminal-03 and terminal-04.
     ("terminal: the browser's part of a press on the screen",

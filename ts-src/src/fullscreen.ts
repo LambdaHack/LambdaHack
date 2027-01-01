@@ -34,7 +34,7 @@ export function mountFullscreen(
   // Fullscreen with the keyboard locked hands the page the Control keys the
   // browser keeps in a window: Firefox (151 on) through the keyboardLock
   // option, which Chromium ignores, and Chromium through navigator.keyboard,
-  // which Firefox lacks. Under either lock a held Escape still leaves.
+  // which Firefox lacks.
   const keyboard = (
     navigator as Navigator & {
       keyboard?: { lock?: () => Promise<void>; unlock?: () => void };
@@ -84,6 +84,32 @@ export function mountFullscreen(
     },
     true,
   );
+  // Under the lock only a held Escape leaves fullscreen, and Firefox does not
+  // leave where the key does not repeat or where each repeat comes as the key
+  // let go and pressed again. So the page times the key, too, for longer than
+  // the second and a half that Firefox and Chromium take, and a key pressed
+  // again within a tenth of a second was not let go. Caught, like F11, before
+  // the game's listener, which keeps the key to itself.
+  let held: ReturnType<typeof setTimeout> | undefined;
+  let letGo: ReturnType<typeof setTimeout> | undefined;
+  const release = () => {
+    clearTimeout(held);
+    held = undefined;
+  };
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Escape" || !active()) return;
+      clearTimeout(letGo);
+      held ??= setTimeout(leaveFullscreen, 2000);
+    },
+    true,
+  );
+  document.addEventListener("keyup", (e) => {
+    if (e.key === "Escape") letGo = setTimeout(release, 100);
+  });
+  // The window that takes the focus gets the keyup.
+  window.addEventListener("blur", release);
   // Covers the browser's own exit (Escape, F11) as well as our toggle.
   document.addEventListener("fullscreenchange", sync);
   sync();

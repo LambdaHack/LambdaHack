@@ -5,7 +5,11 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { leaveFullscreen, mountFullscreen } from "./fullscreen.js";
 
 // The properties of the Fullscreen API, given to the document for one case.
-const api = ["fullscreenElement", "fullscreenEnabled"] as const;
+const api = [
+  "fullscreenElement",
+  "fullscreenEnabled",
+  "exitFullscreen",
+] as const;
 const give = (values: Partial<Record<(typeof api)[number], unknown>>) => {
   for (const [name, value] of Object.entries(values)) {
     Object.defineProperty(document, name, { value, configurable: true });
@@ -17,6 +21,7 @@ afterEach(() => {
   for (const name of api) Reflect.deleteProperty(document, name);
   for (const args of listen.mock.calls) document.removeEventListener(...args);
   listen.mockClear();
+  vi.useRealTimers();
 });
 
 const press = (target: Element) => {
@@ -65,5 +70,70 @@ describe("a press of the mouse", () => {
     expect(press(beside)).toBe(true);
     expect(press(document.documentElement)).toBe(true);
     expect(press(button)).toBe(false);
+  });
+});
+
+describe("Escape in fullscreen", () => {
+  const key = (type: string, repeat = false) =>
+    document
+      .getElementById("s")!
+      .dispatchEvent(
+        new KeyboardEvent(type, { key: "Escape", repeat, bubbles: true }),
+      );
+  // A page in fullscreen, its game keeping each key, and what leaves it.
+  function entered() {
+    vi.useFakeTimers();
+    const { button, screen } = page();
+    const exitFullscreen = vi.fn(() => Promise.resolve());
+    const fullscreenElement = document.documentElement;
+    give({ fullscreenElement, fullscreenEnabled: true, exitFullscreen });
+    mountFullscreen(button, screen, []);
+    screen.addEventListener("keydown", (e) => e.stopPropagation());
+    return exitFullscreen;
+  }
+
+  // The events of a held key from its first repeat on, each 30 ms: none where
+  // the key does not repeat, repeats, or the key let go and pressed again.
+  const repeats: [string, () => void][] = [
+    ["not at all", () => {}],
+    ["as repeats", () => key("keydown", true)],
+    ["as presses", () => (key("keyup"), key("keydown"))],
+  ];
+  it.each(repeats)("held leaves it, the key repeating %s", (_, repeat) => {
+    const exit = entered();
+    key("keydown");
+    vi.advanceTimersByTime(500);
+    for (let t = 500; t < 1970; t += 30) {
+      repeat();
+      vi.advanceTimersByTime(30);
+    }
+    expect(exit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(30);
+    expect(exit).toHaveBeenCalledTimes(1);
+  });
+
+  it("pressed again and again stays in it", () => {
+    const exit = entered();
+    for (let t = 0; t < 5000; t += 200) {
+      key("keydown");
+      vi.advanceTimersByTime(50);
+      key("keyup");
+      vi.advanceTimersByTime(150);
+    }
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  it("let go sooner stays in it, as where the window loses the focus", () => {
+    const exit = entered();
+    for (const release of [
+      () => key("keyup"),
+      () => window.dispatchEvent(new Event("blur")),
+    ]) {
+      key("keydown");
+      vi.advanceTimersByTime(1500);
+      release();
+      vi.advanceTimersByTime(5000);
+    }
+    expect(exit).not.toHaveBeenCalled();
   });
 });
