@@ -770,7 +770,7 @@
    "proved": "ran",
    "harm": "latent",
    "discovery": "review",
-   "notes": "Found by the /simplify review of 2026-10-23 (its 55.2), with 52.2, which moved the centring into the page's CSS and left the core the scale alone. The bug direction was watched in the vitest case of fullscreen-core.test.ts written against fitTransform before the fix; the case now asks fitScale. A tier-1 record: the corpus root is tools/."
+   "notes": "Found by the /simplify review of 2026-10-23 (its 55.2), with 52.2, which moved the centring into the page's CSS and left the core the scale alone. The bug direction was watched in the vitest case of fullscreen-core.test.ts written against fitTransform before the fix; the case then asked fitScale and, since R18 removed that and the observer, a case of terminal-paint.test.ts asks terminal.ts. A tier-1 record: the corpus root is tools/."
   },
   {
    "id": "lint-and-test-suites-01",

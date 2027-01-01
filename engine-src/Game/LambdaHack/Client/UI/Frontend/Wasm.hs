@@ -11,8 +11,8 @@
 -- and queues the key; it calls @lhWheel@ with each turn of the mouse wheel and
 -- @lhMouseUp@ with each release of a mouse button, and they queue it as a key,
 -- with the pointer's position. Screenshots: a name is handed to JS, which saves
--- the screen under it. Startup: the font scale the page draws by and the fonts
--- it draws the overlays in are handed to JS once, as JSON.
+-- the screen under it. Startup: the font scale the page draws by in a window
+-- and the fonts it draws the overlays in are handed to JS once, as JSON.
 module Game.LambdaHack.Client.UI.Frontend.Wasm
   ( startup, frontendName, supportsMultiFont, openBrowser
   ) where
@@ -120,13 +120,15 @@ startup coscreen soptions@ClientOptions{sprintEachScreen} = do
   return rf
 
 -- | The startup payload: a JSON object of named fields, each present when
--- the options carry its value. @allFontsScale@ is the scale 'resolveFonts'
--- multiplies every font size by. @fonts@ names the chosen fontset's auxiliary
--- fonts as 'resolveFonts' resolves them for @Sdl.hs@ too, under @propRegular@,
--- @propBold@ and @mono@, each a file name and a size in pixels, and is left
--- out where the fontset has none, the page drawing every text in the map font
--- then. No auxiliary font is a bitmap one, which no browser loads:
--- 'validateFonts' refuses such a config file at its load.
+-- the options carry its value. @allFontsScale@ is the scale of every font
+-- in a window; in fullscreen the page finds another one, as @Sdl.hs@ does.
+-- @fonts@ names the chosen fontset's auxiliary fonts as 'resolveFonts' resolves
+-- them for @Sdl.hs@ too, under @propRegular@, @propBold@ and @mono@, each
+-- a file name and a size in pixels at scale 1, which the page scales and rounds
+-- as 'resolveFonts' does, and is left out where the fontset has none, the page
+-- drawing every text in the map font then. No auxiliary font is a bitmap one,
+-- which no browser loads: 'validateFonts' refuses such a config file
+-- at its load.
 startupPayload :: ClientOptions -> ChosenFonts -> String
 startupPayload ClientOptions{sallFontsScale} ChosenFonts{cfAuxiliary} =
   jsonObject $ [ ("allFontsScale", show scale)
@@ -139,7 +141,7 @@ startupPayload ClientOptions{sallFontsScale} ChosenFonts{cfAuxiliary} =
                 `blame` "a bitmap auxiliary font passed validateFonts"
                 `swith` cfName)
         $ jsonObject [ ("file", jsonString $ T.unpack cfFile)
-                     , ("size", show cfSize) ] )
+                     , ("size", show $ snd $ fontFileAndSize cfDefinition) ] )
     | Just (prop, bold, mono) <- [cfAuxiliary]
     , (field, font@ChosenFont{..}) <- [ ("propRegular", prop)
                                       , ("propBold", bold)

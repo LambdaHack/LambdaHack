@@ -16,8 +16,9 @@
 -- is the case of the web link, which reads back what the driver's @open@
 -- stub recorded. The reactor's exports and the imports only they call, which
 -- this command binary cannot exercise, and @js_printScreen@ are covered by
--- @ts-src/run-wasm-game.mjs@, and so is what @js_configure@ sends, which is
--- called here but not checked.
+-- @ts-src/run-wasm-game.mjs@, and so is the one call of @js_configure@, which
+-- is called here but not checked; what it sends of the fonts is a case of
+-- @FontsUnitTests.hs@.
 module FfiCoverageUnitTests (ffiCoverageUnitTests) where
 
 import Prelude ()

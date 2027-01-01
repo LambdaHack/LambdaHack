@@ -135,6 +135,13 @@ describe("cellMetrics (the cell from the loaded font, as Sdl.hs takes it)", () =
       baseline: 13,
     });
   });
+  it("is as high as it is told to be, a shorter line box centred in it", () => {
+    expect(cellMetrics(19, 3, 24)).toEqual({
+      boxSize: 24,
+      halfSize: 12,
+      baseline: 20,
+    });
+  });
   it("is never less than two device pixels, however small the font", () => {
     // The map font at a scale of 0.05: a pixel or none.
     for (const height of [0, 1]) {

@@ -11,7 +11,7 @@
 - Require each font of a fontset to be of the kind its slot needs; a game that copied the dejavuBold fontset of v0.11.0.0 has to set its fontMapBitmap to 16x16xwBitmap, or it won't start
 - Keep the previous save and restore it if the newest can't be read
 - Refuse to start a second instance of the game on the same saves
-- Scale all fonts automatically to fit the screen in SDL fullscreen, [#249](https://github.com/LambdaHack/LambdaHack/issues/249)
+- Scale all fonts automatically to fit the screen in fullscreen, in SDL and in the browser, [#249](https://github.com/LambdaHack/LambdaHack/issues/249)
 - Remove the ModeChange fullscreen mode, because SDL2 leaves a monitor at the changed resolution when the window moves to another one, [#310](https://github.com/LambdaHack/LambdaHack/issues/310)
 
 ## [v0.11.0.1](https://github.com/LambdaHack/LambdaHack/compare/v0.11.0.0...v0.11.0.1)

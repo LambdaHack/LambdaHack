@@ -847,6 +847,39 @@ MUTANTS = [
      '    void e;\n'
      '    container.focus();\n',
      vitest('ts-src/src/terminal-input.test.ts', 'focuses the screen')),
+    # The sizes of the text fonts scaled and not rounded: 13 at 1.5 is 19.5.
+    ('terminal: the sizes of the fonts unrounded', '../ts-src/src/terminal.ts',
+     'spec ? scaleFontSize(scale, spec.size) :',
+     'spec ? scale * spec.size :',
+     vitest('ts-src/src/terminal-paint.test.ts',
+            'in a window follows allFontsScale')),
+    # The cell in fullscreen as high as the font, which rounding has left a pixel
+    # short of its size: the grid is a size of the cell smaller than fits.
+    ("terminal: the font's height for the cell in fullscreen",
+     '../ts-src/src/terminal.ts',
+     '    const m = mapCell(font, scaling.cell);\n',
+     '    const m = mapCell(font);\n',
+     vitest('ts-src/src/terminal-paint.test.ts',
+            'in fullscreen is the largest that fits')),
+    # The viewport taken in whole CSS pixels, as innerWidth gives it: of 220
+    # device pixels at a ratio of 3 it leaves 219, and a smaller cell.
+    ('terminal: the viewport in whole CSS pixels',
+     '../ts-src/src/terminal.ts',
+     '      Math.round(width * ratio),\n',
+     '      Math.round(Math.round(width) * ratio),\n',
+     vitest('ts-src/src/terminal-paint.test.ts',
+            'in fullscreen is the largest that fits')),
+    # A change of the viewport in fullscreen passed over.
+    ('terminal: the canvas not following the viewport',
+     '../ts-src/src/terminal.ts',
+     '  window.addEventListener("resize", repaint);\n', '',
+     vitest('ts-src/src/terminal-paint.test.ts',
+            'in fullscreen follows the viewport')),
+    # The page handed sizes that allFontsScale has scaled, for it to scale again.
+    ("wasm: the fonts' sizes scaled before the page scales them",
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/Wasm.hs',
+     'show $ snd $ fontFileAndSize cfDefinition', 'show cfSize',
+     tasty('test', 'the page is handed', wasm=True)),
     # A tab the browser blocked taken for one it opened: the game says nothing.
     ('wasm: a blocked web link taken for an opened one',
      '../engine-src/Game/LambdaHack/Client/UI/Frontend/Wasm.hs',

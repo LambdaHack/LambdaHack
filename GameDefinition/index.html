@@ -51,14 +51,16 @@
         width: max-content;
       }
       #screen > canvas { display: block; }
-      /* In fullscreen the grid is centred in the viewport and scaled by
-         --fit, which fullscreen.ts sets to the scale that fits it, and
-         the toggle floats over the letterbox. */
+      /* In fullscreen the root element is as high as the viewport, for
+         terminal.ts to fit the grid to its box. The grid is centred by margins
+         and not by a transform, which could put its pixels between those of
+         the display, and the toggle floats over the letterbox. */
+      :root:fullscreen { height: 100%; }
       :root:fullscreen #screen {
         position: fixed;
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%) scale(var(--fit, 1));
+        inset: 0;
+        margin: auto;
+        height: max-content;
       }
       :root:fullscreen #fsToggle {
         position: fixed;

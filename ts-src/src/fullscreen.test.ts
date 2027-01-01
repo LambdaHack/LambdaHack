@@ -1,18 +1,8 @@
 // @vitest-environment jsdom
 // The fullscreen wiring in a browser without the Fullscreen API, as jsdom is,
 // and under a stand-in for what mountFullscreen reads of it.
-import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { leaveFullscreen, mountFullscreen } from "./fullscreen.js";
-
-// What mountFullscreen reads of the page and jsdom lacks.
-beforeAll(() => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-    },
-  );
-});
 
 // The properties of the Fullscreen API, given to the document for one case.
 const api = ["fullscreenElement", "fullscreenEnabled"] as const;

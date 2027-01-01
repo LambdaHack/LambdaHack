@@ -137,9 +137,10 @@ export type Face = "map" | "propRegular" | "propBold" | "mono";
 
 /**
  * The map font's cell in device pixels, as Sdl.hs takes it from the loaded
- * font: halfSize is half the font's height rounded down, though never 0, which
- * would leave no canvas to see, and boxSize twice that. baseline is the font's
- * faceBaseline in that cell, an odd height cropping a row off the top.
+ * font: halfSize is half the font's height, or the height given in its place,
+ * rounded down, though never 0, which would leave no canvas to see, and boxSize
+ * twice that. baseline is the font's faceBaseline in that cell, an odd height
+ * cropping a row off the top.
  */
 export interface CellMetrics {
   boxSize: number;
@@ -147,9 +148,15 @@ export interface CellMetrics {
   baseline: number;
 }
 
-/** CellMetrics from the loaded font's ascent and descent, in device pixels. */
-export function cellMetrics(ascent: number, descent: number): CellMetrics {
-  const height = Math.ceil(ascent + descent);
+/**
+ * CellMetrics from the loaded font's ascent and descent and the height of the
+ * cell, the font's unless given, in device pixels.
+ */
+export function cellMetrics(
+  ascent: number,
+  descent: number,
+  height = Math.ceil(ascent + descent),
+): CellMetrics {
   const halfSize = Math.max(1, Math.floor(height / 2));
   const boxSize = 2 * halfSize;
   return {
@@ -246,9 +253,9 @@ export function cellRunOps(run: CellRun, m: CellMetrics): DrawOp[] {
 /**
  * The engine's point under the pointer, as Sdl.hs's pointTranslate gives it: x
  * in half-cells and y in cells. Takes the pointer's offset from the canvas's
- * rendered box and that box's size, which a CSS transform scales, and the
- * backing store's size, so it holds under 1.3's fullscreen fit and at any
- * devicePixelRatio. A pointer on the box's far edge counts as inside it.
+ * rendered box and that box's size, in CSS pixels, and the backing store's
+ * size, in device ones, so it holds at any devicePixelRatio. A pointer on the
+ * box's far edge counts as inside it.
  */
 export function pointerPoint(
   offsetX: number,

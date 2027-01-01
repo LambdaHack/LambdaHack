@@ -33,6 +33,7 @@ import {
   overlayOps,
   type FrameLayout,
 } from "./overlay-core.js";
+import { calculateFontScale, scaleFontSize } from "./fullscreen-core.js";
 import type { FrameTimer } from "./frame-timing-core.js";
 
 export interface Terminal {
@@ -44,7 +45,7 @@ export interface Terminal {
 }
 
 // A font the startup payload names: a file deployed beside the page, and its
-// size in CSS pixels, allFontsScale applied.
+// size in pixels at scale 1.
 export interface FontSpec {
   file: string;
   size: number;
@@ -88,11 +89,9 @@ export type MouseHandler = (
   meta: boolean,
 ) => void;
 
-// The map font, at allFontsScale 1.0 the 16 CSS pixels the DOM grid drew it
-// at, its bitmap's native size, and at any other scale that many times 16, as
-// Sdl.hs scales its scalable font.
+// The map font, and its size in pixels at scale 1, its bitmap's native size.
 const FONT_FAMILY = "lambdaHackFont";
-const FONT_CSS_PX = 16;
+const FONT_PX = 16;
 
 // The CSS family each face is declared under, the map font's by index.html.
 const FACE_FAMILY: Record<Face, string> = {
@@ -104,6 +103,15 @@ const FACE_FAMILY: Record<Face, string> = {
 
 // A prev entry no frame word equals, so that the diff repaints its cell.
 const REPAINT = 0xffffffff;
+
+// The scale the fonts are drawn at, how many device pixels a pixel of their
+// sizes takes, and the map's cell in device pixels where the font's height is
+// not to give it.
+interface FontScaling {
+  scale: number;
+  unit: number;
+  cell?: number;
+}
 
 // A frame and its overlays, as submitted.
 interface Frame {
@@ -124,9 +132,11 @@ export function mountTerminal(
   let cols = 0;
   let rows = 0;
   let dpr = 0;
-  // The engine's allFontsScale, and the one the canvas was laid out at.
+  // The engine's allFontsScale, and the scaling the canvas was laid out at.
   let fontScale = 1;
-  let laidOutScale = 0;
+  let laidOut: FontScaling = { scale: 0, unit: 0 };
+  // The map font's cell at FONT_PX device pixels, measured as the font loads.
+  let baseCell = 0;
   let metrics: CellMetrics | null = null;
   let prev = new Uint32Array(0);
   let lastFrame: Frame | null = null;
@@ -159,19 +169,53 @@ export function mountTerminal(
     container.focus();
   }
 
-  // Size the canvas for a w by h frame at the current devicePixelRatio: the
-  // backing store in device pixels, cols * boxSize by rows * boxSize, boxSize
-  // taken from the map font loaded at FONT_CSS_PX times allFontsScale CSS
-  // pixels, and the CSS size that divided by devicePixelRatio.
-  function layOut(w: number, h: number): void {
+  // The scaling a w by h frame is to be drawn at now. In a window the scale is
+  // allFontsScale and a font's pixels are CSS ones. In fullscreen, as Sdl.hs's
+  // fitPicture has it, they are the screen's, and the scale is the largest
+  // one at which the grid fits it, in the cell of that fit, since in a zoomed
+  // Firefox a font's height may come out a pixel short. The screen is measured
+  // by the box of the fullscreen element, since a zoomed viewport may be a
+  // fraction of a CSS pixel wider than innerWidth says, enough to lose a size
+  // of the cell.
+  function fontScaling(w: number, h: number): FontScaling {
+    const ratio = window.devicePixelRatio;
+    const full = document.fullscreenElement;
+    if (!full) return { scale: fontScale, unit: ratio };
+    const { width, height } = full.getBoundingClientRect();
+    const scale = calculateFontScale(
+      w,
+      h,
+      baseCell,
+      Math.round(width * ratio),
+      Math.round(height * ratio),
+    );
+    return { scale, unit: 1, cell: Math.round(scale * baseCell) };
+  }
+
+  // The map's cell where the map font is drawn in the CSS font given, as high
+  // as the font or as given.
+  function mapCell(font: string, height?: number): CellMetrics {
+    ctx.font = font;
+    const tm = ctx.measureText("M");
+    return cellMetrics(
+      tm.fontBoundingBoxAscent,
+      tm.fontBoundingBoxDescent,
+      height,
+    );
+  }
+
+  // Size the canvas for a w by h frame at the scaling given and the current
+  // devicePixelRatio: the backing store in device pixels, cols * boxSize by
+  // rows * boxSize, boxSize the map's cell at that scaling, and the CSS size
+  // that divided by devicePixelRatio, so that a device pixel shows one of the
+  // backing store's.
+  function layOut(w: number, h: number, scaling: FontScaling): void {
     cols = w;
     rows = h;
     dpr = window.devicePixelRatio;
-    laidOutScale = fontScale;
+    laidOut = scaling;
     const font = faceFont("map");
-    ctx.font = font;
-    const tm = ctx.measureText("M");
-    const m = cellMetrics(tm.fontBoundingBoxAscent, tm.fontBoundingBoxDescent);
+    const m = mapCell(font, scaling.cell);
     metrics = m;
     // Resizing the backing store resets the context's state.
     canvas.width = w * m.boxSize;
@@ -196,14 +240,16 @@ export function mountTerminal(
   }
 
   // The CSS font a face is drawn in at the current layout, in device pixels:
-  // the map font at FONT_CSS_PX times allFontsScale CSS pixels, the others at
-  // the sizes the startup payload gives them, and a face it does not name at
-  // the map font's size.
+  // the map font at FONT_PX times the scale, not rounded as Fonts.hs rounds
+  // it, since R13 (docs/wasm-frontend-unified-plan.md, B.18) is to say how a
+  // fractional size is; the others at the sizes the startup payload gives them,
+  // scaled as Fonts.hs scales them; and a face it does not name at the map
+  // font's size.
   function faceFont(face: Face): string {
-    const size =
-      (face === "map" ? undefined : fontSpecs[face]?.size) ??
-      FONT_CSS_PX * laidOutScale;
-    return `${size * dpr}px ${FACE_FAMILY[face]}, monospace`;
+    const { scale, unit } = laidOut;
+    const spec = face === "map" ? undefined : fontSpecs[face];
+    const size = spec ? scaleFontSize(scale, spec.size) : FONT_PX * scale;
+    return `${size * unit}px ${FACE_FAMILY[face]}, monospace`;
   }
 
   function setFace(face: Face): void {
@@ -277,13 +323,16 @@ export function mountTerminal(
   // Dom.hs's requestAnimationFrame_/newRequestAnimationFrameCallbackSync.
   function applyFrame(frame: Frame): void {
     const { buf, w, h, layout } = frame;
+    const scaling = fontScaling(w, h);
     if (
       w !== cols ||
       h !== rows ||
       window.devicePixelRatio !== dpr ||
-      fontScale !== laidOutScale
+      scaling.scale !== laidOut.scale ||
+      scaling.unit !== laidOut.unit ||
+      scaling.cell !== laidOut.cell
     )
-      layOut(w, h);
+      layOut(w, h, scaling);
     const m = metrics!;
     // The map under the last frame's overlays is repainted, changed or not.
     for (const i of overlaid) prev[i] = REPAINT;
@@ -399,9 +448,10 @@ export function mountTerminal(
   }
 
   document.fonts
-    .load(`${FONT_CSS_PX}px ${FONT_FAMILY}`)
+    .load(`${FONT_PX}px ${FONT_FAMILY}`)
     .catch((e: unknown) => console.warn("[lh] map font failed to load", e))
     .finally(() => {
+      baseCell = mapCell(`${FONT_PX}px ${FONT_FAMILY}, monospace`).boxSize;
       fontLoaded = true;
       schedulePaint();
     });
@@ -438,6 +488,10 @@ export function mountTerminal(
       );
   }
   watchPixelRatio();
+  // Likewise where fullscreen is entered or left, and where the viewport then
+  // changes, as when the window moves to another monitor.
+  document.addEventListener("fullscreenchange", repaint);
+  window.addEventListener("resize", repaint);
 
   // The engine's point under a mouse event; nothing before the first paint.
   function pointUnder(e: MouseEvent): { x: number; y: number } | null {
@@ -524,7 +578,7 @@ export function mountTerminal(
   // handler, before it returns.
   container.addEventListener("keydown", (e) => onKey(e));
 
-  // The scale the engine sizes its fonts by, from its startup payload; the
+  // The engine's allFontsScale, from its startup payload; in a window the
   // canvas is laid out at it from the next frame on.
   function setFontScale(scale: number): void {
     fontScale = scale;

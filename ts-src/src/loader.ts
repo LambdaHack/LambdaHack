@@ -47,10 +47,10 @@ interface LhExports {
 // The startup payload Wasm.hs's startup hands lhConfigure: named fields, each
 // present when the engine has its value, any others ignored.
 interface StartupPayload {
-  // The scale Fonts.hs's resolveFonts multiplies every font size by.
+  // The scale of every font, the map font's included, in a window.
   allFontsScale?: number;
   // The chosen fontset's fonts but the map font, each a file deployed beside
-  // the page and a size in CSS pixels, that scale applied.
+  // the page and a size in pixels at scale 1.
   fonts?: OverlayFonts;
 }
 

@@ -1,11 +1,12 @@
 -- | Tests of the scale the command line's @--allFontsScale@ sets, of
 -- 'resolveFonts', the fonts every frontend that draws with fonts takes
--- from the client options, of 'hasAuxiliaryFonts', which the UI asks, of
--- 'validateFonts', which checks the config file's fonts at its load, and
--- of 'validateFullscreenFit', which checks SDL's fullscreen picture; and
--- the freshness case for the file in @ts-src/src/generated/@ that pins
--- the browser's copies of 'calculateFontScale' and of the rounding of
--- 'resolveFonts' (@docs/wasm-frontend-unified-plan.md@, B.24).
+-- from the client options, of 'hasAuxiliaryFonts', which the UI asks,
+-- of 'validateFonts', which checks the config file's fonts at its load,
+-- and of 'validateFullscreenFit', which checks SDL's fullscreen picture;
+-- the case of what the page is handed of the fonts; and the freshness
+-- case for the file in @ts-src/src/generated/@ that pins the browser's
+-- copies of 'calculateFontScale' and of the rounding of 'resolveFonts'
+-- (@docs/wasm-frontend-unified-plan.md@, B.24).
 module FontsUnitTests (fontsUnitTests) where
 
 import Prelude ()
@@ -38,6 +39,14 @@ import qualified Content.RuleKind
 
 #ifndef USE_BROWSER
 import FreshnessCase (freshnessCase, jsonDocument, jsonObject)
+#endif
+
+#ifdef USE_WASM
+import GHC.Wasm.Prim (JSString (..), fromJSString)
+
+import qualified Game.LambdaHack.Client.UI.Frontend.Wasm as Wasm
+
+import FrontendContractUnitTests (smallScreen)
 #endif
 
 fontsUnitTests :: TestTree
@@ -181,6 +190,7 @@ fontsUnitTests = testGroup "fontsUnitTests" $
         @?= [ "The fullscreen picture, drawn at 1280x384 pixels, exceeds"
               <> " the output of 1280x383 pixels." ]
   ]
+  ++ payloadTests
   ++ freshnessTests
  where
   commandLineScale d =
@@ -232,6 +242,28 @@ options = defClientOptions
              , ("bold", FontProportional "pb.ttf" 14 HintingLight)
              , ("mono", FontMonospace "m.ttf" 11 HintingHeavy) ]
   }
+
+-- | What @Wasm.hs@'s startup hands the page of the fonts, read back from the
+-- @lhConfigure@ stub of @ts-src/run-wasm-test.mjs@: their sizes as the config
+-- file gives them, whatever the scale, the page scaling them. None in a native
+-- build.
+payloadTests :: [TestTree]
+#ifdef USE_WASM
+payloadTests =
+  [ testCase "the page is handed the fonts' sizes unscaled" $ do
+      void $ Wasm.startup smallScreen options {sallFontsScale = Just 1.5}
+      fromJSString <$> js_configuredLast >>=
+        (@?= "{\"allFontsScale\":1.5,\"fonts\":"
+             ++ "{\"propRegular\":{\"file\":\"p.ttf\",\"size\":14},"
+             ++ "\"propBold\":{\"file\":\"pb.ttf\",\"size\":14},"
+             ++ "\"mono\":{\"file\":\"m.ttf\",\"size\":11}}}") ]
+
+foreign import javascript unsafe
+  "JSON.stringify(globalThis.lhConfigureCalls.at(-1).payload)"
+  js_configuredLast :: IO JSString
+#else
+payloadTests = []
+#endif
 
 -- | The freshness case for the table pinning the browser's copies of
 -- 'calculateFontScale' and of the rounding of 'resolveFonts'. None in a browser

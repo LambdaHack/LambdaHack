@@ -1,12 +1,11 @@
 // Fullscreen wiring: a button toggles the page in and out of the Fullscreen
-// API, and while it is in, the keyboard is locked to the page and the game's
-// canvas is scaled to fill the viewport with its aspect ratio kept (the
-// arithmetic is fullscreen-core, the centring the page's CSS). Page-level only:
-// sfullscreenMode is a startup-time SDL choice with no in-game command even
-// natively. Tested under jsdom (fullscreen.test.ts) but for what only a browser
-// does.
+// API, and while it is in, the keyboard is locked to the page. The game's
+// canvas is then laid out to fill the viewport by terminal.ts and centred
+// by the page's CSS. Page-level only: sfullscreenMode is a startup-time
+// SDL choice with no in-game command even natively. Tested under jsdom
+// (fullscreen.test.ts) but for what only a browser does.
 
-import { fitScale, toggleLabel } from "./fullscreen-core.js";
+import { toggleLabel } from "./fullscreen-core.js";
 
 /** Leave fullscreen, if the page is in it. */
 export function leaveFullscreen(): void {
@@ -47,22 +46,6 @@ export function mountFullscreen(
     await keyboard?.lock?.();
   }
 
-  // offsetWidth/offsetHeight read the layout box, which a transform does not
-  // change, so the fit is stable under its own application.
-  function applyFit(): void {
-    if (active()) {
-      const scale = fitScale(
-        screen.offsetWidth,
-        screen.offsetHeight,
-        window.innerWidth,
-        window.innerHeight,
-      );
-      screen.style.setProperty("--fit", String(scale));
-    } else {
-      screen.style.removeProperty("--fit");
-    }
-  }
-
   function sync(): void {
     const on = active();
     // The banner is page chrome; in fullscreen only the game is shown, as SDL2
@@ -72,7 +55,6 @@ export function mountFullscreen(
     for (const el of chrome) el.hidden = on;
     if (!on) keyboard?.unlock?.();
     button!.textContent = toggleLabel(on);
-    applyFit();
   }
 
   button.addEventListener("click", () => {
@@ -83,8 +65,8 @@ export function mountFullscreen(
     screen.focus();
   });
   // A click on the letterbox would take the focus off the screen, and the keys
-  // with it, the screen being no larger than its scaled grid. In a window it
-  // may: there the page around the screen is the browser's.
+  // with it, the screen being no larger than its grid. In a window it may:
+  // there the page around the screen is the browser's.
   document.addEventListener("mousedown", (e) => {
     if (active() && e.target !== button) e.preventDefault();
   });
@@ -104,9 +86,5 @@ export function mountFullscreen(
   );
   // Covers the browser's own exit (Escape, F11) as well as our toggle.
   document.addEventListener("fullscreenchange", sync);
-  window.addEventListener("resize", applyFit);
-  // The grid takes its size from the first frame, and changes it with the font
-  // scale, which neither event above announces.
-  new ResizeObserver(applyFit).observe(screen);
   sync();
 }

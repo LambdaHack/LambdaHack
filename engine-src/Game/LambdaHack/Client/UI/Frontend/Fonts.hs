@@ -6,8 +6,8 @@
 -- SDL draws with them in fullscreen is checked against its output at startup.
 module Game.LambdaHack.Client.UI.Frontend.Fonts
   ( ChosenFont(..), cfIsBitmap, ChosenFonts(..), resolveFonts
-  , hasAuxiliaryFonts, validateFonts, validateFullscreenFit, fontKind
-  , resolveScalableMapFont, calculateFontScale
+  , fontFileAndSize, hasAuxiliaryFonts, validateFonts, validateFullscreenFit
+  , fontKind, resolveScalableMapFont, calculateFontScale
   ) where
 
 import Prelude ()
@@ -74,11 +74,7 @@ resolveFonts ClientOptions{ schosenFontset
                               `showFailure` t
             Just def -> Right $ Just $ chosen t def
       chosen t def =
-        let (file, size) = case def of
-              FontProportional fname fsize _ -> (fname, fsize)
-              FontMonospace fname fsize _ -> (fname, fsize)
-              FontMapScalable fname fsize _ _ -> (fname, fsize)
-              FontMapBitmap fname _ -> (fname, 0)
+        let (file, size) = fontFileAndSize def
         in ChosenFont def file (round $ scale * intToDouble size) t
       scalable = lookupFont (fontMapScalable fontset)
       noMapFont = "Neither bitmap nor scalable map font defined"
@@ -110,6 +106,15 @@ resolveFonts ClientOptions{ schosenFontset
       Left $ T.unpack $ "Font" <+> quote cfName <+> "at allFontsScale"
                         <+> showScale scale <+> "is smaller than one pixel."
     Nothing -> return ChosenFonts{..}
+
+-- | A font's file and its size in pixels at scale 1, 0 for a bitmap font,
+-- whose size its file fixes.
+fontFileAndSize :: FontDefinition -> (Text, Int)
+fontFileAndSize = \case
+  FontProportional fname fsize _ -> (fname, fsize)
+  FontMonospace fname fsize _ -> (fname, fsize)
+  FontMapScalable fname fsize _ _ -> (fname, fsize)
+  FontMapBitmap fname _ -> (fname, 0)
 
 -- | The offences in the config file's fonts, listed as content validation
 -- lists its own: what is wrong with the file alone, whatever launch options
@@ -261,7 +266,9 @@ resolveScalableMapFont ClientOptions{schosenFontset, sfontsets, sfonts} = do
 -- | Calculate the largest uniform font scale that allows the entire
 -- game grid to fit within the available screen resolution.
 -- The returned scale is rounded down to an even cell size.
--- All dimensions must be positive.
+-- All dimensions must be positive. The browser calculates it by a copy
+-- of this, in @ts-src/src/fullscreen-core.ts@, which a table
+-- of @test/FontsUnitTests.hs@ pins.
 calculateFontScale :: (Int, Int) -> (Int, Int) -> (Int, Int) -> Double
 calculateFontScale (nRows, nCols) (fontCellHeight, fontCellWidth)
                    (screenHeight, screenWidth) =
