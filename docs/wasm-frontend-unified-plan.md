@@ -96,14 +96,14 @@ carries an outcome line.
 >   is deliberate: the pointman records have no such case and need no such word.
 >
 > The distinction a reader will trip on is **open** against **not applied**,
-> because the work list's ledger sorts by item number and not by it: R14 and R10
+> because the work list's ledger sorts by item number and not by it: R13 and R10
 > are two rows of one table and mean different things --- the browser's
-> proportional text drifts from SDL2's along a line today, while R10's font
-> regenerated from the `.bdf` is one nobody has made. The first is a bug report,
-> the second a specification, and only the second may be edited to match a tree
-> that moved. The rule fires at the item and the state lives in the ledger,
-> so before editing any claim in an item's body, read that item's row
-> in the work list: `landed` means leave it alone. The state *label*
+> proportional lines run too long against the grid at 80% zoom today, while
+> R10's font regenerated from the `.bdf` is one nobody has made. The first
+> is a bug report, the second a specification, and only the second may be edited
+> to match a tree that moved. The rule fires at the item and the state lives
+> in the ledger, so before editing any claim in an item's body, read that item's
+> row in the work list: `landed` means leave it alone. The state *label*
 > is deliberately not repeated at the item --- a second copy of the column
 > is what drifts out of step with it. Two things are not that copy: the outcome
 > line, which is the landing's own frozen record rather than a label,
@@ -775,6 +775,10 @@ only that the plan was written is one the next reader has to skip.
 - 2027-01-01 -- R11 landed: the browser draws proportional and mono text
   on SDL2's baseline, from figures that the canvas gives at a large size,
   as ruled by Mikolaj that day.
+- 2027-01-01 -- R14 landed: the browser draws proportional text letter
+  by letter, each letter's advance rounded to whole pixels as SDL_ttf rounds it,
+  the bar ruled by Mikolaj that day. In the default fontset a word starts within
+  a pixel of its place in SDL2, and Binary Sans keeps most of its drift.
 
 ## Repo facts the plan builds on
 
@@ -4415,8 +4419,10 @@ at 120%, and not at 125%. `cellMetrics`
 into the cell, while `faceSize`
 (`terminal.ts:function faceSize(face: Face): number {`) sizes every face
 in a window at its size times `devicePixelRatio`, unrounded, so at a fractional
-ratio the faces and the grid scale apart. SDL2 rounds each face's pixel size
-at a fractional `allFontsScale`
+ratio the faces and the grid scale apart. R14's whole-pixel advances change
+this by under two points at those zooms: worked out from DejaVu Bold's advances,
+lines are now 6.6% longer at 80%, 5.2% shorter at 120% and 1.8% longer at 125%.
+SDL2 rounds each face's pixel size at a fractional `allFontsScale`
 (`Fonts.hs:in ChosenFont def file (round $ scale * intToDouble size)`) and takes
 the cell from the map font's height at that size. Scaling each face
 by the rounded cell's ratio to the unrounded one keeps each face's proportion
@@ -4435,14 +4441,39 @@ no outline form (B.15), so this half of R13 waits on R7.
 **B.19 Proportional text at whole-pixel advances, as R14.** Filed 2026-10-26
 by Mikolaj, from 2.5's finding (3): along a line the canvas's fractional
 advances drift from SDL_ttf's hinted whole-pixel ones, a word's start by up to 8
-pixels and a line's end by up to 6. The browser draws a proportional run
-with one `fillText`
-(`terminal.ts:ctx.fillText(op.text, op.x, op.y + op.baseline);`), so the canvas
-places each glyph at its fractional advance. Drawing glyph by glyph
-at whole-pixel advances, each glyph's measured width rounded, follows SDL_ttf's
-rounding, though not its hinting's adjustments, which no page can ask
-for (B.15), so some drift may remain. The cost is a draw call per glyph, which
-R14's Done times.
+pixels and a line's end by up to 6. The browser drew a proportional run with one
+`fillText`, so the canvas placed each glyph at its fractional advance. Drawing
+glyph by glyph at whole-pixel advances, each glyph's measured width rounded,
+follows SDL_ttf's rounding, though not its hinting's adjustments, which no page
+can ask for (B.15), so some drift may remain. The cost is a draw call per glyph,
+which R14's Done times.
+
+*Landed in `4d3c64b2f`. Ruled by Mikolaj on 2027-01-01: each letter's advance
+is rounded as SDL_ttf rounds it, which puts a word within a pixel of its place
+in SDL2 in the DejaVu faces, Hack and Binary Code, and Binary Sans is left
+with its drift, a table of its widths and leaving the text as it was being
+refused. SDL_ttf 2.22.0 rounds an advance to 64ths of a pixel and then
+to a whole one, and makes a text as wide as its ink where a letter's ink ends
+past its advance, as the r of DejaVu Bold does
+(`terminal-core.ts:export function placeLetters(`). Of the shipped faces only
+the two of Binary Sans have no instructions, so FreeType hints them
+automatically, which changes their letters' widths: over 200 lines of the game's
+texts at 8 sizes a word starts 2.4 pixels off on average in Regular and 4.2
+in Semibold, where unrounded it was 3.0 and 4.4. In the other faces,
+over the printable ASCII letters at sizes 6 to 96, the advances worked out
+of Chromium's measures are SDL_ttf's, and of Firefox's all but at most 4 of 8645
+a face. A font hinted by `HintingLight`, which none shipped is, would be nearer
+SDL2's unrounded, SDL_ttf rounding only the sum there. 2.5's seeded comparison
+run again, 28 screens in Firefox 163 and Chromium 156: of some 1130 proportional
+words Firefox starts 4 a pixel off at 1:1 and none at 2:1, Chromium 9 and 6,
+and no word is further off, where before words started up to 10 pixels off
+at 1:1. Frame timing, R5's `?benchmark` game played twice on the page before
+the change and twice after it, by turns, headed under Xvfb as R5's games were,
+on a machine with a load average of 14 to 18: in Firefox p95 9.00 and 13.00ms
+against 10.00 and 13.00ms before, and in Chromium 11.70 and 10.90ms against
+11.30 and 13.80ms, so no slower. Each of the 28 screens painted again and again,
+the change adds at most 4.7ms to the time the script takes for a paint
+in Firefox and 2.5ms in Chromium, and the longest, over 6389 letters, is 7.1ms.*
 
 **B.20 A frame and its overlays in one FFI call, as R15.** Filed 2026-11-20
 by Mikolaj, from a finding of that day's `/simplify` review of the code:

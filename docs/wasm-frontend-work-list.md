@@ -137,7 +137,7 @@ sections of the record are frozen and which live is its head callout's to say.
 | R11 | proportional and mono text on SDL2's baseline in the browser, not a pixel above it | small | --- | landed -- a63b14e92 |
 | R12 | the zoom chords: in the browser kept from the game, which answers them with an unknown command, and in SDL2 zooming too or saying the zoom is the browser's | small; medium with SDL2's zoom | --- | open |
 | R13 | faces sized to the rounded cell at a fractional zoom, as the grid is; below 1, the 8-pixel map fonts by default, the browser switching at a higher scale than SDL2 | small; medium with the 8-pixel default | R7 for the 8-pixel fonts in the browser | open |
-| R14 | proportional text at SDL_ttf's whole-pixel advances in the browser, not drifting along a line | small | --- | open |
+| R14 | proportional text at SDL_ttf's whole-pixel advances in the browser, not drifting along a line | small | --- | landed -- 4d3c64b2f |
 | R15 | a frame and its overlays crossing the FFI in one call, not in two that each JS host joins again | small | 2.3 for the two calls; 2.4 for the overlays the page gate counts; 0.3 for the stubs, the coverage case and the reactor driver | not applied |
 | R16 | the reactor the page loads: its function names stripped and `wasm-opt`'s size and speed settings measured; and V8's wasm inlining set in our runs under node as default Chrome sets it | small | R5c, whose profiling comes first | not applied |
 | R17 | the save's compression off the page's thread, and periodic autosave back on in the browser if under the 100ms bar | medium | R1; 0.3 for a test driver that settles an async import | not applied |
@@ -1924,9 +1924,11 @@ fontset each fontset falls back to (B.18).
 **R14 --- Proportional text at whole-pixel advances.** Design and ruling
 in the record, at B.19.
 
-**Owns** --- `ts-src/src/terminal-core.ts` and its test,
-`ts-src/src/terminal.ts`, and `docs/wasm-frontend-unified-plan.md`. R11 and R13
-write other lines of both files.
+**Owns** --- `ts-src/src/terminal-core.ts`, `ts-src/src/overlay-core.ts`
+and `ts-src/src/terminal.ts` with their tests, a haddock
+in `engine-src/Game/LambdaHack/Client/UI/Frontend/OverlayLayout.hs`,
+and `docs/wasm-frontend-unified-plan.md`. R11 and R13 write other lines
+of `terminal.ts` and `terminal-core.ts`.
 
 **Done** --- `ts`, `wasm`, `deploy`, `page`, `docs`, plus 2.5's seeded
 comparison run again: the start of every word of a proportional line where
@@ -1936,9 +1938,9 @@ and the frame timing beside B.10's baseline, as 2.5 ran it.
 **Hands back** --- hands back nothing: the comparison is a session's, by 2.5's
 ruling of 2026-10-26.
 
-**Decide first** --- (a) the bar: every word starting within a pixel of where
-SDL2 starts it, or only less drift than today, SDL_ttf's hinting being out
-of a page's reach (B.19).
+**Decide first** --- nothing; (a), the bar, answered by Mikolaj on 2027-01-01:
+each letter's advance rounded as SDL_ttf rounds it, Binary Sans left
+with its drift (B.19).
 
 **R15 --- A frame and its overlays in one FFI call.** Design and ruling
 in the record, at B.20.
