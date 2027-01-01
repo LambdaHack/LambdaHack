@@ -810,8 +810,8 @@ MUTANTS = [
     # pinning each op but a fill to a fill's rectangle fails.
     ('overlay-core: a text op a pixel off its fill',
      '../ts-src/src/overlay-core.ts',
-     '        kind: "textLeft",\n        ...box,\n',
-     '        kind: "textLeft",\n        ...box,\n        x: box.x + 1,\n',
+     '        kind: "letters",\n        ...box,\n',
+     '        kind: "letters",\n        ...box,\n        x: box.x + 1,\n',
      vitest('ts-src/src/overlay-core.test.ts', 'lays every op but a fill')),
     # overlaidCells visiting every op and not the fills alone: its case over a
     # stroke that lies on no fill gets the stroke's cell back too.
@@ -982,6 +982,34 @@ MUTANTS = [
      '(tm.emHeightAscent ?? MEASURED_PX) + (tm.emHeightDescent ?? 0)',
      'MEASURED_PX',
      vitest('ts-src/src/terminal-core.test.ts', 'on SDL2.s baseline')),
+    # A letter's advance not rounded to 64ths of a pixel before it is rounded to
+    # a pixel: one just under a half comes out a pixel narrower than SDL2's.
+    ('terminal-core: an advance rounded once',
+     '../ts-src/src/terminal-core.ts',
+     'pen += Math.round(in64ths(l.advance));\n',
+     'pen += Math.round(l.advance);\n',
+     vitest('ts-src/src/terminal-core.test.ts', 'rounds to 64ths of a pixel')),
+    # The letters at the canvas's fractional advances, along which a line drifts
+    # from SDL2's.
+    ('terminal-core: the letters not on whole pixels',
+     '../ts-src/src/terminal-core.ts',
+     'pen += Math.round(in64ths(l.advance));\n', 'pen += l.advance;\n',
+     vitest('ts-src/src/terminal-paint.test.ts',
+            'puts each letter of proportional text on a whole pixel')),
+    # A text as wide as its advances: a last letter whose ink ends past its
+    # advance is cropped.
+    ("terminal-core: the ink left out of a text's width",
+     '../ts-src/src/terminal-core.ts',
+     '    right = Math.max(right, pen + Math.ceil(in64ths(l.right)));\n', '',
+     vitest('ts-src/src/terminal-core.test.ts', 'a width that holds the ink')),
+    # A letter measured with the context centring its text, as the map's glyphs
+    # are drawn: half of each letter is taken to reach left of its origin.
+    ('terminal: a letter measured centred',
+     '../ts-src/src/terminal.ts',
+     '    ctx.textAlign = "left";\n    const tm = ctx.measureText(text);\n',
+     '    const tm = ctx.measureText(text);\n',
+     vitest('ts-src/src/terminal-paint.test.ts',
+            'puts each letter of proportional text on a whole pixel')),
     # The movements of the wheel not added up: one too small for a notch is
     # lost.
     ('terminal-core: the small movements of the wheel dropped',

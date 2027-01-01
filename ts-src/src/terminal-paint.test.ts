@@ -18,29 +18,42 @@ let fills = 0;
 let faces: string[] = [];
 let sizes: Record<string, number> = {};
 let baselines: Record<string, number> = {};
+// The texts drawn in a proportional face, each with its x.
+let proportional: [string, number][] = [];
 // Every face's line box is as high as the font is large, but for a pixel that
-// rounding takes, as in a zoomed Firefox, from a size that 16 doesn't divide.
+// rounding takes, as in a zoomed Firefox, from a size that 16 doesn't divide,
+// and every letter six tenths as wide.
 const ctx = {
   font: "",
-  measureText: () => ({
-    fontBoundingBoxAscent: Math.floor((13 * parseFloat(ctx.font)) / 16),
-    fontBoundingBoxDescent: Math.floor((3 * parseFloat(ctx.font)) / 16),
-    width: 8,
-  }),
+  textAlign: "",
+  measureText: (text: string) => {
+    const size = parseFloat(ctx.font);
+    const width = 0.6 * size * text.length;
+    const left = ctx.textAlign === "left" ? 0 : width / 2;
+    return {
+      fontBoundingBoxAscent: Math.floor((13 * size) / 16),
+      fontBoundingBoxDescent: Math.floor((3 * size) / 16),
+      width,
+      actualBoundingBoxLeft: left,
+      actualBoundingBoxRight: width - left,
+    };
+  },
   fillRect: () => void fills++,
-  fillText: (_text: string, _x: number, y: number) => {
+  fillText: (text: string, x: number, y: number) => {
     const [, face] = /lambdaHack(\w+)/.exec(ctx.font)!;
     faces.push(face);
     sizes[face] = parseFloat(ctx.font);
     baselines[face] = y;
+    if (face.startsWith("Prop")) proportional.push([text, x]);
   },
   strokeRect() {},
-  save() {},
-  restore() {},
+  save: () => void saved.push([ctx.font, ctx.textAlign]),
+  restore: () => void ([ctx.font, ctx.textAlign] = saved.pop()!),
   beginPath() {},
   rect() {},
   clip() {},
 };
+const saved: [string, string][] = [];
 let frames: FrameRequestCallback[] = [];
 const animate = () => {
   for (const f of frames.splice(0)) f(0);
@@ -50,6 +63,7 @@ const settle = () => new Promise((ok) => setTimeout(ok));
 
 beforeEach(() => {
   [fills, faces, sizes, baselines, frames] = [0, [], {}, {}, []];
+  proportional = [];
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
     ctx as unknown as CanvasRenderingContext2D,
   );
@@ -201,6 +215,15 @@ describe("the size of the canvas and the fonts", () => {
     // the baseline a row higher.
     await play(1.5);
     expect(baselines.PropRegular).toBe(18);
+  });
+  it("puts each letter of proportional text on a whole pixel", async () => {
+    // At 13 pixels a letter is 7.8 wide, which comes to 8, and the line starts
+    // at half-cell 2 of 8 pixels.
+    await play(1);
+    expect(proportional.slice(0, 2)).toEqual([
+      ["h", 16],
+      ["\xe9", 24],
+    ]);
   });
   it("in fullscreen is the largest that fits, in whole device pixels", async () => {
     const size = await play(1);

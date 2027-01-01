@@ -1,10 +1,10 @@
 // Pure logic for the LambdaHack wasm web frontend: turn the engine's raw
 // AttrCharW32 cell words into glyphs + colors and runs of them into draw ops,
 // each text in a face, a face's ascent and descent into its baseline in a cell,
-// frame indices into screen cells, pointer pixels into the engine's points,
-// the wheel's movements into turns and a pointer event's modifiers into the
-// engine's Alt. No DOM, no wasm: the loader and the actual drawing are thin
-// wiring around these functions.
+// a text's letters into where each starts, frame indices into screen cells,
+// pointer pixels into the engine's points, the wheel's movements into turns
+// and a pointer event's modifiers into the engine's Alt. No DOM, no wasm: the
+// loader and the actual drawing are thin wiring around these functions.
 //
 // Encoding (see LambdaHack's Definition/Color.hs attrCharToW32):
 //   char codepoint = w >>> 16 ; fg = (w >>> 8) & 0xFF ; bg = w & 0xFF
@@ -182,6 +182,11 @@ export function faceBaseline(
   return Math.floor((boxSize - height) / 2) + Math.ceil(ascent);
 }
 
+// The heights of the em that Firefox gives a text and Chromium doesn't.
+type EmHeights = Partial<
+  Pick<TextMetrics, "emHeightAscent" | "emHeightDescent">
+>;
+
 /** A face's ascent and descent at a size of one pixel. */
 export interface LineBox {
   ascent: number;
@@ -189,35 +194,84 @@ export interface LineBox {
 }
 
 /**
- * The size in pixels to measure a face at for its lineBox. A canvas gives an
- * ascent and a descent in whole pixels, each browser rounding its own way,
- * which at the size a face is drawn at may put its baseline a pixel off SDL2's.
+ * The size in pixels to measure a face at for its lineBox and for its letters'
+ * advances. At the size a face is drawn at a canvas is not exact enough to put
+ * it where SDL2 does: it gives an ascent and a descent in whole pixels, each
+ * browser rounding its own way, and in a zoomed Firefox an advance at a size a
+ * little off the one asked for.
  */
 export const MEASURED_PX = 8000;
 
 /**
- * A face's line box from what a canvas measures at MEASURED_PX. Firefox lays
- * text out at 2000 pixels where more is asked for, and the height it gives the
- * em is the size it used; Chromium uses the size asked for and gives none.
+ * The size that a canvas asked for MEASURED_PX used. Firefox lays text out at
+ * 2000 pixels where more is asked for, and the height it gives the em is the
+ * size it used; Chromium uses the size asked for and gives none.
  */
+export function measuredPx(tm: EmHeights): number {
+  return (tm.emHeightAscent ?? MEASURED_PX) + (tm.emHeightDescent ?? 0);
+}
+
+/** A face's line box from what a canvas measures at MEASURED_PX. */
 export function lineBox(
   tm: Pick<TextMetrics, "fontBoundingBoxAscent" | "fontBoundingBoxDescent"> &
-    Partial<Pick<TextMetrics, "emHeightAscent" | "emHeightDescent">>,
+    EmHeights,
 ): LineBox {
-  const em = (tm.emHeightAscent ?? MEASURED_PX) + (tm.emHeightDescent ?? 0);
+  const px = measuredPx(tm);
   return {
-    ascent: tm.fontBoundingBoxAscent / em,
-    descent: tm.fontBoundingBoxDescent / em,
+    ascent: tm.fontBoundingBoxAscent / px,
+    descent: tm.fontBoundingBoxDescent / px,
   };
+}
+
+/**
+ * A letter at the size it is drawn at, in pixels and fractions of one: its
+ * advance, and how far its ink reaches left of its origin and right of it.
+ */
+export interface Letter {
+  advance: number;
+  left: number;
+  right: number;
+}
+
+/** Where each letter of a text starts from its left edge, and its width. */
+export interface PlacedText {
+  xs: number[];
+  width: number;
+}
+
+// A length in pixels rounded to 64ths of one, as FreeType rounds it.
+const in64ths = (length: number): number => Math.round(length * 64) / 64;
+
+/**
+ * A text's letters placed on whole pixels, as SDL_ttf places them: each moves
+ * the pen by its advance rounded, and the text is as wide as its ink where that
+ * reaches past the pen, and starts as far right as its ink reaches left. What
+ * SDL_ttf draws may be wider or narrower in a font with no hinting of its own,
+ * such as Binary Sans, whose advances FreeType's automatic hinting changes.
+ */
+export function placeLetters(letters: readonly Letter[]): PlacedText {
+  let pen = 0;
+  let left = 0;
+  let right = 0;
+  const xs: number[] = [];
+  for (const l of letters) {
+    xs.push(pen);
+    left = Math.min(left, pen - Math.ceil(in64ths(l.left)));
+    right = Math.max(right, pen + Math.ceil(in64ths(l.right)));
+    pen += Math.round(in64ths(l.advance));
+    right = Math.max(right, pen);
+  }
+  return { xs: xs.map((x) => x - left), width: right - left };
 }
 
 /**
  * One canvas drawing command over a rectangle, in device pixels: filling it; a
  * glyph centred in it, its baseline that far below its top, cropped to it as
- * Sdl.hs's scaleSurfaceToTexture crops a glyph to its cell; a run of glyphs
- * from its left edge, cropped to it likewise, as Sdl.hs's cropSurfaceToTexture
- * crops a proportional chunk; or a one-pixel ring along its inner edge, which
- * is SDL2's drawRect. Text is drawn in a face.
+ * Sdl.hs's scaleSurfaceToTexture crops a glyph to its cell; the letters of a
+ * text, each starting at its x from the rectangle's left edge, cropped to it
+ * likewise, as Sdl.hs's cropSurfaceToTexture crops a proportional chunk; or a
+ * one-pixel ring along its inner edge, which is SDL2's drawRect. Text is drawn
+ * in a face.
  */
 export type DrawOp =
   | {
@@ -229,13 +283,25 @@ export type DrawOp =
       color: string;
     }
   | {
-      kind: "text" | "textLeft";
+      kind: "text";
       x: number;
       y: number;
       w: number;
       h: number;
       baseline: number;
       text: string;
+      color: string;
+      face: Face;
+    }
+  | {
+      kind: "letters";
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      baseline: number;
+      text: string;
+      xs: number[];
       color: string;
       face: Face;
     };

@@ -270,9 +270,9 @@ data PropFit = PropFit
 -- ends its line and a line gets at most one marker.
 --
 -- The consumer supplies the chunk's natural rendered width in its own device
--- units, rounded up, so that "it fits" is never optimistic: SDL the width
--- of the rendered surface, and the browser supplies the ceiling of
--- @measureText@.
+-- units, never less than what it draws, so that "it fits" is never optimistic:
+-- SDL the width of the rendered surface, and the browser the width that
+-- @placeLetters@ of @ts-src/src/terminal-core.ts@ gives by SDL_ttf's rule.
 --
 -- Precondition: @not (propCutoff lm cur)@, which is also what keeps
 -- the width of a chunk cut one cell short positive.

@@ -12,6 +12,7 @@ import {
   cellRunOps,
   faceBaseline,
   lineBox,
+  placeLetters,
   pointerPoint,
   SPACE,
 } from "./terminal-core.js";
@@ -242,6 +243,41 @@ describe("lineBox (a face's figures from a large measure)", () => {
           );
     },
   );
+});
+
+// The letters' figures are those that Firefox and Chromium give, and the widths
+// SDL_ttf 2.22's TTF_SizeUTF8 of the same text in the same face and size.
+describe("placeLetters (a text on whole pixels, as SDL_ttf lays it out)", () => {
+  const letters = (...figures: number[][]) =>
+    figures.map(([advance, left, right]) => ({ advance, left, right }));
+  it("moves the pen by each advance rounded, to a width that holds the ink", () => {
+    // "for" in DejaVu Bold at 13 pixels, whose r ends a pixel past its advance.
+    expect(
+      placeLetters(letters([5.656, 0, 6], [8.931, 0, 9], [6.411, -1, 7])),
+    ).toEqual({ xs: [0, 6, 15], width: 22 });
+  });
+  it("starts past the left edge a text whose ink reaches left of it", () => {
+    // "Their" in DejaVu at 13 pixels, whose T begins a pixel early.
+    expect(
+      placeLetters(
+        letters(
+          [7.941, 1, 8],
+          [8.239, -1, 8],
+          [7.998, 0, 8],
+          [3.612, -1, 3],
+          [5.345, -1, 6],
+        ),
+      ),
+    ).toEqual({ xs: [1, 9, 17, 25, 29], width: 35 });
+  });
+  it("rounds to 64ths of a pixel first, as FreeType does", () => {
+    // The o of DejaVu Bold at 8 pixels, whose advance is 6 in SDL2.
+    const o = [5.496, 0, 6];
+    expect(placeLetters(letters(o, o)).xs).toEqual([0, 6]);
+  });
+  it("gives no letters no width", () => {
+    expect(placeLetters([])).toEqual({ xs: [], width: 0 });
+  });
 });
 
 describe("cellRunOps (the draw ops of a cell run)", () => {

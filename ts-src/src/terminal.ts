@@ -21,12 +21,16 @@ import {
   faceBaseline,
   lineBox,
   MEASURED_PX,
+  measuredPx,
+  placeLetters,
   pointerPoint,
   wheelTurn,
   type CellMetrics,
   type DrawOp,
   type Face,
+  type Letter,
   type LineBox,
+  type PlacedText,
   type WheelState,
 } from "./terminal-core.js";
 import {
@@ -150,10 +154,12 @@ export function mountTerminal(
   // The startup payload's fonts, and how many of them are still loading.
   let fontSpecs: OverlayFonts = {};
   let facesLoading = 0;
-  // The face the context's font is set to, if known, and the line boxes of the
-  // faces measured since a font last settled.
+  // The face the context's font is set to, if known, the line boxes of the
+  // faces measured since a font last settled, and the letters measured since
+  // then at the current layout.
   let currentFace: Face | null = null;
   let lineBoxes: Partial<Record<Face, LineBox>> = {};
+  let letters: Partial<Record<Face, Map<string, Letter>>> = {};
 
   const canvas = document.createElement("canvas");
   canvas.width = 0;
@@ -227,6 +233,7 @@ export function mountTerminal(
     canvas.style.height = `${canvas.height / dpr}px`;
     ctx.font = font;
     currentFace = "map";
+    letters = {};
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     ctx.lineWidth = 1;
@@ -264,15 +271,20 @@ export function mountTerminal(
     currentFace = face;
   }
 
+  // What the canvas measures of a text in a face, at the size it is drawn at
+  // unless given another, its ink from the text's left edge.
+  function measure(face: Face, text: string, size?: number): TextMetrics {
+    ctx.save();
+    ctx.font = faceFont(face, size);
+    ctx.textAlign = "left";
+    const tm = ctx.measureText(text);
+    ctx.restore();
+    return tm;
+  }
+
   // An overlay face's baseline in a cell at the current layout.
   function baselineOf(face: Face): number {
-    let box = lineBoxes[face];
-    if (!box) {
-      ctx.font = faceFont(face, MEASURED_PX);
-      currentFace = null;
-      box = lineBox(ctx.measureText("M"));
-      lineBoxes[face] = box;
-    }
+    const box = (lineBoxes[face] ??= lineBox(measure(face, "M", MEASURED_PX)));
     const size = faceSize(face);
     return faceBaseline(
       metrics!.boxSize,
@@ -281,10 +293,27 @@ export function mountTerminal(
     );
   }
 
-  // A text's natural width in a face, in device pixels.
-  function measure(face: Face, text: string): number {
-    setFace(face);
-    return ctx.measureText(text).width;
+  // A letter of an overlay face at the current layout. Its ink is measured at
+  // the size it is drawn at, Chromium's being less exact at a large one.
+  function letterOf(face: Face, char: string): Letter {
+    const known = (letters[face] ??= new Map<string, Letter>());
+    let letter = known.get(char);
+    if (!letter) {
+      const large = measure(face, char, MEASURED_PX);
+      const drawn = measure(face, char);
+      letter = {
+        advance: (large.width / measuredPx(large)) * faceSize(face),
+        left: drawn.actualBoundingBoxLeft,
+        right: drawn.actualBoundingBoxRight,
+      };
+      known.set(char, letter);
+    }
+    return letter;
+  }
+
+  // A text's letters in an overlay face, placed at the current layout.
+  function place(face: Face, text: string): PlacedText {
+    return placeLetters([...text].map((char) => letterOf(face, char)));
   }
 
   // The thin interpreter of the draw ops over the 2D context.
@@ -296,7 +325,7 @@ export function mountTerminal(
           ctx.fillRect(op.x, op.y, op.w, op.h);
           break;
         case "text":
-        case "textLeft":
+        case "letters":
           // Set outside save, so that restore keeps it.
           setFace(op.face);
           ctx.save();
@@ -308,7 +337,9 @@ export function mountTerminal(
             ctx.fillText(op.text, op.x + op.w / 2, op.y + op.baseline);
           } else {
             ctx.textAlign = "left";
-            ctx.fillText(op.text, op.x, op.y + op.baseline);
+            [...op.text].forEach((char, i) =>
+              ctx.fillText(char, op.x + op.xs[i], op.y + op.baseline),
+            );
           }
           ctx.restore();
           break;
@@ -357,7 +388,7 @@ export function mountTerminal(
       draw(cellRunOps({ col, row, words }, m));
       i = end;
     }
-    const ops = overlayOps(layout, cols, m, baselineOf, measure);
+    const ops = overlayOps(layout, cols, m, baselineOf, place);
     draw(ops);
     overlaid = overlaidCells(ops, m, cols, rows);
     lastFrame = frame;
@@ -592,11 +623,12 @@ export function mountTerminal(
 
   // Declare the startup payload's fonts and start them loading, each from its
   // file beside the page, fetched once however many faces name it; as each
-  // settles, loaded or not, the faces' line boxes are measured again.
+  // settles, loaded or not, the faces are measured again.
   function setFonts(fonts: OverlayFonts): void {
     fontSpecs = fonts;
     currentFace = null;
     lineBoxes = {};
+    letters = {};
     const files = new Map<string, Promise<ArrayBuffer>>();
     for (const face of OVERLAY_FACES) {
       const spec = fonts[face];
@@ -622,6 +654,7 @@ export function mountTerminal(
         .finally(() => {
           facesLoading--;
           lineBoxes = {};
+          letters = {};
           schedulePaint();
         });
     }

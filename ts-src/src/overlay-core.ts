@@ -3,8 +3,8 @@
 // measured, re-implemented here and pinned to the Haskell by the branch table
 // the test suite writes into generated/prop-fit.json, and the draw ops of a
 // frame's three overlays, through terminal-core's draw-op core, as Sdl.hs draws
-// them, with the map cells they cover. No DOM, no canvas: widths come in as
-// numbers.
+// them, with the map cells they cover. No DOM, no canvas: widths and the places
+// of letters come in as numbers.
 
 import { COLOR, HIGHLIGHT } from "./generated/palette.js";
 import {
@@ -18,6 +18,7 @@ import {
   type CellRun,
   type DrawOp,
   type Face,
+  type PlacedText,
 } from "./terminal-core.js";
 
 const DOLLAR = 0x24;
@@ -170,10 +171,10 @@ export interface PropFit {
 
 /**
  * Place one chunk, given whether its text is all white space and its natural
- * width, the ceiling of what measureText gives: OverlayLayout.hs's propFit,
- * its precondition, that propCutoff is false, thrown. A chunk that fits is
- * drawn whole; one that overruns the screen is cut, an all-space chunk at
- * the screen's edge and any other one cell short of it, which takes the
+ * width, that of its letters as placeLetters has it: OverlayLayout.hs's
+ * propFit, its precondition, that propCutoff is false, thrown. A chunk that
+ * fits is drawn whole; one that overruns the screen is cut, an all-space chunk
+ * at the screen's edge and any other one cell short of it, which takes the
  * trimmed-line marker.
  */
 export function propFit(
@@ -212,19 +213,19 @@ export function trimmedMarkerRun(lm: LayoutMetrics, row: number): CellRun {
 /**
  * The draw ops of a frame's overlays over a screen width squares wide, in
  * cells of m, in OverlayLayout.hs's draw order and as Sdl.hs draws them: each
- * proportional chunk on black from its left edge, placed and cut by propFit at
- * the ceiling of the width measure gives it, and followed by the trimmed-line
+ * proportional chunk on black, placed and cut by propFit at the width place
+ * gives it, its letters where place puts them, and followed by the trimmed-line
  * marker where propFit raises it; each square run's cells as the map's; and
  * each mono run's cells as monoRunOps draws them. baseline gives a face's
  * baseline below a cell's top. Neither function is called for a frame with no
- * overlays, nor measure for a chunk past the cutoff.
+ * overlays, nor place for a chunk past the cutoff.
  */
 export function overlayOps(
   layout: FrameLayout,
   width: number,
   m: CellMetrics,
   baseline: (face: Face) => number,
-  measure: (face: Face, text: string) => number,
+  place: (face: Face, text: string) => PlacedText,
 ): DrawOp[] {
   const lm = layoutMetrics(m.halfSize, width);
   const ops: DrawOp[] = [];
@@ -233,15 +234,16 @@ export function overlayOps(
     let cur = startPropLine(lm, line.startX, line.row);
     for (const chunk of line.chunks) {
       if (propCutoff(lm, cur)) break;
-      const widthRaw = Math.ceil(measure(chunk.face, chunk.text));
+      const { xs, width: widthRaw } = place(chunk.face, chunk.text);
       const fit = propFit(lm, cur, chunk.allSpace, widthRaw);
       const box = { x: fit.x, y, w: fit.widthPx, h: m.boxSize };
       ops.push({ kind: "fill", ...box, color: fgColor(COLOR.Black) });
       ops.push({
-        kind: "textLeft",
+        kind: "letters",
         ...box,
         baseline: baseline(chunk.face),
         text: chunk.text,
+        xs,
         color: fgColor(chunk.color),
         face: chunk.face,
       });

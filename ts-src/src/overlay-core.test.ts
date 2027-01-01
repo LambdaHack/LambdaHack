@@ -109,6 +109,8 @@ describe("overlayOps (the draw ops of a frame's overlays)", () => {
     text,
     ...rest,
   });
+  // A text of the width given, its letters all at its left edge.
+  const placed = (width: number) => ({ xs: [0], width });
   const propOnly = (startX: number, row: number, chunks: PropChunk[]) => ({
     prop: [{ startX, row, chunks }],
     square: [],
@@ -130,53 +132,51 @@ describe("overlayOps (the draw ops of a frame's overlays)", () => {
   };
 
   it("draws nothing for a frame with no overlays, measuring nothing", () => {
-    const measure = vi.fn(() => 0);
+    const place = vi.fn(() => placed(0));
     const baselineSpy = vi.fn(baseline);
-    expect(overlayOps(NO_OVERLAYS, 80, m, baselineSpy, measure)).toEqual([]);
-    expect(measure).not.toHaveBeenCalled();
+    expect(overlayOps(NO_OVERLAYS, 80, m, baselineSpy, place)).toEqual([]);
+    expect(place).not.toHaveBeenCalled();
     expect(baselineSpy).not.toHaveBeenCalled();
   });
 
-  it(
-    "draws a chunk on black from its left edge," +
-      " as wide as measured rounded up",
-    () => {
-      expect(
-        overlayOps(propOnly(3, 1, [chunk("Hi")]), 80, m, baseline, () => 20.2),
-      ).toEqual([
-        { kind: "fill", x: 24, y: 16, w: 21, h: 16, color: PALETTE[Black] },
-        {
-          kind: "textLeft",
-          x: 24,
-          y: 16,
-          w: 21,
-          h: 16,
-          baseline: 12,
-          text: "Hi",
-          color: PALETTE[BrRed],
-          face: "propRegular",
-        },
-      ]);
-    },
-  );
+  it("draws a chunk on black from its left edge, its letters as placed", () => {
+    const place = () => ({ xs: [0, 15], width: 21 });
+    expect(
+      overlayOps(propOnly(3, 1, [chunk("Hi")]), 80, m, baseline, place),
+    ).toEqual([
+      { kind: "fill", x: 24, y: 16, w: 21, h: 16, color: PALETTE[Black] },
+      {
+        kind: "letters",
+        x: 24,
+        y: 16,
+        w: 21,
+        h: 16,
+        baseline: 12,
+        text: "Hi",
+        xs: [0, 15],
+        color: PALETTE[BrRed],
+        face: "propRegular",
+      },
+    ]);
+  });
 
   it("starts each chunk where the last ended, measured in its own face", () => {
-    const measure = vi.fn((_face: Face, text: string) =>
-      text === "a" ? 10 : 30,
+    const place = vi.fn((_face: Face, text: string) =>
+      placed(text === "a" ? 10 : 30),
     );
     const layout = propOnly(0, 0, [
       chunk("a"),
       chunk("b", { face: "propBold", color: BrCyan }),
     ]);
-    const ops = overlayOps(layout, 80, m, baseline, measure);
+    const ops = overlayOps(layout, 80, m, baseline, place);
     expect(ops.map((op) => [op.kind, op.x, op.w])).toEqual([
       ["fill", 0, 10],
-      ["textLeft", 0, 10],
+      ["letters", 0, 10],
       ["fill", 10, 30],
-      ["textLeft", 10, 30],
+      ["letters", 10, 30],
     ]);
     expect(ops[3]).toMatchObject({ face: "propBold", color: PALETTE[BrCyan] });
-    expect(measure.mock.calls).toEqual([
+    expect(place.mock.calls).toEqual([
       ["propRegular", "a"],
       ["propBold", "b"],
     ]);
@@ -187,18 +187,19 @@ describe("overlayOps (the draw ops of a frame's overlays)", () => {
       " and drops the rest",
     () => {
       // A screen four squares, 64 pixels, wide, the chunk starting at 16.
-      const measure = vi.fn(() => 100);
+      const place = vi.fn(() => placed(100));
       const layout = propOnly(2, 1, [chunk("long"), chunk("dropped")]);
-      expect(overlayOps(layout, 4, m, baseline, measure)).toEqual([
+      expect(overlayOps(layout, 4, m, baseline, place)).toEqual([
         { kind: "fill", x: 16, y: 16, w: 32, h: 16, color: PALETTE[Black] },
         {
-          kind: "textLeft",
+          kind: "letters",
           x: 16,
           y: 16,
           w: 32,
           h: 16,
           baseline: 12,
           text: "long",
+          xs: [0],
           color: PALETTE[BrRed],
           face: "propRegular",
         },
@@ -215,7 +216,7 @@ describe("overlayOps (the draw ops of a frame's overlays)", () => {
           face: "map",
         },
       ]);
-      expect(measure).toHaveBeenCalledTimes(1);
+      expect(place).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -226,7 +227,7 @@ describe("overlayOps (the draw ops of a frame's overlays)", () => {
         80,
         m,
         baseline,
-        () => 0,
+        () => placed(0),
       ),
     ).toEqual(cellRunOps(squareRun, m));
   });
@@ -241,7 +242,7 @@ describe("overlayOps (the draw ops of a frame's overlays)", () => {
           80,
           m,
           baseline,
-          () => 0,
+          () => placed(0),
         ),
       ).toEqual([
         { kind: "fill", x: 24, y: 32, w: 8, h: 16, color: PALETTE[Black] },
@@ -283,7 +284,7 @@ describe("overlayOps (the draw ops of a frame's overlays)", () => {
         square: [{ col: 0, row: 0, words: cell }],
         mono: [{ col: 0, row: 0, words: cell }],
       };
-      const ops = overlayOps(layout, 80, m, baseline, () => 8);
+      const ops = overlayOps(layout, 80, m, baseline, () => placed(8));
       expect(ops.flatMap((op) => ("face" in op ? [op.face] : []))).toEqual([
         "propRegular",
         "map",
@@ -305,7 +306,9 @@ describe("overlayOps (the draw ops of a frame's overlays)", () => {
       ];
       const kinds = new Set<string>();
       for (const [layout, width, measured] of cases) {
-        const ops = overlayOps(layout, width, m, baseline, () => measured);
+        const ops = overlayOps(layout, width, m, baseline, () =>
+          placed(measured),
+        );
         const fills = ops.filter((op) => op.kind === "fill");
         const onAFill = (op: DrawOp) =>
           fills.some(
@@ -315,7 +318,7 @@ describe("overlayOps (the draw ops of a frame's overlays)", () => {
         for (const op of ops) kinds.add(op.kind);
       }
       // Every kind of op is among those checked.
-      expect([...kinds].sort()).toEqual(["fill", "stroke", "text", "textLeft"]);
+      expect([...kinds].sort()).toEqual(["fill", "letters", "stroke", "text"]);
     },
   );
 });
