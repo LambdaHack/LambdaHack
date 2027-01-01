@@ -2169,6 +2169,20 @@
    "harm": "unknown",
    "notes": "Came with the scaling of the fonts to the screen, 3c985d6fb, before which SDL rescaled the picture. Found on 2027-01-01 by playing the game on SDL 2.32.0 with its dummy video driver given two monitors, for issue 310, whose reporter did not mention it. Watched in both directions there and under Xvfb with tools/lost-picture.c; nothing was run on Windows. A tier-1 record: the corpus root is tools/, and the run plays the game.",
    "discovery": "review"
+  },
+  {
+   "id": "loader-07",
+   "program": "ts-src/src/loader.ts",
+   "name": "the banner put a full stop after the message of an error whether or not the message ended with one, so a message that is a sentence was followed by two",
+   "family": "other:assumed-format",
+   "fix_rev": "self",
+   "trigger": "a game refused over the font settings of its stored config, whose error ends with a full stop",
+   "ok": "one full stop before `See console for details.`: the cases of failure-core.test.ts pass",
+   "bug": "the banner said `... is a FontMapScalable.. See console for details.`",
+   "proved": "ran",
+   "harm": "fired",
+   "notes": "Noticed by Mikolaj in Firefox on 2027-01-01. The bug direction was watched that day in vitest, over the same composition of the text moved out of the loader. A tier-1 record: the corpus root is tools/, and the case is vitest's.",
+   "discovery": "in-use"
   }
  ]
 }

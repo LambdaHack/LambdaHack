@@ -818,6 +818,12 @@ MUTANTS = [
      '    if (URL_OPTIONS.has(key) && /[^\\0-\\x7f]/.test(value)) {\n',
      '    if (URL_OPTIONS.has(key) && /[^\\0-\\uffff]/.test(value)) {\n',
      vitest('ts-src/src/url-options-core.test.ts', 'a value outside ASCII')),
+    # A second full stop after the message of an error that ends with one.
+    ('failure-core: a full stop after a full stop',
+     '../ts-src/src/failure-core.ts',
+     '  const stop = message.endsWith(".") ? "" : ".";\n',
+     '  const stop = ".";\n',
+     vitest('ts-src/src/failure-core.test.ts', 'adds no full stop')),
     # A half rounded up, as Math.round leaves it: sizes of 13 at 0.5 and of 14
     # at 0.75, among others, differ from resolveFonts'.
     ('fullscreen-core: a half rounded up',

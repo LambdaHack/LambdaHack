@@ -32,6 +32,7 @@ import {
 } from "./wasm-features-core.js";
 import { ALREADY_RUNNING, whenShown, withSaveLock } from "./save-lock-core.js";
 import { uncaughtError } from "./uncaught-core.js";
+import { failureMessage } from "./failure-core.js";
 
 interface LhExports {
   memory: WebAssembly.Memory;
@@ -258,8 +259,7 @@ function showEnd(text: string, color?: string): void {
 // Says a failure in the banner, in red, the error itself going to the console.
 function showFailure(what: string, e: unknown, after = ""): void {
   console.error(e);
-  const message = e instanceof Error ? e.message : String(e);
-  showEnd(`${what}: ${message}. See console for details.${after}`, RED);
+  showEnd(failureMessage(what, e) + after, RED);
 }
 
 void whenShown(document).then(() =>
