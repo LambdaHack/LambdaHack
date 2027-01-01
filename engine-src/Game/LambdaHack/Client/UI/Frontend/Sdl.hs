@@ -5,8 +5,10 @@ module Game.LambdaHack.Client.UI.Frontend.Sdl
     -- * Internal operations
   , FontAtlas, LoadedFonts(..), FrontendSession(..)
   , startupFun, shutdown, forceShutdown
-  , display, drawFrame, printScreen, modTranslate, keyTranslate, colorToRGBA
+  , display, drawFrame, printScreen, modTranslate, colorToRGBA
 #endif
+    -- * Operations both internal and used in unit tests
+  , keyTranslate
   ) where
 
 import Prelude ()

@@ -461,6 +461,12 @@ MUTANTS = [
      '../engine-src/Game/LambdaHack/Client/UI/HandleHelperM.hs',
      '  return $! if insideP (0, 0, rWidthMax - 1, rHeightMax - 1) p\n',
      '  return $! if True\n', tasty('test', 'picks no square')),
+    # SDL's key table made to differ from the browser's on one key more.
+    ("keys: SDL's slash the same with Shift",
+     '../engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs',
+     "  KeycodeSlash -> if shiftPressed then K.Char '?' else K.Char '/'\n",
+     "  KeycodeSlash -> K.Char '/'\n",
+     tasty('test', "agree on a US keyboard")),
     # MonadClientUI-01 put back: getFontSetup resolving the fonts at every
     # call, which without the font table fails with "Font not defined".
     ('fonts: getFontSetup resolving the fonts at every call',

@@ -514,6 +514,7 @@ test-suite test
     build-depends:    ,directory
                       ,filepath
                       ,process
+                      ,sdl2
 
 -- The cases on the sample game's content, a process of their own for its Point
 -- width: see test/GameSpec.hs.

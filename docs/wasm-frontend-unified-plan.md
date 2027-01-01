@@ -1068,10 +1068,14 @@ updates (sync, takes the event).
   of the DeadKey bug class --- and for it alone, ruled 2026-08-07: reaching
   SDL's `keyTranslate` (`Sdl.hs:keyTranslate :: Bool`) costs `EXPOSE_INTERNAL`
   for tests, an sdl2 build-depend in the suite and a `#ifndef USE_BROWSER`
-  guard, so it stays covered by the uniformity-diff review rule instead. One
-  known hole in that table is in scope for a fix as well as for the tests,
-  scheduled 2026-09-07: SDL maps keycode 167, the paragraph key, to backquote,
-  or tilde under shift
+  guard, so it stays covered by the uniformity-diff review rule instead. *Noted
+  2027-01-01: the suite tests SDL's table too, approved by Mikolaj, against
+  the web one over the keys of a US keyboard, the differences listed
+  (`InputDecisionUnitTests.hs:knownDifferences ::`). `EXPOSE_INTERNAL`
+  is no cost any more, `keyTranslate` being exported for the tests outside it;
+  the other two costs are paid.* One known hole in that table is in scope
+  for a fix as well as for the tests, scheduled 2026-09-07: SDL maps keycode
+  167, the paragraph key, to backquote, or tilde under shift
   (`Sdl.hs:on some keyboards the key below ESC is paragraph`), where
   `keyTranslateWeb` has no clause. The clause mirroring SDL's goes into `Key.hs`
   in the commit that brings these tests, keyed on the sign itself, U+00A7 ---
@@ -1103,6 +1107,7 @@ having been applied there and in the migration plan's sec. 04 rather than left
 to an outcome line whose condition could never come true. (3) `keyTranslateWeb`
 alone is in test scope, as the Verify bullet now states with the three costs
 that ruled SDL's table out; the uniformity-diff review rule covers the SDL side.
+*Superseded 2027-01-01, as noted there.*
 
 ### 0.2 `CellStyle` + generated TS tables and fixtures
 
