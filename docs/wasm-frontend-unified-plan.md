@@ -4543,19 +4543,18 @@ in `3c985d6fb`. In its fullscreen modes SDL2 now loads its fonts at the largest
 scale at which the grid fits the screen's pixels, rounded down to an even cell
 (`Fonts.hs:calculateFontScale :: (Int, Int)`), and resamples nothing. The page
 still paints its canvas at `allFontsScale` and stretches it by 1.3's CSS
-transform (`GameDefinition/index.html:scale(var(--fit, 1))`), which blurs
-the letters at a scale that is not whole. R7 had kept that transform
-for the outline font because SDL2 resampled too, a reason now gone.
-So in fullscreen the page lays the canvas out at the same fit, the outline font
-included, and in a window at `allFontsScale` as today. What the executing
-session needs to know:
+transform ([index.html#L61][index-61]), which blurs the letters at a scale
+that is not whole. R7 had kept that transform for the outline font because SDL2
+resampled too, a reason now gone. So in fullscreen the page lays the canvas out
+at the same fit, the outline font included, and in a window at `allFontsScale`
+as today. What the executing session needs to know:
 
 - The fit is taken in device pixels, the viewport's size times
   `devicePixelRatio`, and depends on the grid's columns and rows, which the page
-  learns from the first frame, so the painter's
-  `terminal.ts:function layOut(w: number, h: number)` is where both are at hand.
-  A layout that follows the viewport alone leaves the `ResizeObserver`
-  in `fullscreen.ts` nothing to do.
+  learns from the first frame, so the painter's `layOut`
+  ([terminal.ts#L166][terminal-166]) is where both are at hand. A layout
+  that follows the viewport alone leaves the `ResizeObserver` in `fullscreen.ts`
+  nothing to do.
 - The fit is `calculateFontScale`'s, the TypeScript copy pinned to it
   by a generated table as the proportional pen's is (2.1).
 - The page draws the map in `16x16xw.woff` whatever the fontset, so the fit
@@ -4763,3 +4762,5 @@ passthrough, and B.1.
 [point-32]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/engine-src/Game/LambdaHack/Common/Point.hs#L32
 [hlint-83]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/.hlint.yaml#L83
 [tieknot-117]: https://github.com/LambdaHack/LambdaHack/blob/b4e375ee6cf0246e8aac3596f8d0c6fd2feca5cc/GameDefinition/game-src/TieKnot.hs#L117
+[index-61]: https://github.com/LambdaHack/LambdaHack/blob/c8afb016a79573e51f5b128ca9c88f25ed5aa1b5/GameDefinition/index.html#L61
+[terminal-166]: https://github.com/LambdaHack/LambdaHack/blob/c8afb016a79573e51f5b128ca9c88f25ed5aa1b5/ts-src/src/terminal.ts#L166
