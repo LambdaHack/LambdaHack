@@ -233,19 +233,9 @@ usKeyboard =
 -- and whether Shift is held, then the key in SDL and in the browser.
 knownDifferences :: [(String, Bool, K.Key, K.Key)]
 knownDifferences =
-  -- With Shift these walk in SDL and run in the browser.
-  [ ("ArrowUp", True, K.Up, K.KP '8')
-  , ("ArrowDown", True, K.Down, K.KP '2')
-  , ("ArrowLeft", True, K.Left, K.KP '4')
-  , ("ArrowRight", True, K.Right, K.KP '6')
-  , ("Home", True, K.Home, K.KP '7')
-  , ("End", True, K.End, K.KP '1')
-  , ("PageUp", True, K.PgUp, K.KP '9')
-  , ("PageDown", True, K.PgDn, K.KP '3')
-  ]
   -- No command is bound to this key.
-  ++ [ ("PrintScreen", shift, K.PrintScreen, K.Unknown "PrintScreen")
-     | shift <- [False, True] ]
+  [ ("PrintScreen", shift, K.PrintScreen, K.Unknown "PrintScreen")
+  | shift <- [False, True] ]
   -- The keys of the keypad don't depend on NumLock in SDL.
   ++ [ ([c], False, key, K.Char c)
      | (c, key) <- [ ('1', K.End), ('2', K.Down), ('3', K.PgDn), ('4', K.Left)

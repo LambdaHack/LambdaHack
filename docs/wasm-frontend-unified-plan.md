@@ -4758,7 +4758,12 @@ four, and the two it leaves are (1) and (2).*
   covers the same command-relevant key set as SDL's `keyTranslate`
   (`Sdl.hs:keyTranslate :: Bool`) including F-keys, navigation, KP digits
   with the shift convention, and dead keys; the residual differences
-  are the layout/NumLock quirks declared out of scope.
+  are the layout/NumLock quirks declared out of scope. *Noted 2027-01-01:
+  the test of the two tables over a US keyboard (0.1) found more, mended in SDL2
+  since: CapsLock and the menu key were unknown commands there, and an arrow,
+  Home, End, PageUp or PageDown walked with Shift, where it runs in the browser,
+  whose `key` is the same for the keypad's. What is left on that keyboard
+  is the keypad under NumLock, and PrintScreen, to which nothing is bound.*
 - **Frame-delivery blocking.** SDL's `display` blocks until the frame is drawn
   (`sframeQueue`/`sframeDrawn` handshake); wasm's returns after the synchronous
   buffer snapshot with painting deferred to rAF. A timing nuance inside the same

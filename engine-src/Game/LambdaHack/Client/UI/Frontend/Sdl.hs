@@ -831,14 +831,16 @@ keyTranslate shiftPressed n = case n of
   Keycode 167      -> if shiftPressed then K.Char '~' else K.Char '`'
     -- on some keyboards the key below ESC is paragraph and its scancode is 167
     -- and moreover SDL sometimes gives this code even on normal keyboards
-  KeycodeUp         -> K.Up
-  KeycodeDown       -> K.Down
-  KeycodeLeft       -> K.Left
-  KeycodeRight      -> K.Right
-  KeycodeHome       -> K.Home
-  KeycodeEnd        -> K.End
-  KeycodePageUp     -> K.PgUp
-  KeycodePageDown   -> K.PgDn
+  -- With Shift these run, as the keys of the numeric keypad do and as they do
+  -- in the browser, where the two can't be told apart.
+  KeycodeUp         -> if shiftPressed then K.KP '8' else K.Up
+  KeycodeDown       -> if shiftPressed then K.KP '2' else K.Down
+  KeycodeLeft       -> if shiftPressed then K.KP '4' else K.Left
+  KeycodeRight      -> if shiftPressed then K.KP '6' else K.Right
+  KeycodeHome       -> if shiftPressed then K.KP '7' else K.Home
+  KeycodeEnd        -> if shiftPressed then K.KP '1' else K.End
+  KeycodePageUp     -> if shiftPressed then K.KP '9' else K.PgUp
+  KeycodePageDown   -> if shiftPressed then K.KP '3' else K.PgDn
   KeycodeInsert     -> K.Insert
   KeycodeDelete     -> K.Delete
   KeycodePrintScreen -> K.PrintScreen

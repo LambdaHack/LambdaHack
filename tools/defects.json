@@ -2211,6 +2211,20 @@
    "harm": "latent",
    "notes": "Found on 2027-01-01 by that case, the first to compare the two tables, and watched that day in the game under Xvfb. Old: v0.10.3.0 has no clause for either key. A tier-1 record: the corpus root is tools/, and the case is the test suite's.",
    "discovery": "property"
+  },
+  {
+   "id": "Sdl-06",
+   "program": "engine-src/Game/LambdaHack/Client/UI/Frontend/Sdl.hs",
+   "name": "an arrow key with Shift, or Home, End, PageUp or PageDown, walked one step in SDL, where PLAYING.md says to run with Shift, the browser runs and the game binds such a key to running",
+   "family": "two-spellings",
+   "fix_rev": "self",
+   "trigger": "Shift with an arrow key, one outside the numeric keypad, in the SDL game",
+   "ok": "keyTranslate gives the keypad's K.KP key, as keyTranslateWeb does, and the case `SDL's keys and the browser's agree on a US keyboard, bar some` passes",
+   "bug": "keyTranslate gave the plain arrow and decideKey took the Shift off, so the pointman walked one step, and the case listed the eight keys among the differences",
+   "proved": "ran",
+   "harm": "latent",
+   "notes": "Found on 2027-01-01 by that case, the first to compare the two tables, and watched that day in the game under Xvfb. Old: v0.10.3.0 drops the Shift too. The eight keys do nothing in a menu now while Shift is held, as in the browser. A tier-1 record: the corpus root is tools/, and the case is the test suite's.",
+   "discovery": "property"
   }
  ]
 }
