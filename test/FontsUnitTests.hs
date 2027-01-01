@@ -1,8 +1,11 @@
 -- | Tests of the scale the command line's @--allFontsScale@ sets, of
--- 'resolveFonts', the fonts every frontend that draws with fonts takes from the
--- client options, of 'hasAuxiliaryFonts', which the UI asks, of
--- 'validateFonts', which checks the config file's fonts at its load, and of
--- 'validateFullscreenFit', which checks SDL's fullscreen picture.
+-- 'resolveFonts', the fonts every frontend that draws with fonts takes
+-- from the client options, of 'hasAuxiliaryFonts', which the UI asks, of
+-- 'validateFonts', which checks the config file's fonts at its load, and
+-- of 'validateFullscreenFit', which checks SDL's fullscreen picture; and
+-- the freshness case for the file in @ts-src/src/generated/@ that pins
+-- the browser's copies of 'calculateFontScale' and of the rounding of
+-- 'resolveFonts' (@docs/wasm-frontend-unified-plan.md@, B.24).
 module FontsUnitTests (fontsUnitTests) where
 
 import Prelude ()
@@ -33,8 +36,12 @@ import           Game.LambdaHack.Server (ServerOptions (..), serverOptionsPI)
 
 import qualified Content.RuleKind
 
+#ifndef USE_BROWSER
+import FreshnessCase (freshnessCase, jsonDocument, jsonObject)
+#endif
+
 fontsUnitTests :: TestTree
-fontsUnitTests = testGroup "fontsUnitTests"
+fontsUnitTests = testGroup "fontsUnitTests" $
   [ testCase "the command line refuses a scale not positive and finite" $
       filter (isJust . commandLineScale) ["0", "-1", "NaN", "Infinity"] @?= []
   , testCase "the command line takes a positive scale" $
@@ -174,6 +181,7 @@ fontsUnitTests = testGroup "fontsUnitTests"
         @?= [ "The fullscreen picture, drawn at 1280x384 pixels, exceeds"
               <> " the output of 1280x383 pixels." ]
   ]
+  ++ freshnessTests
  where
   commandLineScale d =
     sallFontsScale . sclientOptions
@@ -224,3 +232,54 @@ options = defClientOptions
              , ("bold", FontProportional "pb.ttf" 14 HintingLight)
              , ("mono", FontMonospace "m.ttf" 11 HintingHeavy) ]
   }
+
+-- | The freshness case for the table pinning the browser's copies of
+-- 'calculateFontScale' and of the rounding of 'resolveFonts'. None in a browser
+-- build, which runs under @make test-wasm@, away from the file.
+freshnessTests :: [TestTree]
+#ifndef USE_BROWSER
+freshnessTests = [freshnessCase source "font-scale.json" fontScaleJson]
+
+source :: FilePath
+source = "FontsUnitTests.hs"
+
+-- | The table. Its @fits@ are grids, cells at scale 1 and screens, each with
+-- the scale 'calculateFontScale' gives: the game's grid and cell on the screens
+-- of @make smokeSdl@, on others that bind by width or by height, two of them
+-- a pixel short of a larger cell, and on one without room for a cell of two
+-- pixels; another grid; and cells of 18 pixels, whose scale is no binary
+-- fraction, and of 22, where the rounding of a double costs a cell that would
+-- fit, so that the order of the operations shows. Its @sizes@ are the sizes of
+-- the shipped auxiliary fonts at scales that leave a half to round, to either
+-- side, and at others, each with the size 'resolveFonts' gives.
+fontScaleJson :: Text
+fontScaleJson =
+  jsonDocument source [("fits", map fitRow fits), ("sizes", map sizeRow sizes)]
+ where
+  fits = [ (80, 24, 16, width, height)
+         | (width, height) <- [ (1920, 1080), (1024, 768), (2048, 1152)
+                              , (1366, 768), (3840, 2160), (1080, 1920)
+                              , (1919, 1080), (1920, 575), (1920, 576)
+                              , (159, 1080) ] ]
+         ++ [ (10, 3, 16, 1920, 1080), (80, 24, 18, 1920, 1080)
+            , (80, 24, 22, 2400, 1350) ]
+  fitRow (cols, rows, cellSize, width, height) =
+    jsonObject
+      [ ("cols", tshow cols), ("rows", tshow rows)
+      , ("cellSize", tshow cellSize)
+      , ("width", tshow width), ("height", tshow height)
+      , ("scale", tshow $ calculateFontScale (rows, cols) (cellSize, cellSize)
+                                             (height, width)) ]
+  sizes = [ (size, scale) | size <- [13 .. 16]
+                          , scale <- [0.5, 0.75, 1, 1.1, 1.25, 1.5, 2.25] ]
+  sizeRow (size, scale) =
+    jsonObject [ ("size", tshow size), ("scale", tshow scale)
+               , ("scaled", tshow $ scaledBy scale size) ]
+  scaledBy scale size =
+    let prop = ("prop", FontProportional "p.ttf" size HintingLight)
+    in either error (maybe 0 (\(font, _, _) -> cfSize font) . cfAuxiliary)
+       $ resolveFonts options { sallFontsScale = Just scale
+                              , sfonts = prop : sfonts options }
+#else
+freshnessTests = []
+#endif

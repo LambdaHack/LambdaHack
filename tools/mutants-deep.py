@@ -800,6 +800,22 @@ MUTANTS = [
      '    if (URL_OPTIONS.has(key) && /[^\\0-\\x7f]/.test(value)) {\n',
      '    if (URL_OPTIONS.has(key) && /[^\\0-\\uffff]/.test(value)) {\n',
      vitest('ts-src/src/url-options-core.test.ts', 'a value outside ASCII')),
+    # A half rounded up, as Math.round leaves it: sizes of 13 at 0.5 and of 14
+    # at 0.75, among others, differ from resolveFonts'.
+    ('fullscreen-core: a half rounded up',
+     '../ts-src/src/fullscreen-core.ts',
+     '  return rounded - exact === 0.5 && rounded % 2 === 1'
+     ' ? rounded - 1 : rounded;\n',
+     '  return rounded;\n',
+     vitest('ts-src/src/fullscreen-core.test.ts', 'the rounding of')),
+    # The fit in a shorter arithmetic, which rounds otherwise: a cell of 22
+    # pixels becomes one of 30, where calculateFontScale makes it one of 28.
+    ("fullscreen-core: the fit off calculateFontScale's arithmetic",
+     '../ts-src/src/fullscreen-core.ts',
+     '    return (2 * Math.floor((scale * cellSize) / 2)) / cellSize;\n',
+     '    return (2 * Math.floor(view / cells / 2)) / cellSize;\n',
+     vitest('ts-src/src/fullscreen-core.test.ts',
+            'calculateFontScale against')),
     # leaveFullscreen calling the exit a browser without the API lacks.
     ('fullscreen: leaving it where there is none',
      '../ts-src/src/fullscreen.ts',
