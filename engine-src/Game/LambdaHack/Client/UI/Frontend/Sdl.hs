@@ -246,7 +246,6 @@ startupFun coscreen soptions@ClientOptions{..} rfMVar = do
   let windowConfig = SDL.defaultWindow
         { SDL.windowInitialSize = pictureSize initialFonts
         , SDL.windowMode = case fromMaybe NotFullscreen sfullscreenMode of
-            ModeChange -> SDL.Fullscreen
             BigBorderlessWindow -> SDL.FullscreenDesktop
             NotFullscreen -> SDL.Windowed
         , SDL.windowResizable = False  -- the default, but just in case...

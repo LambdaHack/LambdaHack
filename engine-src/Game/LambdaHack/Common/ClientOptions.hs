@@ -14,11 +14,11 @@ import GHC.Generics (Generic)
 import Game.LambdaHack.Common.Misc
 
 -- | Kinds of fullscreen or windowed mode. See <https://hackage.haskell.org/package/sdl2-2.5.3.0/docs/SDL-Video.html#t:WindowMode>.
+-- None of them changes the video mode of the monitor, because SDL2 doesn't
+-- restore it when the window moves to another monitor.
 data FullscreenMode =
     NotFullscreen        -- ^ a normal window instead of fullscreen
-  | BigBorderlessWindow  -- ^ fake fullscreen; window the size of the desktop;
-                         --   this is the preferred one, if it works
-  | ModeChange           -- ^ real fullscreen with a video mode change
+  | BigBorderlessWindow  -- ^ fake fullscreen; window the size of the desktop
   deriving (Show, Read, Eq, Generic)
 
 instance NFData FullscreenMode

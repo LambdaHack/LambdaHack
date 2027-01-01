@@ -68,8 +68,8 @@ chosenFontset = "dejavuBold"
 ; 1.0 means don't scale; 1.5, 2.0, 3.0 give good results, <0.7 very bad
 ; for scales < 1 try fontsets with bolder auxiliary fonts and/or HintingLight
 allFontsScale = 1.0
-; NotFullscreen (default), BigBorderlessWindow (preferred), ModeChange.
-; In SDL fullscreen modes, font scaling is calculated automatically.
+; NotFullscreen (default) or BigBorderlessWindow.
+; In SDL fullscreen, font scaling is calculated automatically.
 fullscreenMode = NotFullscreen
 ; HP percent at which warning is emitted.
 hpWarningPercent = 20

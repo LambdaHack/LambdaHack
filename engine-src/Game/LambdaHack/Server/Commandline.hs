@@ -191,7 +191,7 @@ fullscreenModeP = optional $
   option auto (  long "fullscreenMode"
               <> short 'f'
               <> metavar "MODE"
-              <> help "Display in MODE, one of NotFullscreen (default), BigBorderlessWindow (preferred), ModeChange" )
+              <> help "Display in MODE, one of NotFullscreen (default) or BigBorderlessWindow" )
 
 stopAfterSecsP :: Parser (Maybe Int)
 stopAfterSecsP = optional $ max 0 <$>
@@ -286,8 +286,7 @@ allFontsScaleP = optional $
   option (auto >>= verifyScale)
          (  long "allFontsScale"
          <> metavar "D"
-         <> help ("Scale all fonts by D in windowed mode and WebAssembly;"
-                  ++ " in ModeChange it selects the video mode") )
+         <> help "Scale all fonts by D in windowed mode and WebAssembly" )
   where
     verifyScale d =
       if d > 0 && not (isInfinite d)
