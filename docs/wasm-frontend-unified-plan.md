@@ -4355,8 +4355,8 @@ at 120%, and not at 125%. `cellMetrics`
 (`terminal-core.ts:export function cellMetrics(`) rounds the map font's height
 into the cell, while `faceFont`
 (`terminal.ts:function faceFont(face: Face): string {`) sizes every face
-at its size times `devicePixelRatio`, unrounded, so at a fractional ratio
-the faces and the grid scale apart. SDL2 rounds each face's pixel size
+in a window at its size times `devicePixelRatio`, unrounded, so at a fractional
+ratio the faces and the grid scale apart. SDL2 rounds each face's pixel size
 at a fractional `allFontsScale`
 (`Fonts.hs:in ChosenFont def file (round $ scale * intToDouble size)`) and takes
 the cell from the map font's height at that size. Scaling each face

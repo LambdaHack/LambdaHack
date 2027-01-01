@@ -230,13 +230,14 @@ builds the page as `build-ts` would deploy it into a scratch directory,
 and `ts-src/page-gate.mjs` serves it, loads it in headless Firefox
 and in headless Chromium over WebDriver BiDi, Chromium's through chromedriver
 from xtradeb's chromium-driver package, and asserts in each what its header
-lists. It observes the page by wrapping the `globalThis` hooks the loader
+lists for it. It observes the page by wrapping the `globalThis` hooks the loader
 installs, `console.warn` and the canvas context's `fillText`, by hashing
-`#screen`, a canvas's data URL where one exists, and by reading the HUD rows'
-pixels from the canvas, so 0.4 owes it no change. Its controls are the mutants
-of `tools/mutants-deep.py` whose names begin with `page gate`, which
-`selftest-mutants.py tools/mutants-deep.py` replays, unsandboxed, each judged
-by `make page-gate`, or those of its exit handling
+`#screen`, a canvas's data URL where one exists, by reading the HUD rows' pixels
+from the canvas, and, in Chromium's fullscreen, by the canvas's size
+and the size it is shown at, so 0.4 owes it no change. Its controls
+are the mutants of `tools/mutants-deep.py` whose names begin with `page gate`,
+which `selftest-mutants.py tools/mutants-deep.py` replays, unsandboxed, each
+judged by `make page-gate`, or those of its exit handling
 by `tools/page-gate-orphans/run.sh`, page-gate-06's case. The Chromium leg came
 with 1.2, after Mikolaj's ruling of 2026-10-22 that a session's browser tests
 run in Chromium too; a missing chromedriver stops the run at 2. It
